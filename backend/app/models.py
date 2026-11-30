@@ -4,7 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import (JSON, BigInteger, Boolean, Column, Date, DateTime, ForeignKey, Integer, LargeBinary, Numeric,
+from sqlalchemy import (JSON, BigInteger, Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, LargeBinary, Numeric,
                         SmallInteger, String, Table, Text, func)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -620,3 +620,16 @@ class MaterialExplanation(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     rejected_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
     rejected_by: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))
+
+
+class MaterialPageReview(Base):
+    __tablename__ = "material_page_reviews"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    class_section_id: Mapped[int] = mapped_column(ForeignKey("class_sections.id"))
+    question_id: Mapped[int] = mapped_column(ForeignKey("question_bank.id"))
+    material_id: Mapped[int] = mapped_column(ForeignKey("section_materials.id"))
+    page_no: Mapped[int] = mapped_column(Integer)
+    verdict: Mapped[str] = mapped_column(String(8))
+    cosine: Mapped[Optional[float]] = mapped_column(Float)
+    reviewed_by: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))
+    reviewed_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

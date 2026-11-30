@@ -5,7 +5,7 @@ USE assessment_db;
 
 SET FOREIGN_KEY_CHECKS = 0;
 DROP VIEW IF EXISTS v_question_integrity, v_clo_plo_matrix, v_course_clo_summary, v_student_clo_radar;
-DROP TABLE IF EXISTS material_explanations, material_passages, material_pages, section_materials,
+DROP TABLE IF EXISTS material_page_reviews, material_explanations, material_passages, material_pages, section_materials,
   rubric_grades, exam_rubric_items, exam_rubrics, rubric_levels, rubric_criteria, rubrics, improvement_actions, scan_sheets,
   sync_runs, learning_reading_items, material_chunks, course_materials, learning_path_items, personalized_learning_paths,
   plo_results, pi_results, clo_results, attempt_clo_results, item_statistics,
@@ -864,6 +864,24 @@ CREATE TABLE material_explanations (
   CONSTRAINT uq_mex UNIQUE (class_section_id, question_id),
   CONSTRAINT ck_mex_json CHECK (JSON_VALID(sources) AND JSON_VALID(cited))
 ) ENGINE=InnoDB COMMENT='Lời giải thích do LLM sinh từ các trang học liệu được gợi ý';
+
+CREATE TABLE material_page_reviews (
+  id                INT AUTO_INCREMENT PRIMARY KEY,
+  class_section_id  INT           NOT NULL,
+  question_id       INT           NOT NULL,
+  material_id       INT           NOT NULL,
+  page_no           INT           NOT NULL,
+  verdict           VARCHAR(8)    NOT NULL COMMENT 'ok = GV xác nhận trang đúng; reject = trang sai, không gợi ý nữa',
+  cosine            FLOAT         NULL COMMENT 'Điểm cos của trang lúc GV đánh giá (NULL = chưa có embedding)',
+  reviewed_by       INT           NULL,
+  reviewed_at       DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_mpr_cs  FOREIGN KEY (class_section_id) REFERENCES class_sections(id)    ON DELETE CASCADE,
+  CONSTRAINT fk_mpr_q   FOREIGN KEY (question_id)      REFERENCES question_bank(id)     ON DELETE CASCADE,
+  CONSTRAINT fk_mpr_m   FOREIGN KEY (material_id)      REFERENCES section_materials(id) ON DELETE CASCADE,
+  CONSTRAINT fk_mpr_u   FOREIGN KEY (reviewed_by)      REFERENCES users(id)             ON DELETE SET NULL,
+  CONSTRAINT uq_mpr UNIQUE (class_section_id, question_id, material_id, page_no),
+  CONSTRAINT ck_mpr_verdict CHECK (verdict IN ('ok','reject'))
+) ENGINE=InnoDB COMMENT='Đánh giá của GV cho từng trang được gợi ý – nhãn đúng/sai để kiểm chứng truy xuất';
 
 CREATE OR REPLACE VIEW v_question_integrity AS
 SELECT q.id AS question_id, q.question_type,

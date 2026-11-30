@@ -4,6 +4,7 @@ import hashlib
 import json
 import logging
 import re
+import time
 from dataclasses import dataclass, field
 
 import httpx
@@ -47,8 +48,36 @@ class Explanation:
     model: str = ""
 
 
+_probe: dict = {}
+PROBE_TTL = 60.0
+
+
 def model_name() -> str:
     return settings.rag_llm_model or settings.rag_vlm_model
+
+
+def available() -> bool:
+    name = model_name()
+    if not name:
+        return False
+    key = (settings.rag_vlm_url, name)
+    hit = _probe.get(key)
+    if hit and time.monotonic() - hit[1] < PROBE_TTL:
+        return hit[0]
+    try:
+        r = httpx.get(settings.rag_vlm_url.rstrip("/") + "/api/tags", timeout=2.0)
+        r.raise_for_status()
+        names = {m.get("name") for m in r.json().get("models", [])} | {m.get("model") for m in r.json().get("models", [])}
+        ok = name in names or f"{name}:latest" in names
+    except (httpx.HTTPError, ValueError):
+        ok = False
+    _probe[key] = (ok, time.monotonic())
+    return ok
+
+
+def status() -> dict:
+    name = model_name()
+    return {"model": name or None, "enabled": bool(name), "available": available() if name else False}
 
 
 def llm_options() -> dict:
@@ -153,7 +182,9 @@ def for_question(db: Session, cs_id: int, question: Question, pages: list | None
     if row is not None and row.input_hash == key:
         return _view(row)
     if not generate_missing:
-        return {"status": "missing"}
+        return {"status": "missing" if available() else "off"}
+    if not available():
+        return {"status": "off"}
     try:
         e = explain(question.content, options, correct, sources)
     except httpx.HTTPError as ex:

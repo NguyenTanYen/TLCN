@@ -5,6 +5,7 @@ import { ActionButton, Badge, useToast } from './ui'
 const NOTE = {
   refused: 'Mô hình không giải thích được bằng nội dung các trang này – SV chỉ nhận danh sách trang.',
   none: '',
+  off: 'Phần sinh lời giải thích (Ollama) chưa chạy trên máy chủ – SV vẫn nhận danh sách trang.',
 }
 
 function Cited({ text, sources, openPage }) {
@@ -23,7 +24,7 @@ export function Explanation({ examId, q, onChange, openPage }) {
   const review = rejected => async () => { const r = await api.patch(url, { rejected }); onChange(q.question_id, r); return r }
   if (x.status === 'ready') return <div className="explain">
     <div className="row gap">
-      <span className="muted">Lời giải thích (mô hình {x.model}, chỉ dựa trên các trang trên):</span>
+      <span className="muted">Lời giải thích – <b>sinh</b> bằng mô hình {x.model}, chỉ từ các trang trên:</span>
       <ActionButton className="btn sm ghost" title="Sai kiến thức hoặc lỗi chữ: không gửi cho SV (các trang vẫn gửi)"
         okMsg="Đã loại bỏ – SV không nhận lời giải thích này" onRun={review(true)}>✕ Loại bỏ</ActionButton>
     </div>

@@ -154,6 +154,12 @@ class ExplanationReviewIn(BaseModel):
     rejected: bool
 
 
+class PageReviewIn(BaseModel):
+    material_id: int
+    page_no: int
+    verdict: Optional[Literal["ok", "reject"]] = None
+
+
 class PLONarrativeIn(BaseModel):
     analysis: Optional[str] = None
     improvement_actions: Optional[str] = None

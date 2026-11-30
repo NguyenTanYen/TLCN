@@ -139,43 +139,65 @@ def embeddings(pdf_dir: Path, docs: list[Doc], questions: list[dict]) -> tuple[n
 
 def run_suggest(questions: list[dict], docs: list[Doc], ix: Index, synonyms=None,
                 wrong_weight: float | None = None, gate: tuple | None = None, margin: float | None = None,
-                floor: float | None = None) -> dict:
-    from . import suggest
-    ranks, neg, prec, shown = [], [], [], []
+                floor: float | None = None, gate_on: str = "shown", dense: bool = True, lex_gate: bool = False) -> dict:
+    from . import relevance, suggest
+    from .search import tokens
+    ranks, neg, prec, shown, detail = [], [], [], [], []
+    page_of = lambda i: (docs[i].file, docs[i].page)
     for q in questions:
         rel = {(f, p) for f, pages in q["relevant"].items() for p in pages}
         correct = [q["options"][q["answer"]]]
+        qt = suggest.query_text(q["stem"], correct)
+        semantic_ok = not plain(qt) or looks_english(qt)
+        qcos = None
+        if gate and semantic_ok:
+            D, Q = gate[0], gate[1]
+            qcos = D @ Q[q["id"]]
+        wanted = frozenset(t for t in tokens(qt) if relevance.specific(t))
         for label, wrong in q["options"].items():
             if label == q["answer"]:
                 continue
             ranked = suggest.rank_passages(ix, q["stem"], correct, wrong if wrong_weight else None, synonyms,
                                            wrong_weight or 0)
-            if gate:
-                D, Q, thr, per_passage = gate
-                cos = {i: float(D[i] @ Q[q["id"]]) for i in ranked}
+            if qcos is not None and dense:
+                seen = set(ranked)
+                ranked = (ranked + [int(i) for i in np.argsort(-qcos)[:suggest.DEPTH] if int(i) not in seen])[:suggest.DEPTH]
+            cos, best = {}, {}
+            if qcos is not None:
+                thr, per_passage = gate[2], gate[3]
+                cos = {i: float(qcos[i]) for i in ranked}
                 if per_passage:
                     ranked = [i for i in ranked if cos[i] >= thr]
-                elif ranked and (not plain(qt := suggest.query_text(q["stem"], correct)) or looks_english(qt)) and max(cos.values()) < thr:
+                elif ranked and gate_on == "candidates" and max(cos.values()) < thr:
                     ranked = []
-            page_of = lambda i: (docs[i].file, docs[i].page)
-            pages = [pg for pg, _ in suggest.pages_of(ranked, page_of)]
-            if gate and (margin is not None or floor is not None) and pages:
-                best = {}
                 for i in ranked:
                     best[page_of(i)] = max(best.get(page_of(i), -1.0), cos[i])
+            with_pid = suggest.pages_of(ranked, page_of)
+            pages = [pg for pg, _ in with_pid]
+            if qcos is not None and not gate[3] and gate_on == "shown" and pages:
+                if max(best[pg] for pg in pages[:suggest.PAGES]) < gate[2]:
+                    pages = []
+            if qcos is not None and (margin is not None or floor is not None) and pages:
                 pages = suggest.close_pages([(pg, best[pg]) for pg in pages[:suggest.PAGES]], margin, floor)
+            if lex_gate and qcos is None:
+                pages = [pg for pg, _ in suggest.lexical_gate(ix.score(qt, suggest.DEPTH, synonyms),
+                                                               with_pid[:suggest.PAGES], page_of, wanted)]
+            top = pages[:suggest.PAGES]
+            detail.append({"id": q["id"], "type": q["type"], "wrong": label,
+                           "pages": [{"file": f, "page": p, "cos": round(best[(f, p)], 3) if (f, p) in best else None,
+                                      "relevant": (f, p) in rel} for f, p in top]})
             if not rel:
                 neg.append(bool(pages))
                 continue
             ranks.append(next((r for r, pg in enumerate(pages[:10], 1) if pg in rel), None))
-            top = pages[:suggest.PAGES]
             prec.append(sum(pg in rel for pg in top) / len(top) if top else 0.0)
             shown.append(len(top))
     n = len(ranks)
-    return {"n": n, "hit@1": sum(bool(r and r <= 1) for r in ranks) / n,
-            "hit@3": sum(bool(r and r <= suggest.PAGES) for r in ranks) / n,
-            "mrr": sum(1 / r for r in ranks if r) / n, "p@3": sum(prec) / n, "pages": sum(shown) / n,
-            "wrong": sum(neg) / len(neg) if neg else 0.0}
+    d = n or 1
+    return {"n": n, "hit@1": sum(bool(r and r <= 1) for r in ranks) / d,
+            "hit@3": sum(bool(r and r <= suggest.PAGES) for r in ranks) / d,
+            "mrr": sum(1 / r for r in ranks if r) / d, "p@3": sum(prec) / d, "pages": sum(shown) / d,
+            "wrong": sum(neg) / len(neg) if neg else 0.0, "n_negative": len(neg), "detail": detail}
 
 
 SUGGEST_VARIANTS = [
@@ -194,15 +216,52 @@ VARIANTS = [
 ]
 
 
+def validation(questions: list[dict], docs: list[Doc], ix: Index, syn, emb) -> dict:
+    from . import validate as V
+    thr, margin = settings.rag_min_similarity, settings.rag_page_margin
+    configs = [
+        ("BM25, không cổng", lambda qs: run_suggest(qs, docs, ix)),
+        ("+ từ điển đồng nghĩa", lambda qs: run_suggest(qs, docs, ix, syn)),
+        ("+ cổng từ khóa (máy không có embedding)", lambda qs: run_suggest(qs, docs, ix, syn, lex_gate=True)),
+        (f"+ embedding, cổng cos ≥ {thr:g}", lambda qs: run_suggest(qs, docs, ix, syn, gate=(*emb, thr, False),
+                                                                    lex_gate=True)),
+        (f"+ biên {margin:g} (đúng như triển khai)", lambda qs: run_suggest(qs, docs, ix, syn, gate=(*emb, thr, False),
+                                                                           margin=margin, lex_gate=True)),
+    ]
+    print("\nKIỂM ĐỊNH – khoảng tin cậy 95% bootstrap theo câu (2.000 lần), McNemar so với dòng trên")
+    print(f"{'cấu hình':36} {'Hit@1':>18} {'Hit@3':>18} {'P@3':>18} {'FPR câu âm':>18}  McNemar Hit@3")
+    out, prev = [], None
+    for name, run in configs:
+        o = V.outcomes(run(questions))
+        ci = V.bootstrap(o)
+        test = V.mcnemar(prev, o) if prev else None
+        print(f"{name:36} {V.fmt(ci, 'hit@1'):>18} {V.fmt(ci, 'hit@3'):>18} {V.fmt(ci, 'p@3'):>18} "
+              f"{V.fmt(ci, 'fpr_neg'):>18}  " + (f"{test['only_a']}↔{test['only_b']} p={test['p']:.3f}" if test else "-"))
+        out.append({"config": name, "ci": ci, "mcnemar_vs_previous": test, "outcomes": o})
+        prev = o
+    cv = V.cross_validate(lambda qs, tau: run_suggest(qs, docs, ix, syn, gate=(*emb, tau, False), margin=margin,
+                                                      lex_gate=True), questions)
+    print(f"Kiểm định chéo 5 phần: τ chọn ở từng phần = {cv['taus']}; trên phần giữ lại: Hit@3 {V.fmt(cv['ci'], 'hit@3')}, "
+          f"P@3 {V.fmt(cv['ci'], 'p@3')}, FPR câu âm {V.fmt(cv['ci'], 'fpr_neg')}")
+    return {"ablation": out, "cross_validation": cv}
+
+
 def main(argv: list[str] | None = None) -> None:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description="Đo chất lượng truy xuất học liệu trên bộ câu hỏi chuẩn")
     ap.add_argument("pdf_dir", type=Path)
     ap.add_argument("gold", type=Path, nargs="?", default=GOLD)
     ap.add_argument("--detail", action="store_true", help="in hạng của từng câu")
     ap.add_argument("--msm", default="", help='thử thêm các mức minimum_should_match, vd "2<30%%,2<50%%"')
     ap.add_argument("--semantic", default="", help='các ngưỡng cos của cổng ngữ nghĩa, vd "0.5,0.55,0.59"')
     ap.add_argument("--vlm", action="store_true", help="thêm mô tả hình của VLM (Ollama, RAG_VLM_MODEL) vào đoạn hình")
+    ap.add_argument("--out", type=Path, help="ghi cấu hình, chỉ số và kết quả từng câu ra tệp JSON")
+    ap.add_argument("--validate", action="store_true",
+                    help="kiểm định: khoảng tin cậy bootstrap theo câu, McNemar giữa các cấu hình, chọn ngưỡng bằng kiểm định chéo 5 phần")
     a = ap.parse_args(argv)
+    report = {"started_at": time.strftime("%Y-%m-%d %H:%M:%S"), "gold": str(a.gold), "pdf_dir": str(a.pdf_dir),
+              "settings": {"embed_model": settings.rag_embed_model, "min_similarity": settings.rag_min_similarity,
+                           "page_margin": settings.rag_page_margin, "vlm": settings.rag_vlm_model if a.vlm else None},
+              "retrieval": [], "suggest": []}
     variants = VARIANTS + [(f"+ đồng nghĩa + msm {m}", {"synonyms": True, "msm": m}) for m in a.msm.split(",") if m]
     sys.stdout.reconfigure(encoding="utf-8")
     gold = json.loads(a.gold.read_text(encoding="utf-8"))
@@ -224,6 +283,7 @@ def main(argv: list[str] | None = None) -> None:
             cells.append(f"{m['hit@1']:.2f} {m['hit@5']:.2f} {m['hit@10']:.2f} {m['mrr']:.2f} {m['ndcg']:.2f} "
                          f"({m['n']:>2})" if m else "-")
         print(f"{name:32} " + "  ".join(f"{c:>{w}}" for c in cells) + f"  {r['negative']['wrong']:>9.0%}")
+        report["retrieval"].append({"variant": name, **{k: v for k, v in r.items()}})
         if a.detail:
             for d in r["detail"]:
                 print("    ", d)
@@ -231,21 +291,37 @@ def main(argv: list[str] | None = None) -> None:
     print(f"{'biến thể':36} {'Hit@1':>6} {'Hit@3':>6} {'MRR':>6} {'P@3':>6} {'trang/câu':>9}  {'gợi ý sai':>9}")
 
     def row(name, r):
+        report["suggest"].append({"variant": name, **r})
+        if a.out:
+            a.out.write_text(json.dumps(report, ensure_ascii=False, indent=1, default=list), encoding="utf-8")
         print(f"{name:36} {r['hit@1']:>6.2f} {r['hit@3']:>6.2f} {r['mrr']:>6.2f} {r['p@3']:>6.2f} {r['pages']:>9.2f}  "
               f"{r['wrong']:>9.0%}  ({r['n']} cặp)")
     for name, v in SUGGEST_VARIANTS:
         row(name, run_suggest(gold["questions"], docs, ix, syn, v.get("wrong_weight")))
+    if a.out and not a.semantic:
+        a.out.write_text(json.dumps(report, ensure_ascii=False, indent=1, default=list), encoding="utf-8")
     if a.semantic:
         emb = embeddings(a.pdf_dir, docs, gold["questions"])
         if emb is None:
             print("--semantic: chưa cài sentence-transformers (requirements-semantic.txt)")
+            if a.out:
+                a.out.write_text(json.dumps(report, ensure_ascii=False, indent=1, default=list), encoding="utf-8")
             return
         thrs = [float(x) for x in a.semantic.split(",")]
         for per_passage, how in ((False, "theo câu"), (True, "từng đoạn")):
             for thr in thrs:
                 row(f"+ cổng {how} cos ≥ {thr:g}", run_suggest(gold["questions"], docs, ix, syn,
                                                                 gate=(*emb, thr, per_passage)))
+        for thr in thrs:
+            row(f"  (cũ) cổng trên 30 ứng viên cos ≥ {thr:g}", run_suggest(gold["questions"], docs, ix, syn,
+                                                                          gate=(*emb, thr, False), gate_on="candidates"))
+            row(f"  (cũ) cổng cos ≥ {thr:g}, không thêm đoạn embedding", run_suggest(gold["questions"], docs, ix, syn,
+                                                                                   gate=(*emb, thr, False), dense=False))
         thr = settings.rag_min_similarity
+        if a.validate:
+            report["validation"] = validation(gold["questions"], docs, ix, syn, emb)
+            if a.out:
+                a.out.write_text(json.dumps(report, ensure_ascii=False, indent=1, default=list), encoding="utf-8")
         for m in (0.05, 0.1, 0.15, 0.2):
             row(f"  cổng {thr:g} + bỏ trang kém nhất > {m:g}", run_suggest(gold["questions"], docs, ix, syn,
                                                                           gate=(*emb, thr, False), margin=m))

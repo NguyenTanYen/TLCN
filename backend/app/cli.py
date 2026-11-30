@@ -607,9 +607,42 @@ def do_lien_quan_hoc_lieu() -> None:
                 print("   hay gap:", ", ".join(f"{t}({c})" for t, c in top))
 
 
+def chuan_bi_rag() -> None:
+    from . import migrate
+    from .config import settings
+    from .models import ClassSection, SectionMaterial
+    from .services.rag import explain, semantic
+    try:
+        done = migrate.upgrade_schema()
+        print("CSDL:", "; ".join(done) if done else "da cap nhat")
+    except Exception as ex:
+        print(f"[!] Khong ket noi duoc CSDL ({ex}) - bat MySQL trong XAMPP roi chay lai")
+        return
+    if semantic.enabled():
+        print(f"Embedding: BAT ({semantic.model_name()}), cong cos >= {settings.rag_min_similarity}")
+        db = SessionLocal()
+        try:
+            ids = [i for (i,) in db.query(SectionMaterial.class_section_id).filter_by(status="ready").distinct()]
+            n = 0
+            for cs_id in ids:
+                n += semantic.embed_missing(db, cs_id) or 0
+            print(f"  Tinh vector cho {n} doan hoc lieu moi ({len(ids)} lop co hoc lieu)")
+        finally:
+            db.close()
+    else:
+        print("Embedding: TAT - goi y chi dung BM25 + cong tu khoa (de goi y sai trang)")
+    st = explain.status()
+    if not st["enabled"]:
+        print("Ollama (sinh loi giai thich): TAT trong cau hinh")
+    elif st["available"]:
+        print(f"Ollama (sinh loi giai thich): SAN SANG ({st['model']})")
+    else:
+        print(f"Ollama (sinh loi giai thich): CHUA CHAY ({st['model']}) - SV van nhan danh sach trang")
+
+
 def main(argv: list[str]) -> None:
     cmds = {"kiem-tra-ket-qua": kiem_tra_ket_qua, "dong-bo-hoc-lieu": dong_bo_hoc_lieu, "kiem-tra-gan-clo-pi": kiem_tra_gan_clo_pi, "day-ket-qua": day_ket_qua, "do-lien-quan-hoc-lieu": do_lien_quan_hoc_lieu, "bootstrap": bootstrap, "init-db": init_db, "seed-demo": seed_demo,
-            "simulate-moodle": simulate_moodle, "cham-bai-giay": lambda: print(cham_bai_giay_tren_he_thong()), "install-bridge": _install_bridge}
+            "simulate-moodle": simulate_moodle, "cham-bai-giay": lambda: print(cham_bai_giay_tren_he_thong()), "install-bridge": _install_bridge, "chuan-bi-rag": chuan_bi_rag}
     if len(argv) < 2 or argv[1] not in cmds:
         print(__doc__); sys.exit(1)
     cmds[argv[1]]()

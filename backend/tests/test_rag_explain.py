@@ -45,6 +45,7 @@ def test_check_requires_a_real_citation_and_honours_refusal():
 def test_explain_with_a_fake_llm(monkeypatch):
     seen = []
     monkeypatch.setattr(X.settings, "rag_llm_model", "llm-thu")
+    monkeypatch.setattr(X, "available", lambda: True)
     monkeypatch.setattr(X, "generate", lambda prompt: seen.append(prompt) or "NameNode lưu siêu dữ liệu [Nguồn 2].")
     e = X.explain(STEM, OPTS, ["B"], [src(1), src(2)])
     assert (e.text, e.cited, [s.page_no for s in e.sources]) == ("NameNode lưu siêu dữ liệu [Nguồn 2].", [2], [18, 19])
@@ -108,6 +109,7 @@ def test_explanation_is_generated_once_stored_and_regenerated_when_material_chan
     mid, cs = material
     calls = []
     monkeypatch.setattr(X.settings, "rag_llm_model", "llm-thu")
+    monkeypatch.setattr(X, "available", lambda: True)
     monkeypatch.setattr(X, "generate", lambda p: calls.append(p) or "Model FULL cho phép phục hồi về một thời điểm [Nguồn 1].")
     try:
         assert _preview(client, gv)[PITR] == {"status": "missing"} and calls == []
@@ -142,6 +144,7 @@ def test_explanation_is_generated_once_stored_and_regenerated_when_material_chan
 def test_ollama_down_is_reported_and_not_stored(client, gv, material, monkeypatch):
     _, cs = material
     monkeypatch.setattr(X.settings, "rag_llm_model", "llm-thu")
+    monkeypatch.setattr(X, "available", lambda: True)
 
     def down(prompt):
         raise httpx.ConnectError("Ollama tắt")
@@ -157,6 +160,7 @@ def test_ollama_down_is_reported_and_not_stored(client, gv, material, monkeypatc
 def test_results_sent_to_moodle_carry_only_stored_explanations(client, gv, material, monkeypatch):
     _, cs = material
     monkeypatch.setattr(X.settings, "rag_llm_model", "llm-thu")
+    monkeypatch.setattr(X, "available", lambda: True)
     monkeypatch.setattr(X, "generate", lambda p: "Model FULL cho phép phục hồi về một thời điểm [Nguồn 1].")
     try:
         assert client.post(_url(PITR), headers=gv).json()["status"] == "ready"
@@ -177,6 +181,7 @@ def test_lecturer_rejects_a_wrong_explanation_so_students_never_get_it(client, g
     mid, cs = material
     calls = []
     monkeypatch.setattr(X.settings, "rag_llm_model", "llm-thu")
+    monkeypatch.setattr(X, "available", lambda: True)
     monkeypatch.setattr(X, "generate", lambda p: calls.append(p) or "Khóa hai pha ngăn được bế tắc [Nguồn 1].")
     try:
         assert client.patch(_url(PITR), json={"rejected": True}, headers=gv).status_code == 409
@@ -205,3 +210,40 @@ def test_lecturer_rejects_a_wrong_explanation_so_students_never_get_it(client, g
                     c=cs).one() == (None, None)
     finally:
         _clear(cs)
+
+
+def test_generation_is_a_separate_optional_step_reported_off_without_ollama(client, gv, material, monkeypatch):
+    _, cs = material
+    _clear(cs)
+    monkeypatch.setattr(X.settings, "rag_llm_model", "llm-thu")
+    monkeypatch.setattr(X, "available", lambda: False)
+    monkeypatch.setattr(X, "generate", lambda p: 1 / 0)
+    assert _preview(client, gv)[PITR] == {"status": "off"}
+    r = client.post(_url(PITR), headers=gv)
+    assert r.status_code == 200 and r.json() == {"status": "off"}
+    assert _sql("SELECT COUNT(*) FROM material_explanations WHERE class_section_id = :c", c=cs).scalar() == 0
+    pages = {x["question_id"]: x["pages"] for x in client.get(f"/api/exams/{EXAM}/material-suggestions", headers=gv).json()}
+    assert pages[PITR]
+
+
+def test_probe_reads_ollama_model_list_once_per_minute(monkeypatch):
+    calls = []
+
+    class R:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"models": [{"name": "llm-thu:latest"}]}
+    monkeypatch.setattr(X.settings, "rag_llm_model", "llm-thu")
+    monkeypatch.setattr(X.httpx, "get", lambda url, timeout: calls.append(url) or R())
+    X._probe.clear()
+    assert X.available() and X.available() and len(calls) == 1
+    X._probe.clear()
+    monkeypatch.setattr(X.httpx, "get", lambda url, timeout: (_ for _ in ()).throw(X.httpx.ConnectError("tắt")))
+    assert not X.available()
+    assert X.status() == {"model": "llm-thu", "enabled": True, "available": False}
+    X._probe.clear()
+    monkeypatch.setattr(X.settings, "rag_llm_model", "")
+    monkeypatch.setattr(X.settings, "rag_vlm_model", "")
+    assert X.status() == {"model": None, "enabled": False, "available": False}

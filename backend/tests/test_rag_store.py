@@ -115,9 +115,9 @@ def test_delete_material_cascades(db):
 
 def test_upgrade_creates_rag_tables_on_old_database():
     with engine.begin() as c:
-        c.execute(text("DROP TABLE material_passages, material_pages, section_materials"))
+        c.execute(text("DROP TABLE material_page_reviews, material_passages, material_pages, section_materials"))
     done = migrate.upgrade_schema()
-    assert {"bảng section_materials", "bảng material_pages", "bảng material_passages"} <= set(done)
+    assert {"bảng section_materials", "bảng material_pages", "bảng material_passages", "bảng material_page_reviews"} <= set(done)
     with engine.begin() as c:
         n = c.execute(text("""SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
                               AND TABLE_NAME IN ('section_materials','material_pages','material_passages')""")).scalar()

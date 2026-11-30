@@ -9,10 +9,10 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..database import get_db
 from ..deps import check_section_access, get_exam_for, require
-from ..models import CLOResult, ExamQuestion, User
-from ..schemas import ExplanationReviewIn, NarrativeIn
+from ..models import CLOResult, ExamQuestion, MaterialPageReview, SectionMaterial, User
+from ..schemas import ExplanationReviewIn, NarrativeIn, PageReviewIn
 from ..services import analysis, lms, timing
-from ..services.rag import explain, suggest
+from ..services.rag import explain, semantic, suggest
 from ..http_utils import attachment
 from fastapi.responses import Response
 from typing import Optional
@@ -75,8 +75,11 @@ def material_suggestions(exam_id: int, u: User = Depends(require("admin", "lectu
     for _, qid, _ in lms.wrong_items(db, exam_id):
         n_wrong[qid] = n_wrong.get(qid, 0) + 1
     pages = suggest.for_questions(db, e.class_section_id, [q.question_id for q in eqs])
+    titles = dict(db.query(SectionMaterial.id, SectionMaterial.title).filter_by(class_section_id=e.class_section_id).all())
     return [{"question_no": q.order_index, "question_id": q.question_id, "content": q.question.content[:300],
              "n_wrong": n_wrong.get(q.question_id, 0), "pages": [asdict(p) for p in pages.get(q.question_id, [])],
+             "rejected_pages": [{"material_id": r.material_id, "page_no": r.page_no, "material_title": titles.get(r.material_id, "")}
+                                for r in suggest.reviews(db, e.class_section_id, q.question_id).values() if r.verdict == "reject"],
              "explanation": explain.for_question(db, e.class_section_id, q.question, pages.get(q.question_id, []),
                                                  generate_missing=False)}
             for q in eqs]
@@ -117,6 +120,56 @@ def review_explanation(exam_id: int, question_id: int, body: ExplanationReviewIn
         raise HTTPException(409, "Câu này chưa có lời giải thích (hoặc học liệu đã đổi) – tải lại trang")
     db.commit()
     return out
+
+
+@router.put("/exams/{exam_id}/questions/{question_id}/page-review")
+def review_page(exam_id: int, question_id: int, body: PageReviewIn, u: User = Depends(require("admin", "lecturer")),
+                db: Session = Depends(get_db)):
+    e = get_exam_for(db, u, exam_id)
+    eq = _exam_question(db, exam_id, question_id)
+    if db.query(SectionMaterial.id).filter_by(id=body.material_id, class_section_id=e.class_section_id).first() is None:
+        raise HTTPException(404, "Học liệu không thuộc lớp của bài kiểm tra")
+    key = dict(class_section_id=e.class_section_id, question_id=question_id, material_id=body.material_id, page_no=body.page_no)
+    row = db.query(MaterialPageReview).filter_by(**key).one_or_none()
+    if body.verdict is None:
+        if row is not None:
+            db.delete(row)
+        db.commit()
+        return {"verdict": None}
+    shown = {(p.material_id, p.page_no): p for p in suggest.for_question(db, e.class_section_id, eq.question)}
+    if row is None:
+        if (body.material_id, body.page_no) not in shown:
+            raise HTTPException(409, "Trang này không còn nằm trong gợi ý của câu – tải lại trang")
+        row = MaterialPageReview(**key)
+        db.add(row)
+    row.verdict, row.reviewed_by = body.verdict, u.id
+    p = shown.get((body.material_id, body.page_no))
+    if p is not None:
+        row.cosine = p.cosine
+    db.commit()
+    return {"verdict": row.verdict}
+
+
+@router.get("/class-sections/{cs_id}/page-reviews")
+def page_reviews(cs_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
+    check_section_access(db, u, cs_id)
+    rows = (db.query(MaterialPageReview, SectionMaterial.title)
+            .join(SectionMaterial, SectionMaterial.id == MaterialPageReview.material_id)
+            .filter(MaterialPageReview.class_section_id == cs_id).order_by(MaterialPageReview.question_id).all())
+    ok = sum(r.verdict == "ok" for r, _ in rows)
+    return {"n_reviewed": len(rows), "n_ok": ok, "n_reject": len(rows) - ok,
+            "precision": round(ok / len(rows), 3) if rows else None,
+            "items": [{"question_id": r.question_id, "material_id": r.material_id, "material_title": t, "page_no": r.page_no,
+                       "verdict": r.verdict, "cosine": r.cosine} for r, t in rows]}
+
+
+@router.get("/rag/status")
+def rag_status(u: User = Depends(require("admin", "lecturer"))):
+    return {"retrieval": {"bm25": True, "embedding_model": semantic.model_name() or None,
+                          "embedding_ready": semantic.enabled(), "min_similarity": settings.rag_min_similarity,
+                          "page_margin": settings.rag_page_margin},
+            "generation": explain.status(),
+            "figure_description": {"model": settings.rag_vlm_model or None}}
 
 
 @router.get("/exams/{exam_id}/item-stats")

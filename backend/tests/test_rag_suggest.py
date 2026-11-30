@@ -157,3 +157,158 @@ def test_lexical_gate_without_embeddings():
     scored = [(1, 10.0, ["giao", "tac", "commit"]), (2, 9.0, ["giao", "tac", "log"])]
     assert [pid for _, pid in suggest.lexical_gate(scored, pages[:2], key, frozenset({"commit"}))] == [1]
     assert suggest.lexical_gate(scored, pages[:2], key, frozenset({"atomicity"})) == []
+
+
+def test_gate_checks_the_pages_that_are_shown_not_deeper_candidates():
+    pages = [(("m", 1), 1), (("m", 2), 2)]
+    best = {("m", 1): 0.40, ("m", 2): 0.50, ("m", 9): 0.90}
+    assert suggest.gate_pages(pages, best, 0.55, 0.15) == []
+    best[("m", 2)] = 0.60
+    assert suggest.gate_pages(pages, best, 0.55, 0.15) == [(("m", 2), 2)]
+    best[("m", 1)] = 0.50
+    assert suggest.gate_pages(pages, best, 0.55, 0.15) == pages
+    assert suggest.gate_pages([], best, 0.55, 0.15) == []
+
+
+def test_each_page_says_how_it_was_found_and_checked(material, monkeypatch):
+    from app.services.rag import semantic
+    mid, cs = material
+    db = SessionLocal()
+    try:
+        q = db.get(Question, PITR)
+        monkeypatch.setattr(semantic, "scores", lambda query, embs: [0.8] * len(embs))
+        p = [x for x in suggest.for_question(db, cs, q) if x.material_id == mid][0]
+        assert (p.page_no, p.found_by, p.gate, p.cosine, p.verdict) == (1, "bm25", "cosine", 0.8, None)
+        monkeypatch.setattr(semantic, "scores", lambda query, embs: None)
+        p = [x for x in suggest.for_question(db, cs, q) if x.material_id == mid][0]
+        assert (p.gate, p.cosine) == ("lexical", None)
+    finally:
+        db.close()
+
+
+def test_lecturer_labels_pages_and_rejected_pages_are_not_suggested(client, gv, gv_other, material):
+    mid, cs = material
+    url = f"/api/exams/{EXAM}/questions/{PITR}/page-review"
+
+    def shown():
+        rows = {x["question_id"]: x for x in client.get(f"/api/exams/{EXAM}/material-suggestions", headers=gv).json()}
+        return rows[PITR]
+    assert (1 in [p["page_no"] for p in _ours(shown()["pages"], mid)])
+    assert client.put(url, json={"material_id": mid, "page_no": 3, "verdict": "ok"}, headers=gv).status_code == 409
+    assert client.put(url, json={"material_id": mid, "page_no": 1, "verdict": "ok"}, headers=gv_other).status_code == 403
+    r = client.put(url, json={"material_id": mid, "page_no": 1, "verdict": "ok"}, headers=gv)
+    assert r.status_code == 200 and r.json() == {"verdict": "ok"}
+    assert _ours(shown()["pages"], mid)[0]["verdict"] == "ok"
+    s = client.get(f"/api/class-sections/{cs}/page-reviews", headers=gv).json()
+    assert (s["n_reviewed"], s["n_ok"], s["precision"]) == (1, 1, 1.0)
+    assert client.put(url, json={"material_id": mid, "page_no": 1, "verdict": "reject"}, headers=gv).json() == {"verdict": "reject"}
+    row = shown()
+    assert 1 not in [p["page_no"] for p in _ours(row["pages"], mid)]
+    assert {"material_id": mid, "page_no": 1, "material_title": "Slide sao lưu và trigger"} in row["rejected_pages"]
+    s = client.get(f"/api/class-sections/{cs}/page-reviews", headers=gv).json()
+    assert (s["n_reviewed"], s["n_reject"], s["precision"]) == (1, 1, 0.0)
+    db = SessionLocal()
+    try:
+        sent = lms.material_suggestions(db, EXAM, cs)
+        assert all(not (p["material"] == "Slide sao lưu và trigger" and p["page"] == 1)
+                   for items in sent.values() for i in items if i["question_id"] == PITR for p in i["pages"])
+    finally:
+        db.close()
+    assert client.put(url, json={"material_id": mid, "page_no": 1, "verdict": None}, headers=gv).json() == {"verdict": None}
+    assert 1 in [p["page_no"] for p in _ours(shown()["pages"], mid)] and not shown()["rejected_pages"]
+    assert client.get(f"/api/class-sections/{cs}/page-reviews", headers=gv_other).status_code == 403
+
+
+def test_rag_status_separates_retrieval_from_generation(client, gv):
+    r = client.get("/api/rag/status", headers=gv)
+    assert r.status_code == 200
+    j = r.json()
+    assert j["retrieval"]["bm25"] is True and "embedding_ready" in j["retrieval"]
+    assert j["generation"] == {"model": None, "enabled": False, "available": False}
+
+
+def test_evaluation_scores_each_pair_and_gates_on_the_shown_pages():
+    import numpy as np
+    from app.services.rag import evaluate
+    docs = [evaluate.Doc("a.pdf", 1), evaluate.Doc("a.pdf", 2), evaluate.Doc("b.pdf", 1)]
+    ix = Index.build([(0, "Khóa ngoại tham chiếu khóa chính của bảng khác."), (1, "Khóa ngoại và ràng buộc tham chiếu."),
+                      (2, "Chỉ mục B-tree tìm kiếm nhanh.")])
+    qs = [{"id": "1", "type": "lexical", "stem": "Khóa ngoại tham chiếu tới đâu?", "options": {"A": "khóa chính", "B": "chỉ mục"},
+           "answer": "A", "relevant": {"a.pdf": [1]}}]
+    r = evaluate.run_suggest(qs, docs, ix)
+    assert r["n"] == 1 and r["hit@1"] == 1.0 and r["detail"][0]["pages"][0] == {"file": "a.pdf", "page": 1, "cos": None,
+                                                                               "relevant": True}
+    D = np.array([[1.0, 0.0], [0.3, 0.95], [0.0, 1.0]])
+    Q = {"1": np.array([0.5, 0.0])}
+    assert evaluate.run_suggest(qs, docs, ix, gate=(D, Q, 0.55, False))["hit@3"] == 0.0
+    Q = {"1": np.array([0.6, 0.0])}
+    out = evaluate.run_suggest(qs, docs, ix, gate=(D, Q, 0.55, False))
+    assert out["hit@1"] == 1.0 and out["detail"][0]["pages"][0]["cos"] == 0.6
+
+
+def _detail(qid, typ, flags_per_pair):
+    return [{"id": qid, "type": typ, "wrong": w, "pages": [{"file": "a.pdf", "page": i, "cos": None, "relevant": f}
+                                                         for i, f in enumerate(flags)]}
+            for w, flags in zip("BCD", flags_per_pair)]
+
+
+def test_validation_counts_questions_not_pairs_and_gives_intervals():
+    from app.services.rag import validate as V
+    detail = (_detail("1", "lexical", [[True, False]] * 3) + _detail("2", "lexical", [[False, True, False]] * 3)
+              + _detail("3", "paraphrase", [[]] * 3) + _detail("9", "negative", [[False]] * 3))
+    o = V.outcomes({"detail": detail})
+    s = V.summary(o)
+    assert (s["n"], s["n_negative"]) == (3, 1)
+    assert s["hit@3"] == pytest.approx(2 / 3) and s["hit@1"] == pytest.approx(1 / 3)
+    assert s["p@3"] == pytest.approx((0.5 + 1 / 3 + 0) / 3) and s["fpr_neg"] == 1.0
+    ci = V.bootstrap(o, b=500)
+    assert ci["hit@3"]["lo"] <= ci["hit@3"]["value"] <= ci["hit@3"]["hi"]
+    assert ci["hit@3"] == V.bootstrap(o, b=500)["hit@3"]
+
+
+def test_mcnemar_and_kappa():
+    from app.services.rag import validate as V
+    a = {str(i): {"negative": False, "hit@3": 1.0} for i in range(10)}
+    b = {str(i): {"negative": False, "hit@3": 1.0 if i < 2 else 0.0} for i in range(10)}
+    r = V.mcnemar(a, b)
+    assert (r["only_a"], r["only_b"]) == (8, 0) and r["p"] == pytest.approx(2 / 256, abs=1e-4)
+    assert V.mcnemar(a, a)["p"] == 1.0
+    assert V.cohen_kappa([1, 1, 0, 0], [1, 1, 0, 0]) == 1.0
+    assert V.cohen_kappa([1, 0, 1, 0], [1, 1, 0, 0]) == pytest.approx(0.0)
+
+
+def test_cross_validation_picks_threshold_on_training_folds_only():
+    from app.services.rag import validate as V
+    qs = [{"id": str(i), "type": "lexical"} for i in range(10)] + [{"id": f"n{i}", "type": "negative"} for i in range(5)]
+
+    def run(sub, tau):
+        detail = []
+        for q in sub:
+            if q["type"] == "negative":
+                detail += _detail(q["id"], "negative", [[False]] * 3 if tau < 0.6 else [[]] * 3)
+            else:
+                detail += _detail(q["id"], "lexical", [[True]] * 3 if tau <= 0.65 else [[]] * 3)
+        return {"detail": detail}
+    cv = V.cross_validate(run, qs, k=5)
+    assert len(cv["taus"]) == 5 and all(0.6 <= t <= 0.65 for t in cv["taus"])
+    assert cv["summary"]["hit@3"] == 1.0 and cv["summary"]["fpr_neg"] == 0.0
+    assert sorted(cv["outcomes"]) == sorted(q["id"] for q in qs)
+
+
+def test_evaluation_mirrors_production_dense_candidates_and_lexical_fallback():
+    import numpy as np
+    from app.services.rag import evaluate
+    docs = [evaluate.Doc("a.pdf", 1), evaluate.Doc("a.pdf", 2), evaluate.Doc("b.pdf", 1)]
+    ix = Index.build([(0, "Khóa ngoại tham chiếu khóa chính."), (1, "Ràng buộc toàn vẹn giữa hai quan hệ."),
+                      (2, "Chỉ mục B-tree tìm kiếm nhanh.")])
+    qs = [{"id": "1", "type": "paraphrase", "stem": "Khóa ngoại dùng để làm gì?", "options": {"A": "giữ toàn vẹn tham chiếu",
+           "B": "tăng tốc"}, "answer": "A", "relevant": {"a.pdf": [2]}}]
+    D = np.array([[0.2, 0.0], [0.9, 0.0], [0.0, 1.0]])
+    Q = {"1": np.array([1.0, 0.0])}
+    without = evaluate.run_suggest(qs, docs, ix, gate=(D, Q, 0.55, False), dense=False)
+    with_dense = evaluate.run_suggest(qs, docs, ix, gate=(D, Q, 0.55, False))
+    assert with_dense["hit@3"] == 1.0 and with_dense["hit@3"] >= without["hit@3"]
+    plain_q = [dict(qs[0], id="2", stem="khoa ngoai dung de lam gi", options={"A": "rang buoc", "B": "x"})]
+    Q["2"] = np.array([1.0, 0.0])
+    r = evaluate.run_suggest(plain_q, docs, ix, gate=(D, Q, 0.55, False), lex_gate=True)
+    assert all(p["cos"] is None for d in r["detail"] for p in d["pages"])

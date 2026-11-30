@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 
 from sqlalchemy.orm import Session, undefer
 
-from ...models import ClassSection, Course, MaterialPage, MaterialPassage, Question, SectionMaterial
+from ...models import ClassSection, Course, MaterialPage, MaterialPageReview, MaterialPassage, Question, SectionMaterial
 
 RRF_K = 60
 DEPTH = 30
@@ -77,6 +77,22 @@ class PageSuggestion:
     title: str
     snippet: str
     bboxes: list = field(default_factory=list)
+    found_by: str = "bm25"
+    cosine: float | None = None
+    gate: str = "lexical"
+    verdict: str | None = None
+
+
+def reviews(db: Session, cs_id: int, question_id: int) -> dict:
+    return {(r.material_id, r.page_no): r for r in
+            db.query(MaterialPageReview).filter_by(class_section_id=cs_id, question_id=question_id).all()}
+
+
+def gate_pages(pages: list[tuple], best: dict, threshold: float, margin: float | None) -> list[tuple]:
+    if not pages or max(best[pg] for pg, _ in pages) < threshold:
+        return []
+    keep = set(close_pages([(pg, best[pg]) for pg, _ in pages], margin))
+    return [(pg, pid) for pg, pid in pages if pg in keep]
 
 
 def for_question(db: Session, cs_id: int, question: Question, k: int = PAGES) -> list[PageSuggestion]:
@@ -91,13 +107,13 @@ def for_question(db: Session, cs_id: int, question: Question, k: int = PAGES) ->
             .filter(ClassSection.id == cs_id).scalar())
     ix, syn = search.section_index(db, cs_id), synonyms.for_course(code)
     ranked = rank_passages(ix, question.content, correct, synonyms=syn)
+    lexical = set(ranked)
     try:
         dense = [pid for pid, _ in semantic.dense_top(db, cs_id, query_text(question.content, correct), DEPTH)]
     except Exception:
         dense = []
     if dense:
-        seen = set(ranked)
-        ranked = (ranked + [pid for pid in dense if pid not in seen])[:DEPTH]
+        ranked = (ranked + [pid for pid in dense if pid not in lexical])[:DEPTH]
     if not ranked:
         return []
     rows = {p.id: (p, pg, m) for p, pg, m in
@@ -108,27 +124,32 @@ def for_question(db: Session, cs_id: int, question: Question, k: int = PAGES) ->
             .filter(MaterialPassage.id.in_(ranked), SectionMaterial.class_section_id == cs_id,
                     SectionMaterial.status == "ready")}
     off = relevance.off_topic_ids(db, cs_id)
-    live = [pid for pid in ranked if pid in rows and rows[pid][2].id not in off]
     page_key = lambda i: (rows[i][2].id, rows[i][1].page_no)
+    seen_reviews = reviews(db, cs_id, question.id)
+    rejected = {k for k, r in seen_reviews.items() if r.verdict == "reject"}
+    live = [pid for pid in ranked if pid in rows and rows[pid][2].id not in off and page_key(pid) not in rejected]
+    if not live:
+        return []
     pages = pages_of(live, page_key)[:k]
     cos = semantic.scores(query_text(question.content, correct), [rows[pid][0].embedding for pid in live])
+    best: dict = {}
     if cos is not None:
-        if max(cos) < settings.rag_min_similarity:
-            return []
-        best: dict = {}
         for pid, c in zip(live, cos):
-            best[page_key(pid)] = max(best.get(page_key(pid), -1.0), c)
-        keep = set(close_pages([(pg, best[pg]) for pg, _ in pages], settings.rag_page_margin))
-        pages = [(pg, pid) for pg, pid in pages if pg in keep]
+            best[page_key(pid)] = max(best.get(page_key(pid), -1.0), float(c))
+        pages = gate_pages(pages, best, settings.rag_min_similarity, settings.rag_page_margin)
     else:
         query = query_text(question.content, correct)
         wanted = frozenset(t for t in tokens(query) if relevance.specific(t))
         pages = lexical_gate(ix.score(query, DEPTH, syn), pages, page_key, wanted)
     out = []
-    for (_, _), pid in pages:
+    for key, pid in pages:
         p, pg, m = rows[pid]
         url = f"{m.moodle_file_url}#page={pg.page_no}" if m.moodle_file_url else None
-        out.append(PageSuggestion(m.id, m.title, m.file_name, url, pg.page_no, p.title, p.body[:SNIPPET], p.bboxes))
+        r = seen_reviews.get(key)
+        out.append(PageSuggestion(m.id, m.title, m.file_name, url, pg.page_no, p.title, p.body[:SNIPPET], p.bboxes,
+                                  "bm25" if pid in lexical else "embedding",
+                                  round(best[key], 3) if key in best else None,
+                                  "cosine" if cos is not None else "lexical", r.verdict if r else None))
     return out
 
 

@@ -374,29 +374,55 @@ function PaperMoodle({ e, reload }) {
   </>
 }
 
+function PageRow({ e, r, p, openPage, onReview }) {
+  const put = verdict => async () => { const x = await api.put(`/api/exams/${e.id}/questions/${r.question_id}/page-review`, { material_id: p.material_id, page_no: p.page_no, verdict }); onReview(); return x }
+  return <div className="row gap wrap">
+    <a href="#" onClick={ev => { ev.preventDefault(); openPage(p.url) }}>{p.material_title} – trang {p.page_no} ↗</a>
+    {p.title && <span className="muted">· {p.title}</span>}
+    <span className="muted small" title={p.found_by === 'bm25' ? 'Trang được BM25 tìm ra (khớp từ khóa của câu hỏi và đáp án đúng)' : 'Trang được embedding tìm ra (gần nghĩa, không trùng từ khóa)'}>
+      [{p.found_by === 'bm25' ? 'BM25' : 'Embedding'}{p.cosine != null ? ` · cos ${p.cosine.toFixed(2)}` : p.gate === 'lexical' ? ' · cổng từ khóa' : ''}]</span>
+    {p.verdict === 'ok' ? <><Badge tone="green">GV xác nhận đúng</Badge><ActionButton className="btn sm ghost" okMsg="Đã bỏ đánh giá" onRun={put(null)}>↺</ActionButton></>
+      : <><ActionButton className="btn sm ghost" title="Trang này giúp ôn đúng kiến thức của câu" okMsg="Đã ghi: trang đúng" onRun={put('ok')}>✓ Đúng</ActionButton>
+        <ActionButton className="btn sm ghost" title="Trang không liên quan: không gợi ý cho SV nữa, hệ thống lấy trang kế tiếp" okMsg="Đã bỏ trang – SV không nhận trang này" onRun={put('reject')}>✕ Sai</ActionButton></>}
+  </div>
+}
+
+function RagStatus({ st }) {
+  if (!st) return null
+  const g = st.generation
+  return <p className="muted small">
+    <b>Tìm trang:</b> BM25{st.retrieval.embedding_ready ? ` + embedding ${st.retrieval.embedding_model.split('/').pop()} (cổng cos ≥ ${st.retrieval.min_similarity})` : ' + cổng từ khóa (máy chủ chưa cài embedding)'} – không dùng mô hình sinh chữ.{' '}
+    <b>Sinh lời giải thích:</b> {!g.enabled ? 'tắt' : g.available ? `Ollama ${g.model}` : `Ollama ${g.model} chưa chạy – SV vẫn nhận danh sách trang`}.
+  </p>
+}
+
 function MaterialReview({ e }) {
   const sg = useApi(`/api/exams/${e.id}/material-suggestions`, [e.status])
+  const st = useApi('/api/rag/status')
   const openPage = (url) => { const at = (url || '').indexOf('/pluginfile.php/'); if (at >= 0) openMoodle(url.slice(at)) }
   const rows = sg.data || []
-  const any = rows.some(r => r.pages.length)
+  const any = rows.some(r => r.pages.length || r.rejected_pages?.length)
   const retried = useRef(false)
   useEffect(() => {
     if (sg.data && !any && !retried.current) { retried.current = true; const t = setTimeout(() => sg.reload(), 4000); return () => clearTimeout(t) }
   }, [sg.data, any])
   const update = (qid, explanation) => sg.setData(d => d.map(q => q.question_id === qid ? { ...q, explanation } : q))
+  const restore = (r, x) => async () => { const out = await api.put(`/api/exams/${e.id}/questions/${r.question_id}/page-review`, { material_id: x.material_id, page_no: x.page_no, verdict: null }); sg.reload(); return out }
   return <Card title="Gợi ý ôn từ học liệu cho từng câu" actions={<GenerateAll examId={e.id} rows={rows} onChange={update} />}>
-    <p className="muted small mt0">Sinh viên làm sai câu nào sẽ được gợi ý đọc lại các trang giáo trình / slide của lớp ở cột bên phải (hệ thống tìm trong học liệu đã nạp của lớp
-      theo nội dung câu hỏi và đáp án đúng). Kiểm tra trước khi công bố kết quả; chưa ưng thì sửa từ điển thuật ngữ của môn hoặc bổ sung học liệu.</p>
-    <p className="muted small">Lời giải thích do mô hình ngôn ngữ trên máy chủ viết, chỉ từ các trang được gợi ý, có trích trang sau mỗi ý. Mô hình vẫn có thể viết sai –
-      đọc kiểm tra và <b>Loại bỏ</b> lời giải thích sai (SV vẫn nhận danh sách trang). Đã công bố rồi thì gửi lại kết quả lên Moodle để cập nhật.</p>
+    <p className="muted small mt0">Sinh viên làm sai câu nào sẽ được gợi ý đọc lại các trang giáo trình / slide của lớp ở cột bên phải. Hệ thống <b>tìm</b> trang bằng nội dung câu hỏi và đáp án đúng
+      (BM25), rồi <b>kiểm chứng</b> bằng độ gần nghĩa (embedding): trang có cos thấp hơn ngưỡng thì không gợi ý. Bấm <b>✓ Đúng</b> / <b>✕ Sai</b> cho từng trang – trang sai không gửi SV nữa,
+      và các nhãn này là số liệu đo độ chính xác của phần tìm trang.</p>
+    <p className="muted small">Lời giải thích là phần riêng, do mô hình ngôn ngữ (Ollama) <b>viết</b> chỉ từ các trang đã tìm, có trích trang sau mỗi ý; câu nào không trích được trang thì bị bỏ.
+      Mô hình vẫn có thể viết sai – đọc kiểm tra và <b>Loại bỏ</b> (SV vẫn nhận danh sách trang).</p>
+    <RagStatus st={st.data} />
     <Loading {...sg} />
     {sg.data && !any && <div className="alert">Chưa có gợi ý nào. Lớp cần có học liệu ở trạng thái "Đã nạp" – mở lớp, tab <Link to={`/sections/${e.class_section_id}?tab=materials`}>Học liệu</Link> để tải giáo trình lên.</div>}
     {any && <table className="tbl"><thead><tr><th className="num-c">Câu</th><th>Nội dung</th><th className="num-c">SV sai</th><th>Trang nên đọc lại</th></tr></thead>
       <tbody>{rows.map(r => <tr key={r.question_id}><td className="num-c">{r.question_no}</td><td className="small">{r.content}</td>
         <td className="num-c">{r.n_wrong}</td>
-        <td className="small">{r.pages.length ? r.pages.map((p, i) => <div key={i}>
-          <a href="#" onClick={ev => { ev.preventDefault(); openPage(p.url) }}>{p.material_title} – trang {p.page_no} ↗</a>
-          {p.title && <span className="muted"> · {p.title}</span>}</div>) : <span className="muted">Không có trang phù hợp</span>}
+        <td className="small">{r.pages.length ? r.pages.map((p, i) => <PageRow key={i} e={e} r={r} p={p} openPage={openPage} onReview={sg.reload} />) : <span className="muted">Không có trang phù hợp</span>}
+          {r.rejected_pages?.map((x, i) => <div key={'x' + i} className="muted">
+            <s>{x.material_title} – trang {x.page_no}</s> – GV đã bỏ <ActionButton className="btn sm ghost" okMsg="Đã khôi phục trang" onRun={restore(r, x)}>↺ Khôi phục</ActionButton></div>)}
           {r.pages.length > 0 && <Explanation examId={e.id} q={r} onChange={update} openPage={openPage} />}</td></tr>)}</tbody></table>}
   </Card>
 }
