@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..deps import check_section_access, lecturer_only, require
 from ..models import SectionMaterial, User
-from ..services.rag import index, moodle_files, publish, relevance, search, sync
+from ..services.rag import duplicate, index, moodle_files, publish, relevance, search, sync
 
 router = APIRouter(prefix="/api/class-sections", tags=["Học liệu (RAG)"])
 
@@ -72,11 +72,12 @@ def list_materials(cs_id: int, db: Session = Depends(get_db), u: User = Depends(
     by_hash = {m.content_hash: m for m in chosen}
     files = moodle_files.list_course_files(db, int(cs.moodle_course_id)) if cs.moodle_course_id else []
     rel = relevance.assess(db, cs_id)
+    dup = duplicate.duplicates(db, cs_id)
     return {"moodle_course_id": cs.moodle_course_id,
             "moodle_files": [{**f, "material_id": by_hash[f["content_hash"]].id if f["content_hash"] in by_hash else None,
                               "material_status": by_hash[f["content_hash"]].status if f["content_hash"] in by_hash else None}
                              for f in files],
-            "materials": [{**_material(m), "relevance": rel.get(m.id)} for m in chosen]}
+            "materials": [{**_material(m), "relevance": rel.get(m.id), "duplicate": dup.get(m.id)} for m in chosen]}
 
 
 @router.get("/{cs_id}/materials/search")
@@ -221,8 +222,14 @@ async def upload_material(cs_id: int, file: UploadFile = File(...), title: str =
     texts = [" ".join(v) for v in by_page.values()]
     if texts and (reason := relevance.check_upload(db, cs_id, texts)):
         raise HTTPException(422, reason)
+    sh = duplicate.shingles(texts) if texts else frozenset()
     ttl = (title.strip() or name.rsplit(".", 1)[0])[:255]
-    return {"results": _run(db, targets, lambda cs: publish.push_to_class(db, cs, data, name, ttl, material_type, max(0, week), u.id))}
+
+    def push(cs):
+        if sh and (hit := duplicate.find(db, cs.id, sh)):
+            raise publish.PublishError(f"Nội dung trùng {hit[1]:.0%} với học liệu \u201c{hit[0].title}\u201d đã có trong lớp – không đăng thêm")
+        return publish.push_to_class(db, cs, data, name, ttl, material_type, max(0, week), u.id)
+    return {"results": _run(db, targets, push)}
 
 
 @router.post("/{cs_id}/materials/{material_id}/copy")

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 import unicodedata
 from collections import Counter
@@ -509,7 +510,7 @@ def _flag(p: Page) -> None:
     p.visual = not p.scanned and chars < FEW_CHARS and (p.image_share >= VISUAL_IMAGE_SHARE or p.drawings >= VISUAL_DRAWINGS)
 
 
-OCR_WORKERS = 2
+OCR_WORKERS = max(2, min(4, (os.cpu_count() or 2) - 1))   # tesseract chạy 1 luồng/tiến trình; chừa 1 lõi cho máy chủ
 OCR_HEAD_MAX = 80
 OCR_BODY_SIZE = 11.0
 
@@ -558,6 +559,14 @@ def _read_scans(doc: pymupdf.Document, pages: list[Page]) -> None:
 
 def _open(src: str | bytes) -> pymupdf.Document:
     return pymupdf.open(stream=src, filetype="pdf") if isinstance(src, bytes) else pymupdf.open(src)
+
+
+def has_text_layer(src: bytes, sample: int = 12, min_chars: int = 40) -> bool:
+    """Đoán nhanh (≈0,1 giây) PDF có lớp chữ không, bằng cách đọc vài trang rải đều; PDF quét thì không."""
+    with pymupdf.open(stream=src, filetype="pdf") as doc:
+        n = len(doc)
+        step = max(1, n // sample)
+        return any(len(doc[i].get_text().strip()) >= min_chars for i in range(0, n, step))
 
 
 def read_pdf(src: str | bytes) -> list[Page]:

@@ -101,7 +101,7 @@ def for_question(db: Session, cs_id: int, question: Question, k: int = PAGES) ->
 
 def scan(db: Session, cs_id: int, question: Question, k: int = PAGES) -> tuple[list[PageSuggestion], dict | None]:
     from ...config import settings
-    from . import relevance, search, semantic, synonyms
+    from . import duplicate, relevance, search, semantic, synonyms
     from .search import tokens
 
     correct = [o.content for o in question.options if o.is_correct]
@@ -127,7 +127,7 @@ def scan(db: Session, cs_id: int, question: Question, k: int = PAGES) -> tuple[l
             .options(undefer(MaterialPassage.embedding))
             .filter(MaterialPassage.id.in_(ranked), SectionMaterial.class_section_id == cs_id,
                     SectionMaterial.status == "ready")}
-    off = relevance.off_topic_ids(db, cs_id)
+    off = relevance.off_topic_ids(db, cs_id) | duplicate.duplicates(db, cs_id).keys()
     page_key = lambda i: (rows[i][2].id, rows[i][1].page_no)
     seen_reviews = reviews(db, cs_id, question.id)
     rejected = {k for k, r in seen_reviews.items() if r.verdict == "reject"}
@@ -178,7 +178,7 @@ CHECK_PAGES = 12
 
 def diagnose(db: Session, cs_id: int, question: Question, limit: int = CHECK_PAGES) -> dict:
     from ...config import settings
-    from . import relevance, search, semantic, synonyms
+    from . import duplicate, relevance, search, semantic, synonyms
     from .search import tokens
 
     correct = [o.content for o in question.options if o.is_correct]
@@ -209,7 +209,7 @@ def diagnose(db: Session, cs_id: int, question: Question, limit: int = CHECK_PAG
             .options(undefer(MaterialPassage.embedding))
             .filter(MaterialPassage.id.in_(ranked), SectionMaterial.class_section_id == cs_id,
                     SectionMaterial.status == "ready")}
-    off = relevance.off_topic_ids(db, cs_id)
+    off = relevance.off_topic_ids(db, cs_id) | duplicate.duplicates(db, cs_id).keys()
     page_key = lambda i: (rows[i][2].id, rows[i][1].page_no)
     seen_reviews = reviews(db, cs_id, question.id)
     rejected = {k for k, r in seen_reviews.items() if r.verdict == "reject"}

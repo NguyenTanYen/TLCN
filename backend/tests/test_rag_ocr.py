@@ -53,3 +53,10 @@ def test_upload_precheck_skips_ocr():
     assert not any(p.body.strip() for p in passages)
     _, passages = index.parse_isolated(pdf)
     assert any("DELETE" in p.body for p in passages)
+
+
+def test_has_text_layer_tells_scans_from_text_pdfs():
+    doc = pymupdf.open()
+    doc.new_page().insert_text((50, 80), "Trigger INSTEAD OF thay the INSERT UPDATE DELETE tren view", fontsize=11)
+    assert ingest.has_text_layer(doc.tobytes())
+    assert not ingest.has_text_layer(_scan([(100, "Câu lệnh DELETE xoá dữ liệu", 14)]))

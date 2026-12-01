@@ -157,6 +157,17 @@ Mỗi tệp được so với CLO và ngân hàng câu hỏi của môn (`servic
 đăng lên Moodle; tệp đồng bộ từ Moodle chuyển sang trạng thái *Không đúng môn* (giảng viên bấm **Vẫn dùng** nếu đánh giá nhầm) và không
 dùng để gợi ý trang; lựa chọn **Vẫn dùng** được ghi nhớ (cột `relevance_ok`) nên tệp đó được dùng để gợi ý bình thường. Lệnh `python -m app.cli do-lien-quan-hoc-lieu` in số liệu từng tệp để chỉnh ngưỡng. Môn có dưới 15 câu hỏi/CLO thì không kiểm tra.
 
+### Lọc trùng học liệu
+
+Ba lớp chặn, từ chặt đến lỏng:
+
+1. **Trùng từng byte** – mã SHA-1 của tệp; lớp đã có thì báo "Lớp đã có học liệu này" và không đăng lên Moodle.
+2. **Trùng nội dung khi đăng** (`services/rag/duplicate.py`) – tệp PDF có lớp chữ được rút thành tập băm các cụm 5 từ liền nhau
+   và so với từng học liệu đã nạp của lớp; phần chung ≥ 90% tập nhỏ hơn thì báo "Nội dung trùng …" và không đăng (bắt được PDF xuất lại
+   hoặc nén lại, và tệp nằm trọn trong tệp khác). Giáo trình quét chưa có chữ trước khi OCR nên bỏ qua bước này.
+3. **Trùng nội dung sau khi nạp** – bản nạp sau bị đánh dấu "Trùng … nội dung" trên danh sách học liệu và không dùng để gợi ý trang
+   (không hiện hai lần cùng một trang). Gỡ bản thừa bằng nút bỏ chọn. Dưới 60 cụm từ thì không kết luận.
+
 ### Tài liệu quét (OCR)
 PDF chỉ gồm ảnh (không có lớp chữ) được nhận dạng chữ tiếng Việt bằng Tesseract (`services/rag/ocr.py`, gói `tesseract-ocr` + `tesseract-ocr-vie`
 đã cài trong `backend/Dockerfile`) rồi cắt chunk như tài liệu thường; tiêu đề mục được nhận từ đánh số (`1.2.`, `Chương 3`) vì ảnh quét không có
