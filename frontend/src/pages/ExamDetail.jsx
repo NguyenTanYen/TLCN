@@ -408,7 +408,7 @@ function MaterialReview({ e }) {
   }, [sg.data, any])
   const update = (qid, explanation) => sg.setData(d => d.map(q => q.question_id === qid ? { ...q, explanation } : q))
   const restore = (r, x) => async () => { const out = await api.put(`/api/exams/${e.id}/questions/${r.question_id}/page-review`, { material_id: x.material_id, page_no: x.page_no, verdict: null }); sg.reload(); return out }
-  return <Card title="Gợi ý ôn từ học liệu cho từng câu" actions={<GenerateAll examId={e.id} rows={rows} onChange={update} />}>
+  return <Card title="Gợi ý ôn từ học liệu cho từng câu" actions={<><Link className="btn sm" to={`/exams/${e.id}/rag-check`}>Kiểm chứng truy xuất</Link><GenerateAll examId={e.id} rows={rows} onChange={update} /></>}>
     <p className="muted small mt0">Sinh viên làm sai câu nào sẽ được gợi ý đọc lại các trang giáo trình / slide của lớp ở cột bên phải. Hệ thống <b>tìm</b> trang bằng nội dung câu hỏi và đáp án đúng
       (BM25), rồi <b>kiểm chứng</b> bằng độ gần nghĩa (embedding): trang có cos thấp hơn ngưỡng thì không gợi ý. Bấm <b>✓ Đúng</b> / <b>✕ Sai</b> cho từng trang – trang sai sẽ bị bỏ khỏi gợi ý gửi SV ở lần công bố kế tiếp (bài đã công bố thì bấm Công bố lại để SV thấy thay đổi),
       và các nhãn này là số liệu đo độ chính xác của phần tìm trang.</p>

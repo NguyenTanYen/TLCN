@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 
 import pymupdf
 
+from . import ocr
+
 log = logging.getLogger(__name__)
 
 REPEAT_SHARE = 0.5
@@ -109,6 +111,7 @@ class Page:
     drawings: int = 0
     scanned: bool = False
     visual: bool = False
+    ocr: bool = False
     offset: tuple[float, float] = (0.0, 0.0)
     sheet: tuple[float, float] | None = None
 
@@ -506,6 +509,53 @@ def _flag(p: Page) -> None:
     p.visual = not p.scanned and chars < FEW_CHARS and (p.image_share >= VISUAL_IMAGE_SHARE or p.drawings >= VISUAL_DRAWINGS)
 
 
+OCR_WORKERS = 2
+OCR_HEAD_MAX = 80
+OCR_BODY_SIZE = 11.0
+
+
+def _ocr_heading(text: str) -> bool:
+    one = " ".join(text.split())
+    return (len(one) <= OCR_HEAD_MAX and len(text.splitlines()) <= 2 and not _AGENDA_LINE.search(one)
+            and bool(_OCR_TITLE.match(one)))
+
+
+_AGENDA_LINE = re.compile(r"\d{1,3}\s*$")
+_OCR_TITLE = re.compile(r"^(?:(?:chương|chuong|chapter|phần|phan|part|bài|bai|phụ lục|phu luc|appendix)\s+[\dIVXLC]+\b"
+                        r"|\d+(?:\.\d+)*[.)]?\s+\S|[IVXLC]+[.)]\s+\S)", re.I)
+
+
+def _read_scans(doc: pymupdf.Document, pages: list[Page]) -> None:
+    todo = [p for p in pages if not p.blocks and not p.tables and p.image_share >= SCAN_IMAGE_SHARE and not p.sheet]
+    if not todo or not ocr.available():
+        return
+    body = Counter()
+    for p in pages:
+        for b in p.blocks:
+            body[b.size] += len(b.text)
+    size = body.most_common(1)[0][0] if body else OCR_BODY_SIZE
+
+    def one(p: Page):
+        try:
+            return p, ocr.read_page(doc[p.no - 1])
+        except Exception as e:
+            log.warning("OCR trang %d lỗi: %s", p.no, e)
+            return p, []
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=OCR_WORKERS) as ex:
+        results = list(ex.map(one, todo))
+    for p, found in results:
+        for text, bbox, _ in found:
+            t = clean(text)
+            if t and not _PAGE_NO.match(t):
+                head = _ocr_heading(t)
+                p.blocks.append(Block(t, _round(pymupdf.Rect(bbox)), size, bold=head,
+                                      lines=[(bbox[0], ln) for ln in t.splitlines()]))
+        p.ocr = bool(p.blocks)
+    log.info("OCR %d/%d trang quét", sum(1 for p in todo if p.ocr), len(todo))
+
+
 def _open(src: str | bytes) -> pymupdf.Document:
     return pymupdf.open(stream=src, filetype="pdf") if isinstance(src, bytes) else pymupdf.open(src)
 
@@ -516,6 +566,7 @@ def read_pdf(src: str | bytes) -> list[Page]:
         frames = _handout_frames([_frame_candidates(pg, d) for pg, d in zip(doc, drawings)])
         borders = _handout_frames([_frame_candidates(pg, d, whole=True) for pg, d in zip(doc, drawings)])
         pages = [sp for pg, d, f, b in zip(doc, drawings, frames, borders) for sp in _read_page(pg, d, f, b)]
+        _read_scans(doc, pages)
     sheets = {p.no for p in pages if p.sheet}
     if sheets:
         log.info("PDF dạng bản in handout: %d/%d trang, tách thành %d slide (trang %s)", len(sheets),

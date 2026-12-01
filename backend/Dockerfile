@@ -9,6 +9,8 @@ RUN npm run build
 # ---- API FastAPI + Pandas, phục vụ luôn giao diện đã build
 FROM python:3.12-slim
 WORKDIR /app/backend
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-vie \
+    && rm -rf /var/lib/apt/lists/*
 COPY backend/requirements.txt backend/requirements-semantic.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 # cổng ngữ nghĩa của gợi ý học liệu (torch CPU + MiniLM, ~1 GB); --build-arg SEMANTIC=0 để bỏ – gợi ý chỉ dùng BM25

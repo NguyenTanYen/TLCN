@@ -153,7 +153,7 @@ def accept_material(cs_id: int, material_id: int, db: Session = Depends(get_db),
         raise HTTPException(404, "Không tìm thấy học liệu của lớp học phần này")
     if m.status != "rejected":
         raise HTTPException(409, "Học liệu này không ở trạng thái bị từ chối")
-    m.status, m.error = "ready", None
+    m.status, m.error, m.relevance_ok = "ready", None, True
     db.commit()
     return _material(m)
 

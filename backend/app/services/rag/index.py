@@ -27,7 +27,7 @@ log = logging.getLogger(__name__)
 MAX_BYTES = 100 * 1024 * 1024
 CLAIM_TTL = timedelta(minutes=5)
 HEARTBEAT_S = 60.0
-PARSE_TIMEOUT = 15 * 60
+PARSE_TIMEOUT = 45 * 60
 TMP_MAX_AGE = 60 * 60
 SYNC_LOCK = "clo_rag_sync_all"
 
@@ -101,7 +101,7 @@ def parse(src: bytes | str):
         raise MaterialError(f"Không đọc được PDF: {ex}") from ex
     passages = build_passages(pages)
     if not passages:
-        raise MaterialError("Không đọc được chữ nào trong tệp (PDF ảnh quét?) – hiện chưa hỗ trợ nhận dạng chữ (OCR)")
+        raise MaterialError("Không đọc được chữ nào trong tệp, kể cả bằng nhận dạng chữ (OCR) – tệp trống hoặc ảnh quá mờ")
     return pages, passages
 
 

@@ -119,6 +119,10 @@ def _upgrade_new_tables(c, done: list) -> None:
         c.execute(text("ALTER TABLE section_materials ADD COLUMN title_custom TINYINT(1) NOT NULL DEFAULT 0 "
                        "COMMENT '1 = GV tự đặt tên – đồng bộ không ghi đè bằng tên hoạt động Moodle' AFTER title"))
         done.append("section_materials.title_custom")
+    if _col(c, "section_materials", "relevance_ok") is None:
+        c.execute(text("ALTER TABLE section_materials ADD COLUMN relevance_ok TINYINT(1) NOT NULL DEFAULT 0 "
+                       "COMMENT '1 = GV bấm Vẫn dùng: bỏ qua kiểm tra tài liệu có thuộc môn hay không' AFTER title_custom"))
+        done.append("section_materials.relevance_ok")
     if _col(c, "section_materials", "claimed_at") is None:
         c.execute(text("ALTER TABLE section_materials ADD COLUMN claimed_at DATETIME NULL "
                        "COMMENT 'Thời điểm bắt đầu nạp (status indexing) – quá hạn thì coi như bỏ dở, nạp lại' AFTER indexed_at"))

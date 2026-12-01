@@ -556,6 +556,7 @@ class SectionMaterial(Base):
     material_type: Mapped[str] = mapped_column(String(10), default="slide")
     title: Mapped[str] = mapped_column(String(255))
     title_custom: Mapped[bool] = mapped_column(Boolean, default=False)
+    relevance_ok: Mapped[bool] = mapped_column(Boolean, default=False)
     file_name: Mapped[str] = mapped_column(String(255))
     content_hash: Mapped[str] = mapped_column(String(40))
     file_size: Mapped[Optional[int]] = mapped_column(BigInteger)

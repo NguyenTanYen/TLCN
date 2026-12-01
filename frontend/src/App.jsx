@@ -8,6 +8,7 @@ import Sections from './pages/Sections'
 import SectionDetail from './pages/SectionDetail'
 import QuestionBank from './pages/QuestionBank'
 import ExamDetail from './pages/ExamDetail'
+import RagCheck from './pages/RagCheck'
 import CloResults from './pages/CloResults'
 import PiPlans from './pages/PiPlans'
 import PloSummary from './pages/PloSummary'
@@ -105,6 +106,7 @@ export default function App() {
     <Route path="/questions" element={<QuestionBank />} />
     <Route path="/huong-dan" element={<Guide />} />
     <Route path="/exams/:id" element={<ExamDetail />} />
+    <Route path="/exams/:id/rag-check" element={<RagCheck />} />
     {admin && <>
       <Route path="/pi-plans" element={<PiPlans />} />
       <Route path="/plo-summary" element={<PloSummary />} />

@@ -1,18 +1,22 @@
 from dataclasses import asdict
 
+import csv
+import hashlib
+import io
+
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import text
+from sqlalchemy import func, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..database import get_db
 from ..deps import check_section_access, get_exam_for, require
-from ..models import CLOResult, ExamQuestion, MaterialPageReview, SectionMaterial, User
+from ..models import CLOResult, ExamQuestion, MaterialPage, MaterialPageReview, MaterialPassage, SectionMaterial, User
 from ..schemas import ExplanationReviewIn, NarrativeIn, PageReviewIn
 from ..services import analysis, lms, timing
-from ..services.rag import explain, semantic, suggest
+from ..services.rag import explain, ocr, semantic, suggest
 from ..http_utils import attachment
 from fastapi.responses import Response
 from typing import Optional
@@ -171,7 +175,8 @@ def rag_status(u: User = Depends(require("admin", "lecturer"))):
                           "embedding_ready": semantic.enabled(), "min_similarity": settings.rag_min_similarity,
                           "page_margin": settings.rag_page_margin},
             "generation": explain.status(),
-            "figure_description": {"model": settings.rag_vlm_model or None}}
+            "figure_description": {"model": settings.rag_vlm_model or None},
+            "ingest": {"ocr": ocr.available(), "ocr_lang": ocr.LANG}}
 
 
 @router.get("/exams/{exam_id}/item-stats")
@@ -314,3 +319,63 @@ def exam_timing_xlsx(exam_id: int, min_sec_per_q: Optional[float] = None, rapid_
     data = timing.report_xlsx(rep, f"Thời gian làm bài – {e.exam_title} – lớp {e.class_section.section_code}")
     return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers=attachment(f"ThoiGianLamBai_{e.class_section.section_code}_bai{e.id}.xlsx"))
+
+
+@router.get("/class-sections/{cs_id}/rag/chunks")
+def rag_chunks(cs_id: int, material_id: Optional[int] = None, offset: int = 0, limit: int = 40,
+               u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
+    check_section_access(db, u, cs_id)
+    limit = max(1, min(limit, 200))
+    mats = db.query(SectionMaterial).filter_by(class_section_id=cs_id).order_by(SectionMaterial.id).all()
+    summary = []
+    for m in mats:
+        lens = [n for (n,) in db.query(func.char_length(MaterialPassage.body)).filter_by(material_id=m.id).all()]
+        pages = db.query(MaterialPage).filter_by(material_id=m.id).all()
+        summary.append({"id": m.id, "title": m.title, "file_name": m.file_name, "status": m.status, "error": m.error,
+                        "n_pages": m.n_pages, "n_chunks": len(lens), "n_empty_chunks": sum(1 for n in lens if n == 0),
+                        "n_scanned_pages": sum(1 for p in pages if p.is_scanned),
+                        "n_visual_pages": sum(1 for p in pages if p.is_visual),
+                        "n_embedded": db.query(MaterialPassage).filter(MaterialPassage.material_id == m.id,
+                                                                       MaterialPassage.embedding.isnot(None)).count(),
+                        "chars_mean": round(sum(lens) / len(lens)) if lens else 0,
+                        "chars_min": min(lens) if lens else 0, "chars_max": max(lens) if lens else 0})
+    chosen = material_id or (mats[0].id if mats else None)
+    items, total = [], 0
+    if chosen and any(m.id == chosen for m in mats):
+        q = (db.query(MaterialPassage, MaterialPage).join(MaterialPage, MaterialPage.id == MaterialPassage.page_id)
+             .filter(MaterialPassage.material_id == chosen))
+        total = q.count()
+        for p, pg in q.order_by(MaterialPage.page_no, MaterialPassage.seq).offset(max(0, offset)).limit(limit).all():
+            items.append({"page_no": pg.page_no, "seq": p.seq, "kind": p.kind, "title": p.title, "breadcrumb": p.breadcrumb,
+                          "caption": p.caption, "body": p.body, "vlm_desc": p.vlm_desc, "n_chars": len(p.body),
+                          "is_code": p.is_code, "is_scanned": pg.is_scanned, "is_visual": pg.is_visual})
+    return {"materials": summary, "material_id": chosen, "total": total, "offset": max(0, offset), "chunks": items}
+
+
+def _check_rows(db: Session, e, limit: int = suggest.CHECK_PAGES):
+    eqs = db.query(ExamQuestion).filter_by(exam_id=e.id).order_by(ExamQuestion.order_index).all()
+    return [(q, suggest.diagnose(db, e.class_section_id, q.question, limit)) for q in eqs]
+
+
+@router.get("/exams/{exam_id}/rag/check")
+def rag_check(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
+    e = get_exam_for(db, u, exam_id)
+    return {"settings": {"min_similarity": settings.rag_min_similarity, "page_margin": settings.rag_page_margin,
+                         "pages": suggest.PAGES, "depth": suggest.DEPTH},
+            "questions": [{"question_no": q.order_index, **d} for q, d in _check_rows(db, e)]}
+
+
+@router.get("/exams/{exam_id}/rag/label-sheet")
+def rag_label_sheet(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
+    e = get_exam_for(db, u, exam_id)
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["question_id", "cau", "noi_dung_cau_hoi", "dap_an_dung", "material_id", "tai_lieu", "trang", "tieu_de",
+                "noi_dung_trich", "nhan_1", "nhan_2", "chot"])
+    for q, d in _check_rows(db, e, 8):
+        pages = sorted(d["pages"], key=lambda p: hashlib.sha1(f"{q.question_id}:{p['material_id']}:{p['page_no']}".encode()).hexdigest())
+        for p in pages:
+            w.writerow([q.question_id, q.order_index, d["content"], " | ".join(d["correct"]), p["material_id"],
+                        p["material_title"], p["page_no"], p["title"], p["snippet"].replace("\n", " "), "", "", ""])
+    return Response(("\ufeff" + buf.getvalue()).encode("utf-8"), media_type="text/csv; charset=utf-8",
+                    headers=attachment(f"PhieuGanNhan_{e.class_section.section_code}_bai{e.id}.csv"))

@@ -785,6 +785,7 @@ CREATE TABLE section_materials (
   material_type        VARCHAR(10)   NOT NULL DEFAULT 'slide' COMMENT 'slide = bài giảng, textbook = giáo trình, reference = tài liệu tham khảo',
   title                VARCHAR(255)  NOT NULL COMMENT 'Tên hiển thị cho SV',
   title_custom         TINYINT(1)    NOT NULL DEFAULT 0 COMMENT '1 = GV tự đặt tên – đồng bộ không ghi đè bằng tên hoạt động Moodle',
+  relevance_ok         TINYINT(1)    NOT NULL DEFAULT 0 COMMENT '1 = GV bấm Vẫn dùng: bỏ qua kiểm tra tài liệu có thuộc môn hay không',
   file_name            VARCHAR(255)  NOT NULL,
   content_hash         CHAR(40)      NOT NULL COMMENT 'SHA-1 nội dung tệp (= contenthash của Moodle) – chống nạp trùng',
   file_size            BIGINT        NULL,

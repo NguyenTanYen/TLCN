@@ -155,7 +155,19 @@ lên 256 MB (cần dựng lại ảnh Moodle). Từ điển thuật ngữ Việt
 Mỗi tệp được so với CLO và ngân hàng câu hỏi của môn (`services/rag/relevance.py`): một trang tính là liên quan khi có từ 4 thuật ngữ
 đặc trưng của môn; từ 50% số trang liên quan là "ok", 30–50% chỉ cảnh báo, dưới 30% là **không thuộc môn**. Tệp tải lên bị chặn trước khi
 đăng lên Moodle; tệp đồng bộ từ Moodle chuyển sang trạng thái *Không đúng môn* (giảng viên bấm **Vẫn dùng** nếu đánh giá nhầm) và không
-dùng để gợi ý trang. Lệnh `python -m app.cli do-lien-quan-hoc-lieu` in số liệu từng tệp để chỉnh ngưỡng. Môn có dưới 15 câu hỏi/CLO thì không kiểm tra.
+dùng để gợi ý trang; lựa chọn **Vẫn dùng** được ghi nhớ (cột `relevance_ok`) nên tệp đó được dùng để gợi ý bình thường. Lệnh `python -m app.cli do-lien-quan-hoc-lieu` in số liệu từng tệp để chỉnh ngưỡng. Môn có dưới 15 câu hỏi/CLO thì không kiểm tra.
+
+### Tài liệu quét (OCR)
+PDF chỉ gồm ảnh (không có lớp chữ) được nhận dạng chữ tiếng Việt bằng Tesseract (`services/rag/ocr.py`, gói `tesseract-ocr` + `tesseract-ocr-vie`
+đã cài trong `backend/Dockerfile`) rồi cắt chunk như tài liệu thường; tiêu đề mục được nhận từ đánh số (`1.2.`, `Chương 3`) vì ảnh quét không có
+thông tin phông chữ. Chữ nhận dạng có thể sai dấu, nên tìm theo nghĩa quan trọng hơn khớp từ khóa với loại tài liệu này. Giáo trình 280 trang mất khoảng 4 phút
+trên 2 nhân CPU; đặt `RAG_OCR=0` để tắt, khi đó trang ảnh vẫn được mô tả bằng mô hình thị giác như trước.
+
+### Kiểm chứng truy xuất học liệu
+Trang bài kiểm tra → **Kiểm chứng truy xuất** (`/exams/<id>/rag-check`, chỉ đọc) có 3 tab: *Kết quả từng câu* (trang ứng viên kèm điểm BM25, cosine, quyết định của cổng,
+thanh kéo K/τ/δ để xem ngưỡng ảnh hưởng thế nào), *Chunk của tài liệu* (nội dung từng chunk, độ dài, số trang quét) và *Đo kết quả*: tải phiếu gán nhãn
+(`/api/exams/<id>/rag/label-sheet`, không kèm điểm hệ thống, thứ tự trang xáo trộn), hai người điền `nhan_1`/`nhan_2` độc lập rồi tải lên để tính κ, Hit@K,
+độ chính xác, tỉ lệ gợi ý sai trên câu không có đáp án và khoảng tin cậy Wilson 95%. Nhãn chỉ xử lý trên trình duyệt, không lưu vào hệ thống.
 
 ### Tìm theo nghĩa và gợi ý ôn từ học liệu
 - `semantic.dense_top`: tìm đoạn GẦN NGHĨA bằng vector MiniLM đa ngôn ngữ (đã nạp sẵn trong ảnh Docker, `SEMANTIC=1`), trộn với BM25 bằng RRF

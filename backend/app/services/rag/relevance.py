@@ -60,7 +60,8 @@ def level(share: float | None) -> str | None:
 
 def assess(db: Session, cs_id: int) -> dict[int, dict]:
     course_id = db.query(ClassSection.course_id).filter_by(id=cs_id).scalar()
-    mats = db.query(SectionMaterial.id, SectionMaterial.indexed_at).filter_by(class_section_id=cs_id, status="ready").all()
+    mats = (db.query(SectionMaterial.id, SectionMaterial.indexed_at, SectionMaterial.relevance_ok)
+            .filter_by(class_section_id=cs_id, status="ready").all())
     if not course_id or not mats:
         return {}
     terms = fingerprint(db, course_id)
@@ -68,7 +69,7 @@ def assess(db: Session, cs_id: int) -> dict[int, dict]:
         return {}
     digest = hashlib.sha1("\n".join(sorted(terms)).encode()).hexdigest()
     out: dict[int, dict] = {}
-    for mid, at in mats:
+    for mid, at, accepted in mats:
         key = (mid, str(at), digest)
         with _lock:
             known = key in _cache
@@ -79,7 +80,7 @@ def assess(db: Session, cs_id: int) -> dict[int, dict]:
                 _cache[key] = share
         lv = level(share)
         if lv:
-            out[mid] = {"share": round(share, 3), "level": lv}
+            out[mid] = {"share": round(share, 3), "level": "ok" if accepted else lv, "accepted": bool(accepted)}
     return out
 
 
@@ -102,6 +103,8 @@ def _terms(db: Session, cs_id: int) -> tuple[int | None, frozenset[str]]:
 
 
 def verdict(db: Session, m: SectionMaterial) -> str | None:
+    if m.relevance_ok:
+        return None
     course_id, terms = _terms(db, m.class_section_id)
     if not terms:
         return None

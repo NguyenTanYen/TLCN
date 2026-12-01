@@ -344,3 +344,61 @@ def test_evaluation_mirrors_production_dense_candidates_and_lexical_fallback():
     Q["2"] = np.array([1.0, 0.0])
     r = evaluate.run_suggest(plain_q, docs, ix, gate=(D, Q, 0.55, False), lex_gate=True)
     assert all(p["cos"] is None for d in r["detail"] for p in d["pages"])
+
+
+def test_diagnose_lists_candidates_and_agrees_with_what_is_shown(material, monkeypatch):
+    from app.services.rag import semantic
+    mid, cs = material
+    monkeypatch.setattr(semantic, "scores", lambda query, embs: [0.8] * len(embs))
+    db = SessionLocal()
+    try:
+        q = db.get(Question, PITR)
+        d = suggest.diagnose(db, cs, q)
+        shown = {(p.material_id, p.page_no) for p in suggest.scan(db, cs, q)[0]}
+    finally:
+        db.close()
+    assert d["mode"] == "cosine" and d["correct"]
+    first = d["pages"][0]
+    assert first["rank"] == 1 and first["page_no"] == 1 and first["bm25"] > 0 and first["cosine"] == 0.8
+    assert {(p["material_id"], p["page_no"]) for p in d["pages"] if p["shown"]} == shown == {(mid, 1), (mid, 2)}
+
+
+def test_diagnose_marks_gated_out_pages(material, monkeypatch):
+    from app.services.rag import semantic
+    mid, cs = material
+    monkeypatch.setattr(semantic, "scores", lambda query, embs: [0.5] * len(embs))
+    db = SessionLocal()
+    try:
+        d = suggest.diagnose(db, cs, db.get(Question, PITR))
+    finally:
+        db.close()
+    assert d["shown"] == [] and not any(p["shown"] for p in d["pages"]) and d["pages"][0]["cosine"] == 0.5
+
+
+def test_rag_check_chunks_and_label_sheet_endpoints(client, gv, material, monkeypatch):
+    from app.services.rag import semantic
+    mid, cs = material
+    monkeypatch.setattr(semantic, "scores", lambda query, embs: [0.8] * len(embs))
+    r = client.get(f"/api/exams/{EXAM}/rag/check", headers=gv)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["settings"]["min_similarity"] == 0.55 and body["settings"]["pages"] == 3
+    by_q = {x["question_id"]: x for x in body["questions"]}
+    assert by_q[PITR]["pages"][0]["page_no"] == 1 and by_q[PITR]["question_no"] >= 1
+    r = client.get(f"/api/class-sections/{cs}/rag/chunks", params={"material_id": mid, "limit": 2}, headers=gv)
+    assert r.status_code == 200, r.text
+    c = r.json()
+    summary = next(m for m in c["materials"] if m["id"] == mid)
+    assert summary["n_chunks"] == 3 and summary["n_pages"] == 3 and c["total"] == 3 and len(c["chunks"]) == 2
+    assert c["chunks"][0]["page_no"] == 1 and "Recovery model" in c["chunks"][0]["body"]
+    r = client.get(f"/api/exams/{EXAM}/rag/label-sheet", headers=gv)
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+    text_ = r.content.decode("utf-8-sig")
+    header = text_.splitlines()[0].split(",")
+    assert header[-3:] == ["nhan_1", "nhan_2", "chot"] and "cosine" not in text_.splitlines()[0] and "bm25" not in header
+    assert str(PITR) in text_
+
+
+def test_rag_endpoints_need_a_lecturer_or_admin(client, material):
+    assert client.get(f"/api/exams/{EXAM}/rag/check").status_code in (401, 403)
+    assert client.get(f"/api/exams/{EXAM}/rag/label-sheet").status_code in (401, 403)

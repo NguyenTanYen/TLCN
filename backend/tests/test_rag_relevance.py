@@ -71,6 +71,10 @@ def test_indexed_unrelated_material_is_rejected_and_can_be_accepted(db, cs, clie
         r = client.post(f"/api/class-sections/{cs}/materials/{m.id}/accept", headers=gv)
         assert r.status_code == 200 and r.json()["status"] == "ready"
         assert client.post(f"/api/class-sections/{cs}/materials/{m.id}/accept", headers=gv).status_code == 409
+        db.expire_all()
+        assert relevance.assess(db, cs)[m.id] == {"share": 0.0, "level": "ok", "accepted": True}
+        assert relevance.off_topic_ids(db, cs) == set()
+        assert relevance.verdict(db, db.get(SectionMaterial, m.id)) is None
     finally:
         db.execute(text("DELETE FROM section_materials WHERE file_name = 'test_rel.pdf'"))
         db.commit()

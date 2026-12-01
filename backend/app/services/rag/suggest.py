@@ -171,3 +171,79 @@ def scan_questions(db: Session, cs_id: int, question_ids: list[int], k: int = PA
 
 def for_questions(db: Session, cs_id: int, question_ids: list[int], k: int = PAGES) -> dict[int, list]:
     return {qid: found[0] for qid, found in scan_questions(db, cs_id, question_ids, k).items()}
+
+
+CHECK_PAGES = 12
+
+
+def diagnose(db: Session, cs_id: int, question: Question, limit: int = CHECK_PAGES) -> dict:
+    from ...config import settings
+    from . import relevance, search, semantic, synonyms
+    from .search import tokens
+
+    correct = [o.content for o in question.options if o.is_correct]
+    out = {"question_id": question.id, "content": question.content, "correct": correct, "pages": [],
+           "mode": None, "shown": []}
+    if not correct:
+        return out
+    query = query_text(question.content, correct)
+    code = (db.query(Course.course_code).join(ClassSection, ClassSection.course_id == Course.id)
+            .filter(ClassSection.id == cs_id).scalar())
+    ix, syn = search.section_index(db, cs_id), synonyms.for_course(code)
+    scored = ix.score(query, DEPTH, syn)
+    ranked = [pid for pid, _, _ in scored]
+    lexical = set(ranked)
+    bm25 = {pid: s for pid, s, _ in scored}
+    try:
+        dense = [pid for pid, _ in semantic.dense_top(db, cs_id, query, DEPTH)]
+    except Exception:
+        dense = []
+    if dense:
+        ranked = (ranked + [pid for pid in dense if pid not in lexical])[:DEPTH]
+    if not ranked:
+        return out
+    rows = {p.id: (p, pg, m) for p, pg, m in
+            db.query(MaterialPassage, MaterialPage, SectionMaterial)
+            .join(MaterialPage, MaterialPage.id == MaterialPassage.page_id)
+            .join(SectionMaterial, SectionMaterial.id == MaterialPassage.material_id)
+            .options(undefer(MaterialPassage.embedding))
+            .filter(MaterialPassage.id.in_(ranked), SectionMaterial.class_section_id == cs_id,
+                    SectionMaterial.status == "ready")}
+    off = relevance.off_topic_ids(db, cs_id)
+    page_key = lambda i: (rows[i][2].id, rows[i][1].page_no)
+    seen_reviews = reviews(db, cs_id, question.id)
+    rejected = {k for k, r in seen_reviews.items() if r.verdict == "reject"}
+    live = [pid for pid in ranked if pid in rows and rows[pid][2].id not in off and page_key(pid) not in rejected]
+    if not live:
+        return out
+    cos = semantic.scores(query, [rows[pid][0].embedding for pid in live])
+    best: dict = {}
+    score: dict = {}
+    first: dict = {}
+    if cos is not None:
+        for pid, c in zip(live, cos):
+            best[page_key(pid)] = max(best.get(page_key(pid), -1.0), float(c))
+    for pid in live:
+        key = page_key(pid)
+        score[key] = max(score.get(key, 0.0), bm25.get(pid, 0.0))
+        first.setdefault(key, pid)
+    ordered = pages_of(live, page_key)
+    out["mode"] = "cosine" if cos is not None else "lexical"
+    top = ordered[:PAGES]
+    if cos is not None:
+        shown = gate_pages(top, best, settings.rag_min_similarity, settings.rag_page_margin)
+    else:
+        wanted = frozenset(t for t in tokens(query) if relevance.specific(t))
+        shown = lexical_gate(scored, top, page_key, wanted)
+    shown_keys = {key for key, _ in shown}
+    for rank, (key, pid) in enumerate(ordered[:limit], 1):
+        p, pg, m = rows[pid]
+        r = seen_reviews.get(key)
+        out["pages"].append({"rank": rank, "material_id": m.id, "material_title": m.title, "page_no": pg.page_no,
+                             "title": p.title, "snippet": p.body[:SNIPPET],
+                             "bm25": round(score[key], 2) if key in score and score[key] else None,
+                             "found_by": "bm25" if first[key] in lexical else "embedding",
+                             "cosine": round(best[key], 3) if key in best else None,
+                             "shown": key in shown_keys, "verdict": r.verdict if r else None})
+    out["shown"] = [{"material_id": k[0], "page_no": k[1]} for k, _ in shown]
+    return out
