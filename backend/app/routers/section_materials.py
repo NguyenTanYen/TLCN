@@ -1,6 +1,7 @@
 from dataclasses import asdict
 from typing import Literal, Optional
 
+from fastapi.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -208,10 +209,17 @@ async def upload_material(cs_id: int, file: UploadFile = File(...), title: str =
     except publish.PublishError as ex:
         raise HTTPException(422, str(ex))
     try:
-        pages, _ = index.parse_isolated(data)
+        # chỉ đọc lớp chữ, không OCR (OCR giáo trình quét mất nhiều phút → proxy báo 504); chạy ở luồng riêng để
+        # không chặn máy chủ. Tệp quét không có lớp chữ thì bỏ qua bước này, độ liên quan được xét sau khi nạp.
+        _, passages = await run_in_threadpool(index.parse_isolated, data, target=index._child_text_only)
     except index.MaterialError:
-        pages = []
-    if pages and (reason := relevance.check_upload(db, cs_id, [p.text for p in pages])):
+        passages = []
+    by_page: dict[int, list[str]] = {}
+    for ps in passages:
+        if ps.body.strip():
+            by_page.setdefault(ps.page, []).append(f"{ps.title} {ps.body}")
+    texts = [" ".join(v) for v in by_page.values()]
+    if texts and (reason := relevance.check_upload(db, cs_id, texts)):
         raise HTTPException(422, reason)
     ttl = (title.strip() or name.rsplit(".", 1)[0])[:255]
     return {"results": _run(db, targets, lambda cs: publish.push_to_class(db, cs, data, name, ttl, material_type, max(0, week), u.id))}

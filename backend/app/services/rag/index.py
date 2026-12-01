@@ -123,6 +123,12 @@ def _child(src: bytes | str, conn) -> None:
         conn.close()
 
 
+def _child_text_only(src: bytes | str, conn) -> None:
+    """Đọc nhanh chỉ lớp chữ của PDF (không OCR) – dùng để kiểm tra sơ bộ lúc tải lên, không để người dùng chờ OCR."""
+    os.environ["RAG_OCR"] = "0"
+    _child(src, conn)
+
+
 def parse_isolated(src: bytes | str, beat: Callable[[], None] = lambda: None, target=_child):
     ctx = multiprocessing.get_context("spawn")
     recv, send = ctx.Pipe(duplex=False)

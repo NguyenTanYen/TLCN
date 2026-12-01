@@ -78,3 +78,15 @@ def test_indexed_unrelated_material_is_rejected_and_can_be_accepted(db, cs, clie
     finally:
         db.execute(text("DELETE FROM section_materials WHERE file_name = 'test_rel.pdf'"))
         db.commit()
+
+
+def test_upload_endpoint_reads_text_layer_for_precheck(db, cs, client, gv):
+    import pymupdf
+    doc = pymupdf.open()
+    for _ in range(6):
+        pg = doc.new_page()
+        pg.insert_text((50, 80), "Data warehouse luu du lieu lich su phuc vu phan tich, bang fact va dimension,", fontsize=11)
+        pg.insert_text((50, 100), "mo hinh hinh sao, staging area, quy trinh extract transform load.", fontsize=11)
+    r = client.post(f"/api/class-sections/{cs}/materials/upload", headers=gv,
+                    files={"file": ("etl.pdf", doc.tobytes(), "application/pdf")})
+    assert r.status_code == 422 and "không thuộc môn" in r.text
