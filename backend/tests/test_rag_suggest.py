@@ -147,6 +147,38 @@ def test_weak_pages_are_trimmed_after_the_gate(material, monkeypatch):
         db.close()
 
 
+def test_gated_out_question_reports_the_closest_page_and_its_cosine(material, monkeypatch):
+    from app.services.rag import semantic
+    mid, cs = material
+    db = SessionLocal()
+    try:
+        q = db.get(Question, PITR)
+        monkeypatch.setattr(semantic, "scores", lambda query, embs: [0.8] * len(embs))
+        pages, closest = suggest.scan(db, cs, q)
+        assert pages and closest is None
+        monkeypatch.setattr(semantic, "scores", lambda query, embs: [0.5] * len(embs))
+        pages, closest = suggest.scan(db, cs, q)
+        assert pages == []
+        assert closest["cosine"] == 0.5 and closest["threshold"] == 0.55
+        assert closest["page_no"] >= 1 and closest["material_id"]
+        monkeypatch.setattr(semantic, "scores", lambda query, embs: None)
+        assert suggest.scan(db, cs, q)[1] is None
+    finally:
+        db.close()
+
+
+def test_material_suggestions_lists_the_closest_page_for_empty_questions(client, gv, material, monkeypatch):
+    from app.services.rag import semantic
+    monkeypatch.setattr(semantic, "scores", lambda query, embs: [0.5] * len(embs))
+    r = client.get(f"/api/exams/{EXAM}/material-suggestions", headers=gv)
+    assert r.status_code == 200, r.text
+    by_q = {x["question_id"]: x for x in r.json()}
+    assert by_q[PITR]["pages"] == [] and by_q[PITR]["closest"]["cosine"] == 0.5
+    monkeypatch.setattr(semantic, "scores", lambda query, embs: [0.8] * len(embs))
+    r = client.get(f"/api/exams/{EXAM}/material-suggestions", headers=gv)
+    assert {x["question_id"]: x for x in r.json()}[PITR]["closest"] is None
+
+
 def test_lexical_gate_without_embeddings():
     key = lambda i: ("m", i)
     pages = [(key(1), 1), (key(2), 2), (key(3), 3)]

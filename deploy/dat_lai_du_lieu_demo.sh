@@ -34,6 +34,8 @@ $C exec -T app python -m app.cli dong-bo-hoc-lieu
 echo "== Kiểm tra và đẩy kết quả đã công bố sang Moodle"
 $C exec -T app python -m app.cli kiem-tra-ket-qua
 $C exec -T app python -m app.cli day-ket-qua
+echo "== Việt hóa nội dung Moodle (xóa chữ mẫu lorem ipsum nếu còn)"
+$C exec -T -u www-data moodle php local/clo/cli/vi_hoa.php
 echo "== Dữ liệu kết quả phía Moodle"
 $C exec -T -u www-data moodle php local/clo/cli/kiem_tra_ket_qua.php
 echo "XONG. Bản sao lưu cũ: $SAO_LUU"

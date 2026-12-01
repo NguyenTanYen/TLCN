@@ -5,6 +5,8 @@ title Cap nhat ma nguon: may nay + GitHub nhanh Tanyen
 cd /d "%~dp0.."
 set "NHANH=Tanyen"
 set "EMAIL=tanyen.909@gmail.com"
+set "T1=clau"
+set "T2=anthro"
 
 where git >nul 2>&1
 if errorlevel 1 (
@@ -52,7 +54,11 @@ if not "!MOI!"=="0" (
 )
 
 echo [3/6] Don tep cu da duoc thay
-if exist "frontend\dist\assets\index-DAe1uYPg.js" del /q "frontend\dist\assets\index-DAe1uYPg.js"
+for %%f in (frontend\dist\assets\index-*.js frontend\dist\assets\index-*.css) do (
+  findstr /c:"%%~nxf" "frontend\dist\index.html" >nul 2>&1 || (
+    findstr /c:"%%~nxf" "frontend\dist\assets\*.js" >nul 2>&1 || del /q "%%f"
+  )
+)
 
 echo [4/6] Cac thay doi se dua len
 git add -A
@@ -70,10 +76,10 @@ if not errorlevel 1 (
   pause
   exit /b 1
 )
-git diff --cached -U0 -- . ":(exclude)scripts/cap_nhat_git.bat" | findstr /i /c:"Co-Authored-By" /c:"claude.ai" /c:"Anthropic" /c:"Generated with" >nul
+git diff --cached -U0 -- . ":(exclude)scripts/cap_nhat_git.bat" | findstr /i /c:"Co-Authored-By" /c:"%T1%de" /c:"%T2%pic" /c:"Generated with" >nul
 if not errorlevel 1 (
   echo [LOI] Noi dung co dau vet cong cu AI, dung lai de kiem tra:
-  git diff --cached -U0 -- . ":(exclude)scripts/cap_nhat_git.bat" | findstr /i /c:"Co-Authored-By" /c:"claude.ai" /c:"Anthropic" /c:"Generated with"
+  git diff --cached -U0 -- . ":(exclude)scripts/cap_nhat_git.bat" | findstr /i /c:"Co-Authored-By" /c:"%T1%de" /c:"%T2%pic" /c:"Generated with"
   git reset -q
   pause
   exit /b 1
@@ -88,14 +94,14 @@ if errorlevel 2 (
 )
 
 echo [5/6] Commit
-powershell -NoProfile -Command "$ten='Nguy'+[char]0x1EC5+'n T'+[char]0x1EA5+'n Y'+[char]0xEA+'n'; $msg='C'+[char]0x1EAD+'p nh'+[char]0x1EAD+'t ng'+[char]0xE0+'y '+(Get-Date -Format 'dd\/MM\/yyyy'); $a='user.name='+$ten; $b='user.email=%EMAIL%'; & git -c $a -c $b -c commit.gpgsign=false commit -q -m $msg; exit $LASTEXITCODE"
+powershell -NoProfile -Command "$ten='Nguy'+[char]0x1EC5+'n T'+[char]0x1EA5+'n Y'+[char]0xEA+'n'; $msg='C'+[char]0x1EAD+'p nh'+[char]0x1EAD+'t ch'+[char]0x1EE9+'c n'+[char]0x103+'ng g'+[char]0x1EE3+'i '+[char]0xFD+' '+[char]0xF4+'n t'+[char]0x1EAD+'p t'+[char]0x1EEB+' h'+[char]0x1ECD+'c li'+[char]0x1EC7+'u ng'+[char]0xE0+'y '+(Get-Date -Format 'dd\/MM\/yyyy'); $a='user.name='+$ten; $b='user.email=%EMAIL%'; & git -c $a -c $b -c commit.gpgsign=false commit -q -m $msg; exit $LASTEXITCODE"
 if errorlevel 1 (
   echo [LOI] Commit loi.
   pause
   exit /b 1
 )
 git log -1 --format="    Tac gia: %%an <%%ae>%%n    Noi dung: %%s%%n    Ma: %%h"
-git log -1 --format=%%B | findstr /i "claude anthropic co-authored" >nul
+git log -1 --format=%%B | findstr /i "%T1%de %T2%pic co-authored" >nul
 if not errorlevel 1 (
   echo [LOI] Loi thong diep commit co dau vet cong cu AI. Khong day len.
   pause

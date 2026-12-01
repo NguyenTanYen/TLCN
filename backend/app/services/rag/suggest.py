@@ -96,13 +96,17 @@ def gate_pages(pages: list[tuple], best: dict, threshold: float, margin: float |
 
 
 def for_question(db: Session, cs_id: int, question: Question, k: int = PAGES) -> list[PageSuggestion]:
+    return scan(db, cs_id, question, k)[0]
+
+
+def scan(db: Session, cs_id: int, question: Question, k: int = PAGES) -> tuple[list[PageSuggestion], dict | None]:
     from ...config import settings
     from . import relevance, search, semantic, synonyms
     from .search import tokens
 
     correct = [o.content for o in question.options if o.is_correct]
     if not correct:
-        return []
+        return [], None
     code = (db.query(Course.course_code).join(ClassSection, ClassSection.course_id == Course.id)
             .filter(ClassSection.id == cs_id).scalar())
     ix, syn = search.section_index(db, cs_id), synonyms.for_course(code)
@@ -115,7 +119,7 @@ def for_question(db: Session, cs_id: int, question: Question, k: int = PAGES) ->
     if dense:
         ranked = (ranked + [pid for pid in dense if pid not in lexical])[:DEPTH]
     if not ranked:
-        return []
+        return [], None
     rows = {p.id: (p, pg, m) for p, pg, m in
             db.query(MaterialPassage, MaterialPage, SectionMaterial)
             .join(MaterialPage, MaterialPage.id == MaterialPassage.page_id)
@@ -129,14 +133,21 @@ def for_question(db: Session, cs_id: int, question: Question, k: int = PAGES) ->
     rejected = {k for k, r in seen_reviews.items() if r.verdict == "reject"}
     live = [pid for pid in ranked if pid in rows and rows[pid][2].id not in off and page_key(pid) not in rejected]
     if not live:
-        return []
+        return [], None
     pages = pages_of(live, page_key)[:k]
     cos = semantic.scores(query_text(question.content, correct), [rows[pid][0].embedding for pid in live])
     best: dict = {}
+    closest = None
     if cos is not None:
         for pid, c in zip(live, cos):
             best[page_key(pid)] = max(best.get(page_key(pid), -1.0), float(c))
+        candidates = pages
         pages = gate_pages(pages, best, settings.rag_min_similarity, settings.rag_page_margin)
+        if not pages and candidates:
+            key, pid = max(candidates, key=lambda x: best[x[0]])
+            p, pg, m = rows[pid]
+            closest = {"material_id": m.id, "material_title": m.title, "page_no": pg.page_no, "title": p.title,
+                       "cosine": round(best[key], 3), "threshold": settings.rag_min_similarity}
     else:
         query = query_text(question.content, correct)
         wanted = frozenset(t for t in tokens(query) if relevance.specific(t))
@@ -150,9 +161,13 @@ def for_question(db: Session, cs_id: int, question: Question, k: int = PAGES) ->
                                   "bm25" if pid in lexical else "embedding",
                                   round(best[key], 3) if key in best else None,
                                   "cosine" if cos is not None else "lexical", r.verdict if r else None))
-    return out
+    return out, closest
+
+
+def scan_questions(db: Session, cs_id: int, question_ids: list[int], k: int = PAGES) -> dict[int, tuple]:
+    qs = db.query(Question).filter(Question.id.in_(question_ids)).all() if question_ids else []
+    return {q.id: scan(db, cs_id, q, k) for q in qs}
 
 
 def for_questions(db: Session, cs_id: int, question_ids: list[int], k: int = PAGES) -> dict[int, list]:
-    qs = db.query(Question).filter(Question.id.in_(question_ids)).all() if question_ids else []
-    return {q.id: for_question(db, cs_id, q, k) for q in qs}
+    return {qid: found[0] for qid, found in scan_questions(db, cs_id, question_ids, k).items()}

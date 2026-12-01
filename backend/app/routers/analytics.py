@@ -74,10 +74,12 @@ def material_suggestions(exam_id: int, u: User = Depends(require("admin", "lectu
     n_wrong: dict[int, int] = {}
     for _, qid, _ in lms.wrong_items(db, exam_id):
         n_wrong[qid] = n_wrong.get(qid, 0) + 1
-    pages = suggest.for_questions(db, e.class_section_id, [q.question_id for q in eqs])
+    found = suggest.scan_questions(db, e.class_section_id, [q.question_id for q in eqs])
+    pages = {qid: x[0] for qid, x in found.items()}
     titles = dict(db.query(SectionMaterial.id, SectionMaterial.title).filter_by(class_section_id=e.class_section_id).all())
     return [{"question_no": q.order_index, "question_id": q.question_id, "content": q.question.content[:300],
              "n_wrong": n_wrong.get(q.question_id, 0), "pages": [asdict(p) for p in pages.get(q.question_id, [])],
+             "closest": found[q.question_id][1] if q.question_id in found else None,
              "rejected_pages": [{"material_id": r.material_id, "page_no": r.page_no, "material_title": titles.get(r.material_id, "")}
                                 for r in suggest.reviews(db, e.class_section_id, q.question_id).values() if r.verdict == "reject"],
              "explanation": explain.for_question(db, e.class_section_id, q.question, pages.get(q.question_id, []),

@@ -16,7 +16,8 @@ $gen = new testing_data_generator();
 
 $course = $DB->get_record('course', ['shortname' => $spec['course']['shortname']]);
 if ($course) { delete_course($course, false); }
-$course = $gen->create_course(['fullname' => $spec['course']['fullname'], 'shortname' => $spec['course']['shortname']]);
+$course = $gen->create_course(['fullname' => $spec['course']['fullname'], 'shortname' => $spec['course']['shortname'],
+    'summary' => '<p>' . s($spec['course']['summary'] ?? $spec['course']['fullname']) . '</p>', 'summaryformat' => FORMAT_HTML]);
 $users = [];
 foreach (array_merge($spec['students'], [$spec['teacher']]) as $u) {
     $rec = $DB->get_record('user', ['username' => $u['username']]) ?: $gen->create_user([

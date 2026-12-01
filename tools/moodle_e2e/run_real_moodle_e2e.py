@@ -28,7 +28,8 @@ def main():
     trng = random.Random(4242)
     meta = {c: (b, corr) for ch, bl, clo, c, opts, corr, b in D.Q}
     trap = D.Q[D.TRAP_QUESTION_INDEX][3]
-    spec = {"course": {"shortname": "DBMS330284_01", "fullname": "Hệ quản trị cơ sở dữ liệu – DBMS330284_01"},
+    spec = {"course": {"shortname": "DBMS330284_01", "fullname": "Hệ quản trị cơ sở dữ liệu – DBMS330284_01",
+                      "summary": "Kiến trúc hệ quản trị CSDL, lập trình T-SQL, giao tác và khóa, chỉ mục, phân quyền, sao lưu và phục hồi."},
             "quiz": {"name": exam.exam_title, "grade": float(exam.max_score), "timelimit": cli.QUIZ_TIME_LIMIT},
             "teacher": {"username": "gv.son", "firstname": "Sơn", "lastname": "Nguyễn Thành", "role": "editingteacher", "password": "Gv@123456"},
             "students": [], "attempts": []}
