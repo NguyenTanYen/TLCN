@@ -482,3 +482,4 @@ body { background: var(--bg); }
 .lightbox { position: fixed; inset: 0; background: rgba(0, 0, 0, .8); display: flex; align-items: center; justify-content: center; z-index: 1000; cursor: zoom-out; padding: 16px; }
 .lightbox img { max-width: 100%; max-height: 100%; background: #fff; }
 @media (max-width: 900px) { .paper-review { grid-template-columns: 1fr; } }
+.confirm-inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 360px; }

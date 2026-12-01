@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..deps import check_section_access, lecturer_only, require
 from ..models import SectionMaterial, User
-from ..services.rag import duplicate, index, moodle_files, publish, relevance, search, sync
+from ..services.rag import duplicate, index, ingest, moodle_files, publish, relevance, search, sync
 
 router = APIRouter(prefix="/api/class-sections", tags=["Học liệu (RAG)"])
 
@@ -157,6 +157,7 @@ def accept_material(cs_id: int, material_id: int, db: Session = Depends(get_db),
         raise HTTPException(409, "Học liệu này không ở trạng thái bị từ chối")
     m.status, m.error, m.relevance_ok = "ready", None, True
     db.commit()
+    index.enqueue(cs_id)          # tạo embedding (và mô tả hình) cho học liệu vừa được nhận, nếu chưa có
     return _material(m)
 
 
@@ -210,6 +211,8 @@ async def upload_material(cs_id: int, file: UploadFile = File(...), title: str =
     except publish.PublishError as ex:
         raise HTTPException(422, str(ex))
     try:
+        if not ingest.has_text_layer(data):
+            raise index.MaterialError("PDF quét, không có lớp chữ")
         # chỉ đọc lớp chữ, không OCR (OCR giáo trình quét mất nhiều phút → proxy báo 504); chạy ở luồng riêng để
         # không chặn máy chủ. Tệp quét không có lớp chữ thì bỏ qua bước này, độ liên quan được xét sau khi nạp.
         _, passages = await run_in_threadpool(index.parse_isolated, data, target=index._child_text_only)

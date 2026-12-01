@@ -49,7 +49,9 @@ def test_upload_of_course_content_is_accepted(db, cs):
     assert relevance.check_upload(db, cs, slides) is None
 
 
-def test_indexed_unrelated_material_is_rejected_and_can_be_accepted(db, cs, client, gv):
+def test_indexed_unrelated_material_is_rejected_and_can_be_accepted(db, cs, client, gv, monkeypatch):
+    queued = []
+    monkeypatch.setattr("app.services.rag.index.enqueue", lambda c: queued.append(c))
     m = SectionMaterial(class_section_id=cs, source="moodle", title="ETL", status="ready", file_name="test_rel.pdf",
                         content_hash="7c" * 20, n_pages=4, moodle_cmid=9901)
     db.add(m)
@@ -70,6 +72,7 @@ def test_indexed_unrelated_material_is_rejected_and_can_be_accepted(db, cs, clie
         db.commit()
         r = client.post(f"/api/class-sections/{cs}/materials/{m.id}/accept", headers=gv)
         assert r.status_code == 200 and r.json()["status"] == "ready"
+        assert queued == [cs]
         assert client.post(f"/api/class-sections/{cs}/materials/{m.id}/accept", headers=gv).status_code == 409
         db.expire_all()
         assert relevance.assess(db, cs)[m.id] == {"share": 0.0, "level": "ok", "accepted": True}

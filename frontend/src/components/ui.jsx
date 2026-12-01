@@ -72,13 +72,24 @@ export const useToast = () => useContext(ToastCtx)
 export function ActionButton({ onRun, children, className = 'btn', okMsg, disabled, title, confirm }) {
   const toast = useToast()
   const [busy, setBusy] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const run = async () => {
+    setAsking(false)
+    setBusy(true)
+    try { const r = await onRun(); if (okMsg) toast(typeof okMsg === 'function' ? okMsg(r) : okMsg) }
+    catch (e) { toast(e.message, 'red') } finally { setBusy(false) }
+  }
+  // Xác nhận ngay trên trang: hộp window.confirm bị nhiều môi trường (khung nhúng, ứng dụng máy tính) chặn nên bấm không có phản ứng.
+  if (asking) return (
+    <span className="confirm-inline" role="alertdialog" aria-label="Xác nhận">
+      <span className="small">{confirm}</span>{' '}
+      <button type="button" className={className} onClick={run}>Xác nhận</button>{' '}
+      <button type="button" className="btn sm ghost" onClick={() => setAsking(false)}>Hủy</button>
+    </span>
+  )
   return (
-    <button type="button" className={className} disabled={busy || disabled} title={title} onClick={async () => {
-      if (confirm && !window.confirm(confirm)) return
-      setBusy(true)
-      try { const r = await onRun(); if (okMsg) toast(typeof okMsg === 'function' ? okMsg(r) : okMsg) }
-      catch (e) { toast(e.message, 'red') } finally { setBusy(false) }
-    }}>{busy ? 'Đang xử lý…' : children}</button>
+    <button type="button" className={className} disabled={busy || disabled} title={title}
+      onClick={() => confirm ? setAsking(true) : run()}>{busy ? 'Đang xử lý…' : children}</button>
   )
 }
 
