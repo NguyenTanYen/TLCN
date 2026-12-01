@@ -211,7 +211,11 @@ async def upload_material(cs_id: int, file: UploadFile = File(...), title: str =
     except publish.PublishError as ex:
         raise HTTPException(422, str(ex))
     try:
-        if not ingest.has_text_layer(data):
+        scanned = not ingest.has_text_layer(data)
+    except Exception as ex:   # PDF có mật khẩu / hỏng cấu trúc: báo rõ trước khi đăng lên Moodle
+        raise HTTPException(422, f"Không đọc được PDF (tệp có mật khẩu hoặc bị hỏng): {ex}") from ex
+    try:
+        if scanned:
             raise index.MaterialError("PDF quét, không có lớp chữ")
         # chỉ đọc lớp chữ, không OCR (OCR giáo trình quét mất nhiều phút → proxy báo 504); chạy ở luồng riêng để
         # không chặn máy chủ. Tệp quét không có lớp chữ thì bỏ qua bước này, độ liên quan được xét sau khi nạp.
