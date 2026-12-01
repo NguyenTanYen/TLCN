@@ -247,3 +247,10 @@ def test_probe_reads_ollama_model_list_once_per_minute(monkeypatch):
     monkeypatch.setattr(X.settings, "rag_llm_model", "")
     monkeypatch.setattr(X.settings, "rag_vlm_model", "")
     assert X.status() == {"model": None, "enabled": False, "available": False}
+
+
+def test_prompt_has_no_worked_example_and_copied_example_is_refused():
+    assert "VÍ DỤ" not in X.RULES and "Khóa chính" not in X.RULES
+    leaked = "Khóa chính xác định duy nhất mỗi dòng của bảng nên không được trùng [Nguồn 1]."
+    assert X.check(leaked, 2) is None
+    assert X.check("Trigger INSTEAD OF thay thế INSERT/UPDATE/DELETE trên view [Nguồn 1].", 2) is not None

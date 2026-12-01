@@ -18,6 +18,9 @@ log = logging.getLogger(__name__)
 
 MAX_PER_SOURCE = 2500
 REFUSAL = "KHÔNG ĐỦ CĂN CỨ"
+# Mô hình nhỏ hay chép lại ví dụ trong lời nhắc (đã gặp: lời nhắc cũ có câu ví dụ về khóa chính/khóa ngoại, và các
+# lời giải thích thật mở đầu bằng đúng câu đó). Lời nhắc hiện không còn ví dụ; các câu này vẫn bị chặn để chắc chắn.
+_LEAKED = ("khóa chính xác định duy nhất mỗi dòng của bảng", "khóa ngoại thì chỉ tham chiếu tới khóa chính của bảng khác")
 _CITE = re.compile(r"\[\s*Nguồn\s*(\d+)\s*\]", re.I)
 _LOOSE_CITE = re.compile(r"[\[(]\s*Nguồn\s*(\d+(?:\s*,\s*\d+)*)\s*[\])]", re.I)
 
@@ -27,9 +30,7 @@ QUY TẮC:
 - Sau mỗi ý lấy từ tài liệu, ghi nguồn dạng [Nguồn 1], [Nguồn 2]... đúng số của đoạn tài liệu đó.
 - Nếu TÀI LIỆU không có nội dung giải thích được đáp án đúng, chỉ trả lời đúng một dòng: {REFUSAL}
 - Viết bằng tiếng Việt, ngắn gọn, tối đa 5 câu. Giữ nguyên thuật ngữ tiếng Anh. Không chép lại câu hỏi.
-VÍ DỤ CÁCH VIẾT (nội dung chỉ để minh họa định dạng):
-Khóa chính xác định duy nhất mỗi dòng của bảng nên không được trùng và không được NULL [Nguồn 1]. Khóa ngoại thì \
-chỉ tham chiếu tới khóa chính của bảng khác [Nguồn 2]."""
+ĐỊNH DẠNG: viết thẳng lời giải thích, không nhắc lại đề bài, không viết lại các quy tắc này; mỗi câu kết thúc bằng [Nguồn k]."""
 
 
 @dataclass
@@ -116,6 +117,8 @@ def generate(prompt: str) -> str:
 
 def check(answer: str, n_sources: int) -> tuple[str, list[int]] | None:
     if not answer or REFUSAL.lower() in answer.lower():
+        return None
+    if any(x in " ".join(answer.lower().split()) for x in _LEAKED):
         return None
     answer = _LOOSE_CITE.sub(lambda m: " ".join(f"[Nguồn {n.strip()}]" for n in m.group(1).split(",")), answer)
     cited = sorted({int(m) for m in _CITE.findall(answer) if 1 <= int(m) <= n_sources})

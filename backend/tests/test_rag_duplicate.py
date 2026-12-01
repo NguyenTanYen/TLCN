@@ -6,7 +6,7 @@ from sqlalchemy import text
 
 from app.database import SessionLocal
 from app.models import MaterialPage, MaterialPassage, SectionMaterial
-from app.services.rag import duplicate, index, relevance
+from app.services.rag import duplicate, relevance
 
 COURSE = 5
 FONT = os.path.join(os.path.dirname(__file__), "..", "app", "assets", "fonts", "DejaVuSans.ttf")

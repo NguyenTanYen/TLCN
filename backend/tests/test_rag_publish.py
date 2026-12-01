@@ -101,3 +101,13 @@ def test_share_material_to_other_class_and_copy_from(client, gv, sections, fake_
 def test_lecturer_only_and_course_check(client, gv_other, sections):
     src, a, _ = sections
     assert _up(client, gv_other, src).status_code == 403
+
+
+def test_upload_of_encrypted_or_unreadable_pdf_is_a_clear_422_not_a_crash(client, gv, sections):
+    import pymupdf
+    src, a, _ = sections
+    d = pymupdf.open()
+    d.new_page()
+    locked = d.tobytes(encryption=pymupdf.PDF_ENCRYPT_AES_256, owner_pw="a", user_pw="b")
+    r = _up(client, gv, a, data=locked, name="khoa.pdf")
+    assert r.status_code == 422 and "Không đọc được PDF" in r.text
