@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import json
-from datetime import date, datetime
+import random
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy import text
@@ -24,7 +25,9 @@ PROCESS_ITEMS = (
     ("SSAS (20%)", "ss", 2, {"G2.3": 1}),
 )
 FINAL_ITEM = ("Project cuối kỳ", 10, {"G5.2": 0.1, "G5.1": 0.1, "G2.2": 0.3, "G3.2": 0.2, "G4.2": 0.15, "G1.3": 0.15})
-QUIZ_TITLES = {1: "Trắc nghiệm Chương 1", 2: "Trắc nghiệm Chương 2"}
+QUIZ_TITLES = {1: "Kiểm tra trắc nghiệm Chương 1", 2: "Kiểm tra trắc nghiệm Chương 2", 3: "Bài trắc nghiệm số 3", 4: "Bài tập trắc nghiệm ETL"}
+QUIZ_DATES = {1: date(2026, 8, 24), 2: date(2026, 8, 26), 3: date(2026, 9, 7), 4: date(2026, 9, 21)}
+QUIZ_SEED = 20260824
 
 
 def _load(name: str):
@@ -86,15 +89,68 @@ def _questions(db, course, outlines, clos, user_id) -> dict[int, list[int]]:
     return by_quiz
 
 
-def _quiz_exams(db, cs, by_quiz, user_id) -> None:
+def _points(n: int) -> list[float]:
+    base, extra = divmod(1000, n)
+    return [round((base + (i < extra)) / 100, 2) for i in range(n)]
+
+
+def _quiz_exams(db, cs, by_quiz, user_id) -> dict[int, Exam]:
+    exams = {}
     for bai, title in QUIZ_TITLES.items():
         ids = by_quiz.get(bai, [])
         if not ids:
             continue
-        exam = Exam(class_section_id=cs.id, exam_title=title, assessment_type="process", exam_type="online", duration_minutes=30,
-                    max_score=10, created_by=user_id)
-        exam.questions = [ExamQuestion(question_id=qid, order_index=i, points=round(10 / len(ids), 4)) for i, qid in enumerate(ids, 1)]
+        exam = Exam(class_section_id=cs.id, exam_title=title, assessment_type="process", exam_type="online", exam_date=QUIZ_DATES[bai],
+                    duration_minutes=45, max_score=10, created_by=user_id)
+        exam.questions = [ExamQuestion(question_id=qid, order_index=i, points=pts)
+                          for i, (qid, pts) in enumerate(zip(ids, _points(len(ids))), 1)]
         db.add(exam)
+        exams[bai] = exam
+    return exams
+
+
+def _wrong_set(rng: random.Random, weights: list[float], count: int) -> set[int]:
+    keys = sorted(range(len(weights)), key=lambda i: rng.random() ** (1 / weights[i]), reverse=True)
+    return set(keys[:count])
+
+
+def _quiz_attempts(db, exam, bai, roster) -> None:
+    rng = random.Random(QUIZ_SEED + bai)
+    items = db.execute(text("""SELECT eq.question_id, eq.points FROM exam_questions eq WHERE eq.exam_id=:e ORDER BY eq.order_index"""),
+                       {"e": exam.id}).fetchall()
+    qids = [q for q, _p in items]
+    options = {}
+    for qid, oid, ok in db.execute(text("""SELECT o.question_id, o.id, o.is_correct FROM question_options o
+                                           JOIN exam_questions eq ON eq.question_id=o.question_id WHERE eq.exam_id=:e ORDER BY o.position"""),
+                                   {"e": exam.id}):
+        options.setdefault(qid, {"right": None, "wrong": []})
+        if ok:
+            options[qid]["right"] = oid
+        else:
+            options[qid]["wrong"].append(oid)
+    weights = [rng.uniform(0.2, 3.0) for _ in qids]
+    finished = datetime.combine(exam.exam_date, datetime.min.time()) + timedelta(hours=9)
+    rows = []
+    for r in roster:
+        score = r["tn_bai"][bai - 1]
+        if score is None:
+            db.execute(text("INSERT INTO exam_attempts (exam_id, student_id, source, status, total_score) VALUES (:e, :s, 'manual', 'absent', 0)"),
+                       {"e": exam.id, "s": r["student_id"]})
+            continue
+        wrong = _wrong_set(rng, weights, len(qids) - round(score / 10 * len(qids)))
+        total = round(sum(float(p) for i, (_q, p) in enumerate(items) if i not in wrong), 2)
+        aid = db.execute(text("""INSERT INTO exam_attempts (exam_id, student_id, source, finished_at, status, total_score)
+                                 VALUES (:e, :s, 'manual', :t, 'finished', :tot)"""),
+                         {"e": exam.id, "s": r["student_id"], "t": finished, "tot": total}).lastrowid
+        for i, (qid, pts) in enumerate(items):
+            ok = i not in wrong
+            rows.append({"a": aid, "q": qid, "o": options[qid]["right"] if ok else rng.choice(options[qid]["wrong"]), "ok": ok,
+                         "v": float(pts) if ok else 0.0})
+    db.execute(text("""INSERT INTO item_level_results (attempt_id, question_id, selected_option_id, response_status, is_correct, score_earned)
+                       VALUES (:a, :q, :o, 'answered', :ok, :v)"""), rows)
+    exam.status, exam.last_synced_at = "Synced", datetime.now()
+    db.commit()
+    results.analyze_exam(db, exam.id)
 
 
 def _roster(db, cs) -> list[dict]:
@@ -181,13 +237,15 @@ def seed_kho_du_lieu() -> None:
         db.add(cs)
         db.flush()
         by_quiz = _questions(db, course, outlines, clos, user_id)
-        _quiz_exams(db, cs, by_quiz, user_id)
+        quizzes = _quiz_exams(db, cs, by_quiz, user_id)
         _rubric(db, course, spec, clos, user_id)
         roster = _roster(db, cs)
         process = _manual_exam(db, cs, course, "Điểm quá trình (50%)", "process", date(2026, 11, 20),
                                [(t, p, m) for t, _k, p, m in PROCESS_ITEMS], clos, user_id)
         final = _manual_exam(db, cs, course, "Project cuối kỳ (50%)", "final", date(2026, 12, 1), [FINAL_ITEM], clos, user_id)
         db.commit()
+        for bai, exam in quizzes.items():
+            _quiz_attempts(db, exam, bai, roster)
         _grades(db, process, roster, _process_scores)
         _grades(db, final, roster, _final_scores)
         n_q = sum(len(v) for v in by_quiz.values())

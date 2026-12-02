@@ -74,7 +74,7 @@ cd backend && pip install -r requirements.txt
 echo 'DATABASE_URL=mysql+pymysql://USER:PASS@127.0.0.1:3306/assessment_db?charset=utf8mb4' > .env
 python -m app.cli init-db          # 58 bảng + dữ liệu tham chiếu
 python -m app.cli seed-demo        # tài khoản, môn DBMS330284, 4 CLO, 30 câu hỏi, lớp HP 40 SV, 2 bài KT
-python -m app.cli seed-kho-du-lieu  # (tùy chọn) môn Kho dữ liệu DAWH430784 của GV Trần Trọng Bình: 13 CĐR, đề cương, 140 câu hỏi, lớp 40 SV có điểm, rubric
+python -m app.cli seed-kho-du-lieu  # (tùy chọn) môn Kho dữ liệu DAWH430784 của GV Trần Trọng Bình: 13 CĐR, đề cương, 200 câu hỏi, lớp 40 SV có điểm quá trình, project và 4 bài trắc nghiệm, rubric
 python -m app.cli install-bridge   # khi đã có CSDL Moodle trên cùng server
 
 # 2) Giao diện
@@ -154,17 +154,16 @@ lên 256 MB (cần dựng lại ảnh Moodle). Từ điển thuật ngữ Việt
 
 ### Kiểm tra học liệu có đúng môn
 Mỗi tệp được so với CLO và ngân hàng câu hỏi của môn (`services/rag/relevance.py`): một trang tính là liên quan khi có từ 4 thuật ngữ
-đặc trưng của môn; từ 50% số trang liên quan là "ok", 30–50% chỉ cảnh báo, dưới 30% là **không thuộc môn**. Tệp tải lên bị chặn trước khi
-đăng lên Moodle; tệp đồng bộ từ Moodle chuyển sang trạng thái *Không đúng môn* (giảng viên bấm **Vẫn dùng** nếu đánh giá nhầm) và không
+đặc trưng của môn; từ 50% số trang liên quan là "ok", 30–50% chỉ cảnh báo, dưới 30% là **không thuộc môn**. Tệp tải lên vẫn được đăng lên Moodle và chỉ kèm cảnh báo (quyền quyết định thuộc về giảng viên); tệp lạc môn, dù tải lên hay đồng bộ từ Moodle, chuyển sang trạng thái *Không đúng môn* (giảng viên bấm **Vẫn dùng** nếu đánh giá nhầm) và không
 dùng để gợi ý trang; lựa chọn **Vẫn dùng** được ghi nhớ (cột `relevance_ok`) nên tệp đó được dùng để gợi ý bình thường. Lệnh `python -m app.cli do-lien-quan-hoc-lieu` in số liệu từng tệp để chỉnh ngưỡng. Môn có dưới 15 câu hỏi/CLO thì không kiểm tra.
 
 ### Lọc trùng học liệu
 
-Ba lớp chặn, từ chặt đến lỏng:
+Ba lớp kiểm tra; chỉ tệp trùng từng byte bị bỏ qua, nội dung trùng chỉ cảnh báo:
 
 1. **Trùng từng byte** – mã SHA-1 của tệp; lớp đã có thì báo "Lớp đã có học liệu này" và không đăng lên Moodle.
 2. **Trùng nội dung khi đăng** (`services/rag/duplicate.py`) – tệp PDF có lớp chữ được rút thành tập băm các cụm 5 từ liền nhau
-   và so với từng học liệu đã nạp của lớp; phần chung ≥ 90% tập nhỏ hơn thì báo "Nội dung trùng …" và không đăng (bắt được PDF xuất lại
+   và so với từng học liệu đã nạp của lớp; phần chung ≥ 90% tập nhỏ hơn thì cảnh báo "Nội dung trùng …" nhưng vẫn đăng (bắt được PDF xuất lại
    hoặc nén lại, và tệp nằm trọn trong tệp khác). Giáo trình quét chưa có chữ trước khi OCR nên bỏ qua bước này.
 3. **Trùng nội dung sau khi nạp** – bản nạp sau bị đánh dấu "Trùng … nội dung" trên danh sách học liệu và không dùng để gợi ý trang
    (không hiện hai lần cùng một trang). Gỡ bản thừa bằng nút bỏ chọn. Dưới 60 cụm từ thì không kết luận.

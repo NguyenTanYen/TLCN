@@ -165,10 +165,16 @@ def _up(client, gv, cs, data, name, **f):
 
 
 @needs_office
-def test_off_topic_office_file_is_refused_after_conversion_and_nothing_is_posted(client, gv, section, moodle):
-    r = _up(client, gv, section, _pptx([("Giải tích", "Đạo hàm và tích phân của hàm một biến.")]), "toan.pptx")
-    assert r.status_code == 422 and "không thuộc môn" in r.text
+def test_off_topic_office_file_waits_for_the_lecturer_and_is_posted_only_when_confirmed(client, gv, section, moodle):
+    data = _pptx([("Giải tích", "Đạo hàm và tích phân của hàm một biến.")])
+    r = _up(client, gv, section, data, "toan.pptx")
+    body = r.json()
+    assert r.status_code == 200 and body["needs_confirm"] and "không thuộc môn" in body["warnings"][0], r.text
     assert moodle == []
+    r = _up(client, gv, section, data, "toan.pptx", confirm="true")
+    res = r.json()["results"][0]
+    assert r.status_code == 200 and res["ok"], r.text
+    assert [p["filename"] for p in moodle] == ["toan (bản PDF).pdf", "toan.pptx"]
 
 
 @pytest.fixture(scope="module")

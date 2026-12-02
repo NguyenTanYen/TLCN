@@ -46,7 +46,7 @@ def test_course_data_matches_syllabus(seeded):
 def test_question_bank_is_complete_and_well_formed(seeded):
     db = seeded[2]
     cid = scalar(db, "SELECT id FROM courses WHERE course_code='DAWH430784'")
-    assert scalar(db, "SELECT COUNT(*) FROM question_bank WHERE course_id=:c AND question_type='multichoice'", c=cid) == 140
+    assert scalar(db, "SELECT COUNT(*) FROM question_bank WHERE course_id=:c AND question_type='multichoice'", c=cid) == 200
     bad = scalar(db, """SELECT COUNT(*) FROM question_bank q WHERE q.course_id=:c AND q.question_type='multichoice' AND
                         ((SELECT COUNT(*) FROM question_options o WHERE o.question_id=q.id) <> 4 OR
                          (SELECT SUM(o.is_correct) FROM question_options o WHERE o.question_id=q.id) <> 1 OR
@@ -75,10 +75,37 @@ def test_class_roster_and_grades(seeded):
 def test_exams_have_clo_results_and_draft_quizzes(seeded):
     db = seeded[2]
     cs = scalar(db, "SELECT id FROM class_sections WHERE section_code='DAWH430784_01'")
-    assert scalar(db, "SELECT COUNT(*) FROM exams WHERE class_section_id=:c AND exam_type='online' AND status='Draft'", c=cs) == 2
+    assert scalar(db, "SELECT COUNT(*) FROM exams WHERE class_section_id=:c AND exam_type='online' AND status='Analyzed'", c=cs) == 4
     assert scalar(db, "SELECT COUNT(*) FROM exams WHERE class_section_id=:c AND exam_type='manual' AND status='Analyzed'", c=cs) == 2
     assert scalar(db, """SELECT COUNT(DISTINCT m.clo_id) FROM exam_questions eq JOIN exams e ON e.id=eq.exam_id
                          JOIN question_clo_mapping m ON m.question_id=eq.question_id WHERE e.class_section_id=:c AND e.exam_type='manual'""", c=cs) == 10
+
+
+def test_quiz_exams_total_ten_points_with_all_questions(seeded):
+    db = seeded[2]
+    cs = scalar(db, "SELECT id FROM class_sections WHERE section_code='DAWH430784_01'")
+    rows = db.execute(text("""SELECT e.exam_title, COUNT(*), SUM(eq.points) FROM exams e JOIN exam_questions eq ON eq.exam_id=e.id
+                              WHERE e.class_section_id=:c AND e.exam_type='online' GROUP BY e.id, e.exam_title"""), {"c": cs}).fetchall()
+    assert sorted(n for _t, n, _s in rows) == [40, 40, 60, 60]
+    assert all(abs(float(s) - 10) < 1e-9 for _t, _n, s in rows)
+    assert {t for t, _n, _s in rows} >= {"Bài trắc nghiệm số 3", "Bài tập trắc nghiệm ETL"}
+
+
+def test_quiz_attempts_follow_the_scores_of_the_class_workbook(seeded):
+    db = seeded[2]
+    cs = scalar(db, "SELECT id FROM class_sections WHERE section_code='DAWH430784_01'")
+    rows = db.execute(text("""SELECT e.exam_title, SUM(a.status='finished'), SUM(a.status='absent') FROM exams e
+                              JOIN exam_attempts a ON a.exam_id=e.id WHERE e.class_section_id=:c AND e.exam_type='online'
+                              GROUP BY e.id, e.exam_title, e.exam_date ORDER BY e.exam_date"""), {"c": cs}).fetchall()
+    assert [(int(f), int(a)) for _t, f, a in rows] == [(38, 2), (38, 2), (35, 5), (34, 6)]
+    got = db.execute(text("""SELECT a.total_score FROM exam_attempts a JOIN exams e ON e.id=a.exam_id JOIN students s ON s.id=a.student_id
+                            WHERE s.student_code='23110181' AND e.exam_type='online' ORDER BY e.exam_date"""), {}).fetchall()
+    for (g,), want in zip(got, (9.75, 6.0, 10.0, 10.0)):
+        assert abs(float(g) - want) < 0.21
+    assert scalar(db, """SELECT COUNT(*) FROM item_statistics i JOIN exams e ON e.id=i.exam_id
+                         WHERE e.class_section_id=:c AND e.exam_type='online'""", c=cs) == 200
+    assert scalar(db, """SELECT COUNT(*) FROM item_level_results r JOIN exam_attempts a ON a.id=r.attempt_id JOIN exams e ON e.id=a.exam_id
+                         WHERE e.class_section_id=:c AND r.selected_option_id IS NULL AND e.exam_type='online'""", c=cs) == 0
 
 
 def test_rubric_is_complete(seeded):

@@ -34,11 +34,11 @@ def test_share_counts_pages_with_enough_distinct_terms():
     assert relevance.share_of([], terms) is None
 
 
-def test_upload_of_unrelated_file_is_rejected_before_publishing(db, cs):
+def test_upload_of_unrelated_file_gets_a_warning(db, cs):
     etl = ["Data warehouse lưu dữ liệu lịch sử phục vụ phân tích, khác với hệ thống tác nghiệp.",
            "Bảng fact và dimension trong mô hình hình sao, staging area, quy trình extract transform load."] * 6
     reason = relevance.check_upload(db, cs, etl)
-    assert reason and "không thuộc môn" in reason and "chưa được đăng lên Moodle" in reason
+    assert reason and "không thuộc môn" in reason and "đúng tệp của môn" in reason
 
 
 def test_upload_of_course_content_is_accepted(db, cs):
@@ -83,8 +83,10 @@ def test_indexed_unrelated_material_is_rejected_and_can_be_accepted(db, cs, clie
         db.commit()
 
 
-def test_upload_endpoint_reads_text_layer_for_precheck(db, cs, client, gv):
+def test_upload_endpoint_asks_the_lecturer_before_posting_an_unrelated_file(db, cs, client, gv, monkeypatch):
     import pymupdf
+    posted = []
+    monkeypatch.setattr("app.services.rag.publish.push_to_class", lambda *a, **k: posted.append(1) or {"material_id": 1, "note": "Đã đăng lên Moodle và đang nạp"})
     doc = pymupdf.open()
     for _ in range(6):
         pg = doc.new_page()
@@ -92,4 +94,8 @@ def test_upload_endpoint_reads_text_layer_for_precheck(db, cs, client, gv):
         pg.insert_text((50, 100), "mo hinh hinh sao, staging area, quy trinh extract transform load.", fontsize=11)
     r = client.post(f"/api/class-sections/{cs}/materials/upload", headers=gv,
                     files={"file": ("etl.pdf", doc.tobytes(), "application/pdf")})
-    assert r.status_code == 422 and "không thuộc môn" in r.text
+    assert r.status_code == 200, r.text
+    assert r.json()["needs_confirm"] and "không thuộc môn" in r.json()["warnings"][0] and not posted
+    r = client.post(f"/api/class-sections/{cs}/materials/upload", headers=gv, data={"confirm": "true"},
+                    files={"file": ("etl.pdf", doc.tobytes(), "application/pdf")})
+    assert r.status_code == 200 and r.json()["results"][0]["ok"] and posted

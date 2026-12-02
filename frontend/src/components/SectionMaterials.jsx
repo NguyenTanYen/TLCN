@@ -207,13 +207,21 @@ function UploadDialog({ cs, onClose, onDone }) {
   const [week, setWeek] = useState(0)
   const [sel, setSel] = useState([])
   const [res, setRes] = useState(null)
-  const run = async () => {
+  const [ask, setAsk] = useState(null)
+  const run = async (confirm = false) => {
     const r = await api.upload(`/api/class-sections/${cs.id}/materials/upload`, file,
-      { title, material_type: type, week, class_section_ids: [cs.id, ...sel].join(',') })
-    setRes(r.results); onDone?.()
+      { title, material_type: type, week, class_section_ids: [cs.id, ...sel].join(','), confirm: confirm ? 'true' : '' })
+    if (r.needs_confirm) { setAsk(r.warnings); return }
+    setAsk(null); setRes(r.results); onDone?.()
   }
   return <Modal title="Tải học liệu lên" size="md" onClose={onClose}>
-    {!res ? <>
+    {res ? <Results res={res} onClose={onClose} /> : ask ? <>
+      <p className="small"><b>Hệ thống thấy tệp này có vấn đề:</b></p>
+      <ul className="small">{ask.map((w, i) => <li key={i}>{w}</li>)}</ul>
+      <p className="small">Tệp chưa được đăng lên Moodle. Bạn quyết định có đăng hay không.</p>
+      <div className="row mt"><span className="grow" /><button className="btn ghost" onClick={() => setAsk(null)}>Không đăng, quay lại</button>
+        <ActionButton className="btn primary" onRun={() => run(true)}>Vẫn đăng</ActionButton></div>
+    </> : <>
       <p className="small">Chọn tệp PDF, PowerPoint hoặc Word (slide, giáo trình, đề cương…). Hệ thống đăng tệp lên khóa học Moodle của từng lớp được chọn để sinh viên xem,
         rồi nạp để gợi ý trang cần đọc lại khi SV làm sai. PowerPoint / Word được đổi sang PDF để đọc (mỗi slide là một trang); lớp nhận cả tệp gốc lẫn bản PDF.</p>
       <label className="field"><span>Tệp học liệu</span>
@@ -228,8 +236,8 @@ function UploadDialog({ cs, onClose, onDone }) {
       <p className="small mt"><b>Lớp nhận học liệu</b> – lớp {cs.section_code} luôn được đăng; chọn thêm các lớp cùng môn:</p>
       <ClassPick options={options} sel={sel} setSel={setSel} />
       <div className="row mt"><span className="grow" /><button className="btn ghost" onClick={onClose}>Hủy</button>
-        <ActionButton className="btn primary" disabled={!file} onRun={run}>{`Đăng cho ${1 + sel.length} lớp`}</ActionButton></div>
-    </> : <Results res={res} onClose={onClose} />}
+        <ActionButton className="btn primary" disabled={!file} onRun={() => run(false)}>{`Đăng cho ${1 + sel.length} lớp`}</ActionButton></div>
+    </>}
   </Modal>
 }
 

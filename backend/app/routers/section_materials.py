@@ -201,7 +201,7 @@ def update_material(cs_id: int, material_id: int, body: MaterialPatchIn, db: Ses
 @router.post("/{cs_id}/materials/upload")
 async def upload_material(cs_id: int, file: UploadFile = File(...), title: str = Form(""),
                           material_type: Literal["slide", "textbook", "reference"] = Form("slide"),
-                          class_section_ids: str = Form(""), week: int = Form(0),
+                          class_section_ids: str = Form(""), week: int = Form(0), confirm: bool = Form(False),
                           db: Session = Depends(get_db), u: User = Depends(lecturer_only)):
     ids = [int(x) for x in class_section_ids.replace(" ", "").split(",") if x.isdigit()]
     src, others = _targets(db, u, cs_id, ids)
@@ -237,27 +237,36 @@ async def upload_material(cs_id: int, file: UploadFile = File(...), title: str =
         if ps.body.strip():
             by_page.setdefault(ps.page, []).append(f"{ps.title} {ps.body}")
     texts = [" ".join(v) for v in by_page.values()]
-    if texts and (reason := relevance.check_upload(db, cs_id, texts)):
-        raise HTTPException(422, reason)
+    warn_topic = relevance.check_upload(db, cs_id, texts) if texts else None
     sh = duplicate.shingles(texts) if texts else frozenset()
     ttl = (title.strip() or name.rsplit(".", 1)[0])[:255]
+    if not confirm:
+        found = [warn_topic] if warn_topic else []
+        for cs in targets:
+            if sh and (hit := duplicate.find(db, cs.id, sh)):
+                found.append(f"Lớp {cs.section_code}: nội dung trùng {hit[1]:.0%} với học liệu \u201c{hit[0].title}\u201d đã có trong lớp "
+                             "(bản trùng không được dùng để gợi ý trang)")
+        if found:
+            return {"needs_confirm": True, "warnings": found, "results": []}
 
     def push(cs):
-        if sh and (hit := duplicate.find(db, cs.id, sh)):
-            raise publish.PublishError(f"Nội dung trùng {hit[1]:.0%} với học liệu \u201c{hit[0].title}\u201d đã có trong lớp – không đăng thêm")
         if original is None:
-            return publish.push_to_class(db, cs, data, name, ttl, material_type, max(0, week), u.id)
-        odata, oname, ohash = original
-        out = publish.push_to_class(db, cs, data, convert.pdf_name(oname), ttl, material_type, max(0, week), u.id,
-                                    resource_name=ttl[:250 - len(convert.PDF_SUFFIX)] + convert.PDF_SUFFIX,
-                                    origin_name=oname, origin_hash=ohash)
-        try:
-            publish.push_original(cs, odata, oname, ttl, max(0, week))
-            out["note"] += " (đã đổi sang PDF, kèm tệp gốc)"
-        except publish.PublishError as ex:
-            out["note"] += f" (đã đổi sang PDF, nhưng chưa đăng được tệp gốc: {ex})"
-        if warning:
-            out["note"] += f". Lưu ý: {warning}"
+            out = publish.push_to_class(db, cs, data, name, ttl, material_type, max(0, week), u.id)
+        else:
+            odata, oname, ohash = original
+            out = publish.push_to_class(db, cs, data, convert.pdf_name(oname), ttl, material_type, max(0, week), u.id,
+                                        resource_name=ttl[:250 - len(convert.PDF_SUFFIX)] + convert.PDF_SUFFIX,
+                                        origin_name=oname, origin_hash=ohash)
+            try:
+                publish.push_original(cs, odata, oname, ttl, max(0, week))
+                out["note"] += " (đã đổi sang PDF, kèm tệp gốc)"
+            except publish.PublishError as ex:
+                out["note"] += f" (đã đổi sang PDF, nhưng chưa đăng được tệp gốc: {ex})"
+            if warning:
+                out["note"] += f". Lưu ý: {warning}"
+        if warn_topic and (m := db.get(SectionMaterial, out["material_id"])):
+            m.relevance_ok = True
+            db.commit()
         return out
     return {"results": _run(db, targets, push)}
 

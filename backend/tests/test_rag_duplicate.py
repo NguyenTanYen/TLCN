@@ -73,16 +73,19 @@ def test_later_copy_with_other_bytes_is_flagged_and_excluded(db, cs, clean):
     assert hit and hit[0].id == first.id
 
 
-def test_upload_with_same_text_is_reported_as_duplicate(db, cs, client, gv, clean, monkeypatch):
+def test_upload_with_same_text_asks_the_lecturer_and_is_published_only_when_confirmed(db, cs, client, gv, clean, monkeypatch):
     _material(db, cs, "dup_test_a", LINES, "a1")
     doc = pymupdf.open()
     for ln in LINES:
         doc.new_page().insert_text((40, 80), ln, fontsize=9, fontfile=FONT, fontname="dv")
     monkeypatch.setattr(relevance, "check_upload", lambda *a, **k: None)
     called = []
-    monkeypatch.setattr("app.services.rag.publish.push_to_class", lambda *a, **k: called.append(1))
-    r = client.post(f"/api/class-sections/{cs}/materials/upload", headers=gv,
-                    files={"file": ("x.pdf", doc.tobytes(), "application/pdf")})
+    monkeypatch.setattr("app.services.rag.publish.push_to_class", lambda *a, **k: called.append(1) or {"material_id": 1, "note": "Đã đăng lên Moodle và đang nạp"})
+    pdf = doc.tobytes()
+    r = client.post(f"/api/class-sections/{cs}/materials/upload", headers=gv, files={"file": ("x.pdf", pdf, "application/pdf")})
     assert r.status_code == 200, r.text
-    res = r.json()["results"][0]
-    assert not res["ok"] and "Nội dung trùng" in res["message"] and not called
+    assert r.json()["needs_confirm"] and "nội dung trùng" in r.json()["warnings"][0] and not called
+    r = client.post(f"/api/class-sections/{cs}/materials/upload", headers=gv, data={"confirm": "true"},
+                    files={"file": ("x.pdf", pdf, "application/pdf")})
+    assert r.status_code == 200, r.text
+    assert r.json()["results"][0]["ok"] and called

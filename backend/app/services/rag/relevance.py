@@ -117,4 +117,4 @@ def check_upload(db: Session, cs_id: int, pages: list[str]) -> str | None:
     if not terms:
         return None
     return _reason(db, course_id, share_of([set(tokens(t)) for t in pages], terms),
-                   "Tệp chưa được đăng lên Moodle. Hãy kiểm tra lại đã chọn đúng tệp của môn này chưa.")
+                   "Hãy kiểm tra lại đã chọn đúng tệp của môn này chưa.")
