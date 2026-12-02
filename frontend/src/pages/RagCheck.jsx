@@ -55,6 +55,7 @@ function Pages({ q, shown, labels }) {
         <b>{on ? '●' : '○'}</b> #{p.rank} · {p.material_title} – tr.{p.page_no} {p.title && <span className="muted">· {p.title.slice(0, 50)}</span>}
         <span className="muted"> [BM25 {p.bm25 ?? '—'} · cos {p.cosine ?? '—'}{p.found_by === 'embedding' ? ' · chỉ embedding' : ''}]</span>
         {p.verdict === 'ok' && <> <Badge tone="green">GV: đúng</Badge></>}
+        {p.verdict === 'reject' && <> <Badge tone="gray">GV: đã bỏ</Badge></>}
         {rel && (rel.has(k) ? <> <Badge tone="green">nhãn: đúng</Badge></> : <> <Badge tone="gray">nhãn: sai</Badge></>)}
       </div>
     })}
@@ -114,7 +115,8 @@ function Measure({ examId, data, cfg, setCfg, base, labels, setLabels }) {
     <td className="num-c">{pct(r.precision)} <span className="muted small">({ci(r.precCi)})</span></td><td className="num-c">{pct(r.fpr)} <span className="muted small">{r.negatives ? `(${ci(r.fprCi)})` : ''}</span></td></tr>
   return <>
     <p className="muted small mt0">Hai người gán nhãn độc lập (cột nhan_1, nhan_2: 1 = trang giúp giải thích vì sao đáp án đúng, 0 = không) trên phiếu tải ở bên dưới, mà không xem điểm của hệ thống. Sau đó tải phiếu đã điền lên đây.
-      Trang không nằm trong phiếu được tính là không liên quan. Dữ liệu chỉ được xử lý ngay trên trình duyệt, không lưu vào hệ thống.</p>
+      Phiếu gồm các trang ứng viên của hệ thống cộng vài trang embedding xếp cao nhưng không được gợi ý, trộn lẫn; mỗi dòng có liên kết mở đúng trang trên Moodle – hãy mở trang để xét, đừng chỉ đọc đoạn trích.
+      Trang không nằm trong phiếu được tính là không liên quan. Số đo này tính trên kết quả thô của mô hình: trang GV đã bấm "Sai" vẫn nằm trong phiếu. Dữ liệu chỉ được xử lý ngay trên trình duyệt, không lưu vào hệ thống.</p>
     <div className="row gap">
       <button className="btn" onClick={() => api.download(`/api/exams/${examId}/rag/label-sheet`, 'phieu_gan_nhan.csv')}>⬇ Tải phiếu gán nhãn (CSV)</button>
       <FileButton label="⬆ Tải phiếu đã điền" accept=".csv,text/csv" className="btn primary" onPick={load} />

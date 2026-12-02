@@ -402,3 +402,51 @@ def test_rag_check_chunks_and_label_sheet_endpoints(client, gv, material, monkey
 def test_rag_endpoints_need_a_lecturer_or_admin(client, material):
     assert client.get(f"/api/exams/{EXAM}/rag/check").status_code in (401, 403)
     assert client.get(f"/api/exams/{EXAM}/rag/label-sheet").status_code in (401, 403)
+
+
+def test_diagnose_keeps_pages_the_lecturer_rejected_but_suggestions_do_not(material, monkeypatch):
+    from app.models import MaterialPageReview
+    from app.services.rag import semantic
+    mid, cs = material
+    monkeypatch.setattr(semantic, "scores", lambda query, embs: [0.8] * len(embs))
+    db = SessionLocal()
+    rv = MaterialPageReview(class_section_id=cs, question_id=PITR, material_id=mid, page_no=1, verdict="reject")
+    db.add(rv)
+    db.commit()
+    try:
+        q = db.get(Question, PITR)
+        raw = suggest.diagnose(db, cs, q)
+        tuned = suggest.diagnose(db, cs, q, raw=False)
+        real = {(p.material_id, p.page_no) for p in suggest.scan(db, cs, q)[0]}
+    finally:
+        db.delete(db.get(MaterialPageReview, rv.id))
+        db.commit()
+        db.close()
+    first = next(p for p in raw["pages"] if p["page_no"] == 1 and p["material_id"] == mid)
+    assert first["verdict"] == "reject" and first["shown"]
+    assert not any(p["page_no"] == 1 and p["material_id"] == mid for p in tuned["pages"])
+    assert (mid, 1) not in real
+
+
+def test_label_sheet_has_page_links_and_pages_only_embedding_found(client, gv, material, monkeypatch):
+    import csv
+    import io
+    from app.services.rag import semantic
+    mid, cs = material
+    monkeypatch.setattr(semantic, "scores", lambda query, embs: [0.8] * len(embs))
+    db = SessionLocal()
+    try:
+        far = db.query(MaterialPassage).join(MaterialPage, MaterialPage.id == MaterialPassage.page_id).filter(
+            MaterialPassage.material_id == mid, MaterialPage.page_no == 3).one().id
+    finally:
+        db.close()
+    monkeypatch.setattr(semantic, "dense_top", lambda db, cs_id, q, k=30, margin=None, floor=None:
+                        [] if margin is None else [(far, 0.2)])
+    r = client.get(f"/api/exams/{EXAM}/rag/label-sheet", headers=gv)
+    assert r.status_code == 200, r.text
+    rows = list(csv.DictReader(io.StringIO(r.content.decode("utf-8-sig"))))
+    mine = [x for x in rows if x["question_id"] == str(PITR) and x["material_id"] == str(mid)]
+    by_page = {int(x["trang"]): x for x in mine}
+    assert by_page[1]["lien_ket"] == URL + "#page=1" and "point-in-time" in by_page[1]["noi_dung_trich"]
+    assert 3 in by_page and by_page[3]["lien_ket"] == URL + "#page=3"
+    assert set(rows[0]) >= {"lien_ket", "nhan_1", "nhan_2", "chot"} and not {"bm25", "cosine"} & set(rows[0])

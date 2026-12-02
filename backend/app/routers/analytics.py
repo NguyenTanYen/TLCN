@@ -352,9 +352,9 @@ def rag_chunks(cs_id: int, material_id: Optional[int] = None, offset: int = 0, l
     return {"materials": summary, "material_id": chosen, "total": total, "offset": max(0, offset), "chunks": items}
 
 
-def _check_rows(db: Session, e, limit: int = suggest.CHECK_PAGES):
+def _check_rows(db: Session, e, limit: int = suggest.CHECK_PAGES, sheet: bool = False):
     eqs = db.query(ExamQuestion).filter_by(exam_id=e.id).order_by(ExamQuestion.order_index).all()
-    return [(q, suggest.diagnose(db, e.class_section_id, q.question, limit)) for q in eqs]
+    return [(q, suggest.diagnose(db, e.class_section_id, q.question, limit, sheet=sheet)) for q in eqs]
 
 
 @router.get("/exams/{exam_id}/rag/check")
@@ -371,11 +371,15 @@ def rag_label_sheet(exam_id: int, u: User = Depends(require("admin", "lecturer")
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["question_id", "cau", "noi_dung_cau_hoi", "dap_an_dung", "material_id", "tai_lieu", "trang", "tieu_de",
-                "noi_dung_trich", "nhan_1", "nhan_2", "chot"])
-    for q, d in _check_rows(db, e, 8):
-        pages = sorted(d["pages"], key=lambda p: hashlib.sha1(f"{q.question_id}:{p['material_id']}:{p['page_no']}".encode()).hexdigest())
+                "lien_ket", "noi_dung_trich", "nhan_1", "nhan_2", "chot"])
+    for q, d in _check_rows(db, e, 8, sheet=True):
+        # 8 trang đầu của danh sách ứng viên + vài trang embedding xếp cao nhưng hệ thống không gợi ý, trộn theo băm
+        # để người gán nhãn không đoán được trang nào do hệ thống ưu tiên
+        pages = sorted(d["pages"] + d.get("pool", []),
+                       key=lambda p: hashlib.sha1(f"{q.question_id}:{p['material_id']}:{p['page_no']}".encode()).hexdigest())
         for p in pages:
             w.writerow([q.question_id, q.order_index, d["content"], " | ".join(d["correct"]), p["material_id"],
-                        p["material_title"], p["page_no"], p["title"], p["snippet"].replace("\n", " "), "", "", ""])
+                        p["material_title"], p["page_no"], p["title"], p.get("url") or "",
+                        (p.get("excerpt") or p["snippet"]).replace("\n", " "), "", "", ""])
     return Response(("\ufeff" + buf.getvalue()).encode("utf-8"), media_type="text/csv; charset=utf-8",
                     headers=attachment(f"PhieuGanNhan_{e.class_section.section_code}_bai{e.id}.csv"))
