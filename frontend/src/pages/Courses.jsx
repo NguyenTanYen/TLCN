@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, auth } from '../api'
-import { ActionButton, Badge, Card, CourseSelect, Field, Loading, Modal, ploLabel } from '../components/ui'
+import { ActionButton, Badge, Card, CourseSelect, Field, LecturerSelect, Loading, Modal, ploLabel } from '../components/ui'
 import { useApi } from '../hooks'
 import { OutlineForm } from '../components/SyllabusForms'
 
@@ -214,8 +214,7 @@ export function SectionForm({ s, onClose, onSaved }) {
       <Field label="Học kỳ"><select value={f.semester_id} onChange={e => setF({ ...f, semester_id: e.target.value })}>{sems?.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
       <Field label="Mã lớp học phần"><input value={f.section_code} onChange={e => setF({ ...f, section_code: e.target.value })} placeholder="VD BDES333877_01" /></Field>
     </div>
-    <Field label="Giảng viên phụ trách"><select value={f.lecturer_id} onChange={e => setF({ ...f, lecturer_id: e.target.value })}><option value="">— chọn —</option>
-      {lecs?.map(l => <option key={l.id} value={l.id}>{l.full_name} ({l.lecturer_code})</option>)}</select></Field>
+    <Field label="Giảng viên phụ trách"><LecturerSelect lecturers={lecs} value={f.lecturer_id} onChange={v => setF({ ...f, lecturer_id: v })} /></Field>
     <div className="row gap"><span className="grow" />
       {s.id && <ActionButton className="btn danger" confirm={`Xóa lớp ${s.section_code}?`} okMsg="Đã xóa" onRun={async () => { await api.del(`/api/class-sections/${s.id}`); onSaved() }}>Xóa lớp</ActionButton>}
       <ActionButton className="btn primary" disabled={!f.semester_id || !f.lecturer_id || f.section_code.trim().length < 2} okMsg="Đã lưu lớp học phần"

@@ -22,6 +22,7 @@ export default function CourseList() {
           {progs?.map(p => <option key={p.id} value={p.id}>{p.code} – {p.name}</option>)}</select></Field>
         <Field label="Tìm học phần"><input value={q} onChange={e => setQ(e.target.value)} placeholder="mã hoặc tên…" /></Field>
         <span className="sp" />
+        <Link className="btn" to="/import">⬆ Nhập Excel</Link>
         <button className="btn primary" onClick={() => setAdding(true)}>+ Học phần mới</button>
     </div>
     <PageHelp id="courselist"><p>Danh sách học phần theo chương trình đào tạo. Với mỗi học phần, Bộ môn khai báo các chương, chuẩn đầu ra môn học (CLO), soạn đề cương chi tiết và mở lớp cho giảng viên.</p></PageHelp>

@@ -2,14 +2,15 @@ import { useEffect, useState } from 'react'
 import { PageHelp } from '../components/Help'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, auth } from '../api'
-import { ActionButton, Card, CourseSelect, Field, Loading, Modal } from '../components/ui'
+import { ActionButton, Card, CourseSelect, Field, LecturerSelect, Loading, Modal } from '../components/ui'
 import { useApi } from '../hooks'
 
 export default function Sections() {
   const { data, error, loading, reload } = useApi('/api/class-sections')
   return (
     <>
-      <div className="page-h"><div><h1>Lớp học phần</h1><p className="muted">Các lớp học phần bạn phụ trách. Chọn lớp để tạo bài kiểm tra và xem kết quả chuẩn đầu ra.</p></div></div>
+      <div className="page-h"><div><h1>Lớp học phần</h1><p className="muted">Các lớp học phần bạn phụ trách. Chọn lớp để tạo bài kiểm tra và xem kết quả chuẩn đầu ra.</p></div>
+        {auth.user()?.role === 'admin' && <Link className="btn" to="/import">⬆ Nhập lớp & phân công từ Excel</Link>}</div>
       <PageHelp id="sections"><p>Mỗi thẻ là một lớp học phần (một môn trong một học kỳ). Bấm vào lớp để tạo bài kiểm tra, xem điểm và kết quả chuẩn đầu ra của lớp.</p></PageHelp>
       <Loading error={error} loading={loading} />
       <MoodleCourses onImported={reload} />
@@ -94,8 +95,7 @@ function ImportForm({ c, isAdmin, onClose, onDone }) {
         {sems?.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
       <Field label="Mã lớp học phần"><input value={f.section_code} onChange={e => setF({ ...f, section_code: e.target.value })} /></Field>
     </div>
-    {isAdmin && <Field label="Giảng viên phụ trách"><select value={f.lecturer_id} onChange={e => setF({ ...f, lecturer_id: e.target.value })}><option value="">— chọn —</option>
-      {lecs?.map(l => <option key={l.id} value={l.id}>{l.full_name} ({l.lecturer_code})</option>)}</select></Field>}
+    {isAdmin && <Field label="Giảng viên phụ trách"><LecturerSelect lecturers={lecs} value={f.lecturer_id} onChange={v => setF({ ...f, lecturer_id: v })} /></Field>}
     <div className="row"><span className="grow" />
       <ActionButton className="btn primary" disabled={(!nw && !f.course_id) || (nw && (nw.course_code.trim().length < 2 || nw.course_name.trim().length < 2)) || !f.semester_id || f.section_code.trim().length < 2 || (isAdmin && !f.lecturer_id)}
         okMsg={r => `Đã tạo lớp học phần, ${r.n_students} SV`} onRun={run}>Tạo lớp học phần</ActionButton></div>

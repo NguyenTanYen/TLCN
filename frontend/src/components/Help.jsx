@@ -55,6 +55,7 @@ const STEPS = {
     ['Khai báo chương trình đào tạo', 'Vào "Chương trình đào tạo": xem chuẩn đầu ra chương trình (PLO), chỉ báo (PI) và danh sách học phần theo học kỳ.'],
     ['Khai báo học phần', 'Vào "Học phần": thêm môn, các chương, chuẩn đầu ra môn học (CLO) và gắn mỗi CLO với PI.'],
     ['Soạn đề cương chi tiết', 'Trong trang học phần, soạn đề cương (nháp), kiểm tra tỷ trọng đánh giá đủ 100%, rồi duyệt. Muốn sửa bản đã duyệt thì tạo phiên bản mới.'],
+    ['Nhập hàng loạt từ Excel', 'Vào "Nhập từ Excel", tải file mẫu, điền giảng viên, môn học, lớp học phần, phân công và sinh viên (gõ mã môn hoặc mã giảng viên thì tên tự hiện), rồi chọn lại file. Hệ thống kiểm tra trước và chỉ ghi khi bạn xác nhận.'],
     ['Mở lớp học phần', 'Gán giảng viên phụ trách và học kỳ cho từng lớp. Giảng viên chỉ thấy các lớp được gán.'],
     ['Lập kế hoạch đo PI', 'Vào "Kế hoạch đo chỉ báo (PI)": chọn môn nào, học kỳ nào, giảng viên nào chịu trách nhiệm đo từng PI.'],
     ['Xem kết quả chương trình', 'Vào "Kết quả chương trình (PLO)" để tính lại kết quả, xem tỷ lệ đạt từng PLO và xuất biểu mẫu BM2, BM3.'],

@@ -101,7 +101,7 @@ Phát triển giao diện: `npm run dev` (cổng 5173, tự chuyển `/api` sang
 
 ```bash
 python tools/kiem_thu/chay_kiem_thu_toan_bo.py --omr   # kiểm thử TOÀN BỘ: 312 ca + độ phủ 148/148 API + bảng kết quả docs/kiem_thu/KET_QUA_KIEM_THU.xlsx
-cd backend && python -m pytest tests -q        # 345 ca: Analysis Engine, BM6c/6d, xuất biểu mẫu BM2/BM3/BM6 (Excel + Word) và phân công, API, phân quyền môn học & khóa học Moodle, sinh đề theo ma trận, SSO, nhập câu hỏi/gán CLO từ file, bài giấy từ Offline Quiz, CTĐT 2026 & đề cương, phân quyền GV chỉ xem CLO, nhập điểm/Excel, gộp bài, phụ đạo, đề giấy + chấm phiếu ảnh (OMR, cả phiếu gạch chéo và nét bút đè ô định vị), thời gian làm bài & cảnh báo, nâng cấp CSDL
+cd backend && python -m pytest tests -q        # 410 ca: Analysis Engine, BM6c/6d, xuất biểu mẫu BM2/BM3/BM6 (Excel + Word) và phân công, API, phân quyền môn học & khóa học Moodle, sinh đề theo ma trận, SSO, nhập câu hỏi/gán CLO từ file, bài giấy từ Offline Quiz, CTĐT 2026 & đề cương, phân quyền GV chỉ xem CLO, nhập điểm/Excel, gộp bài, phụ đạo, đề giấy + chấm phiếu ảnh (OMR, cả phiếu gạch chéo và nét bút đè ô định vị), thời gian làm bài & cảnh báo, nhập môn học / lớp / phân công từ Excel, nâng cấp CSDL
 python ../tools/omr/kiem_tra_omr.py          # độ bền bộ chấm phiếu: 6 điều kiện ảnh × 30 phiếu, 7 kiểu tô
 python tests/ui_screens.py                     # Playwright: chụp 47 màn hình, bắt lỗi console
 python ../tools/moodle_e2e/run_real_moodle_e2e.py /duong/dan/moodle   # E2E với Moodle 4.5 thật
@@ -144,6 +144,7 @@ Nội dung CLO, câu hỏi, danh sách sinh viên và bài làm của môn DBMS3
 - **Rubric chấm điểm**: tạo bảng tiêu chí theo môn (mỗi tiêu chí đo một CLO), chấm theo mức, điểm và mức đạt CLO tính tự động.
 - **Biểu đồ theo chuẩn**: tỷ lệ đạt CLO có khoảng tin cậy 95% (Wilson) và vạch chỉ tiêu; phổ điểm dạng cột liền; biểu đồ độ khó – độ phân biệt có vùng lý tưởng.
 - **Vòng cải tiến**: hành động cải tiến cho CLO chưa đạt, xu hướng CLO qua các học kỳ, cảnh báo cỡ mẫu nhỏ.
+- **Nhập từ Excel** (quản trị, menu Đào tạo → *Nhập từ Excel*): một file gồm năm sheet *Giảng viên*, *Môn học*, *Lớp học phần*, *Phân công*, *Sinh viên* (MSSV, họ tên, lớp sinh hoạt, mã lớp HP để ghi danh) (`services/catalog_import.py`). Tải file mẫu đã điền sẵn dữ liệu hiện có; ở sheet lớp và phân công, gõ mã môn / mã giảng viên thì tên tự hiện (công thức tra), hoặc chỉ gõ tên giảng viên thì hệ thống tra mã. Hệ thống kiểm tra trước (không ghi), báo lỗi theo từng sheet và dòng; chỉ khi không có lỗi và người dùng xác nhận mới ghi, toàn bộ trong một giao dịch. Nhập lại cùng file là an toàn (tạo / cập nhật / giữ nguyên). Học kỳ chưa có được tạo kèm ngày mặc định. Giảng viên tạo từ Excel chưa có tài khoản Moodle cho tới khi đăng nhập lần đầu nên lớp của họ chỉ nối Moodle được sau đó. Các ô chọn giảng viên và môn học trong giao diện đều gõ được mã hoặc tên. Trang từng lớp cũng nhận danh sách sinh viên dạng Excel (.xlsx, có file mẫu) lẫn CSV.
 - **Học liệu theo lớp** (làm lại bởi nhánh QuocThi): lấy PDF từ khóa học Moodle của lớp, gợi ý trang cần đọc cho câu sinh viên làm sai.
 
 ### Tải học liệu từ hệ thống (nhánh Tanyen)
@@ -154,16 +155,16 @@ lên 256 MB (cần dựng lại ảnh Moodle). Từ điển thuật ngữ Việt
 
 ### Kiểm tra học liệu có đúng môn
 Mỗi tệp được so với CLO và ngân hàng câu hỏi của môn (`services/rag/relevance.py`): một trang tính là liên quan khi có từ 4 thuật ngữ
-đặc trưng của môn; từ 50% số trang liên quan là "ok", 30–50% chỉ cảnh báo, dưới 30% là **không thuộc môn**. Tệp tải lên vẫn được đăng lên Moodle và chỉ kèm cảnh báo (quyền quyết định thuộc về giảng viên); tệp lạc môn, dù tải lên hay đồng bộ từ Moodle, chuyển sang trạng thái *Không đúng môn* (giảng viên bấm **Vẫn dùng** nếu đánh giá nhầm) và không
+đặc trưng của môn; từ 50% số trang liên quan là "ok", 30–50% chỉ cảnh báo, dưới 30% là **không thuộc môn**. Khi tải lên, tệp có cảnh báo chưa được đăng ngay: hệ thống hiện cảnh báo và chỉ đăng lên Moodle sau khi giảng viên xác nhận (quyền quyết định thuộc về giảng viên); tệp lạc môn, dù tải lên hay đồng bộ từ Moodle, chuyển sang trạng thái *Không đúng môn* (giảng viên bấm **Vẫn dùng** nếu đánh giá nhầm) và không
 dùng để gợi ý trang; lựa chọn **Vẫn dùng** được ghi nhớ (cột `relevance_ok`) nên tệp đó được dùng để gợi ý bình thường. Lệnh `python -m app.cli do-lien-quan-hoc-lieu` in số liệu từng tệp để chỉnh ngưỡng. Môn có dưới 15 câu hỏi/CLO thì không kiểm tra.
 
 ### Lọc trùng học liệu
 
-Ba lớp kiểm tra; chỉ tệp trùng từng byte bị bỏ qua, nội dung trùng chỉ cảnh báo:
+Ba lớp kiểm tra; tệp trùng từng byte bị bỏ qua, nội dung trùng thì cảnh báo và chờ giảng viên xác nhận mới đăng:
 
 1. **Trùng từng byte** – mã SHA-1 của tệp; lớp đã có thì báo "Lớp đã có học liệu này" và không đăng lên Moodle.
 2. **Trùng nội dung khi đăng** (`services/rag/duplicate.py`) – tệp PDF có lớp chữ được rút thành tập băm các cụm 5 từ liền nhau
-   và so với từng học liệu đã nạp của lớp; phần chung ≥ 90% tập nhỏ hơn thì cảnh báo "Nội dung trùng …" nhưng vẫn đăng (bắt được PDF xuất lại
+   và so với từng học liệu đã nạp của lớp; phần chung ≥ 90% tập nhỏ hơn thì cảnh báo "Nội dung trùng …" và hỏi lại giảng viên trước khi đăng (bắt được PDF xuất lại
    hoặc nén lại, và tệp nằm trọn trong tệp khác). Giáo trình quét chưa có chữ trước khi OCR nên bỏ qua bước này.
 3. **Trùng nội dung sau khi nạp** – bản nạp sau bị đánh dấu "Trùng … nội dung" trên danh sách học liệu và không dùng để gợi ý trang
    (không hiện hai lần cùng một trang). Gỡ bản thừa bằng nút bỏ chọn. Dưới 60 cụm từ thì không kết luận.

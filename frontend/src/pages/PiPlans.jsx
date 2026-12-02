@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { PageHelp } from '../components/Help'
 import { api, fmtPct } from '../api'
-import { Achieved, ActionButton, Card, CourseSelect, Field, Loading, Modal } from '../components/ui'
+import { Link } from 'react-router-dom'
+import { Achieved, ActionButton, Card, CourseSelect, Field, LecturerSelect, Loading, Modal } from '../components/ui'
 import { useApi, useDefaultYear, useProgram } from '../hooks'
 import { ProgramPicker } from '../components/ui'
 
@@ -27,7 +28,7 @@ export default function PiPlans() {
             <td className="act"><button className="btn sm" onClick={() => setForm(p)}>Sửa</button> 
               <ActionButton className="btn sm ghost" okMsg="Đã xóa" title="Xóa kế hoạch" confirm={`Xóa kế hoạch đo ${p.pi_code} tại môn ${p.course_code}? Kết quả PI của kế hoạch này cũng bị xóa.`} onRun={async () => { await api.del(`/api/pi-plans/${p.id}`); plans.reload() }}>✕</ActionButton></td></tr>)}</tbody></table>
       </Card>
-      <Card title="Phân công đánh giá PI theo học kỳ" actions={<button className="btn sm primary" onClick={() => setAForm(true)}>+ Phân công</button>}>
+      <Card title="Phân công đánh giá PI theo học kỳ" actions={<><Link className="btn sm" to="/import">⬆ Nhập Excel</Link> <button className="btn sm primary" onClick={() => setAForm(true)}>+ Phân công</button></>}>
         <div className="row gap wrap mb">{[...new Map((assigns.data || []).map(a => [a.semester_id, a.semester])).entries()].map(([sid, name]) =>
           <ActionButton key={sid} className="btn sm" onRun={() => api.download(`/api/reports/semesters/${sid}/assignments.xlsx`, `Phan_cong_danh_gia_PIs_${name}.xlsx`)}>⬇ Xuất bảng phân công {name} (.xlsx)</ActionButton>)}</div>
         <table className="tbl"><thead><tr><th>Học kỳ</th><th>Môn học</th><th>GV phụ trách</th><th>Ghi chú</th><th className="act">Thao tác</th></tr></thead>
@@ -53,8 +54,7 @@ function AssignForm({ sems, defSem, onClose, onSaved }) {
       <Field label="Môn học"><CourseSelect courses={courses} value={f.course_id} onChange={v => setF({ ...f, course_id: v })} /></Field>
     </div>
     <label className="row gap check"><input type="checkbox" checked={f.all_supervisors} onChange={e => setF({ ...f, all_supervisors: e.target.checked, lecturer_id: '' })} /> Tất cả thầy/cô có hướng dẫn (TLCN, KLTN…)</label>
-    {!f.all_supervisors && <Field label="Giảng viên"><select value={f.lecturer_id} onChange={e => setF({ ...f, lecturer_id: e.target.value })}><option value="">— chọn —</option>
-      {lecturers?.map(l => <option key={l.id} value={l.id}>{l.full_name} ({l.lecturer_code})</option>)}</select></Field>}
+    {!f.all_supervisors && <Field label="Giảng viên"><LecturerSelect lecturers={lecturers} value={f.lecturer_id} onChange={v => setF({ ...f, lecturer_id: v })} /></Field>}
     <Field label="Ghi chú"><input value={f.note} onChange={e => setF({ ...f, note: e.target.value })} placeholder="VD Đánh giá theo 7 CĐR" /></Field>
     <div className="row"><span className="grow" />
       <ActionButton className="btn primary" disabled={!f.semester_id || !f.course_id || (!f.all_supervisors && !f.lecturer_id)} okMsg="Đã lưu phân công"
@@ -92,8 +92,7 @@ function PlanForm({ plan, sems, defSem, pid, onClose, onSaved }) {
       <Field label="Phương pháp"><input value={f.method} onChange={set('method')} /></Field>
       <Field label="Chu kỳ"><input value={f.cycle} onChange={set('cycle')} /></Field>
       <Field label="Chỉ tiêu (%)"><input type="number" value={f.target_pct} onChange={set('target_pct')} /></Field>
-      <Field label="GV phụ trách"><select value={f.lecturer_id} onChange={set('lecturer_id')}><option value="">—</option>
-        {lecturers?.map(l => <option key={l.id} value={l.id}>{l.full_name}</option>)}</select></Field>
+      <Field label="GV phụ trách"><LecturerSelect lecturers={lecturers} allowEmpty placeholder="— không chọn —" value={f.lecturer_id} onChange={v => setF({ ...f, lecturer_id: v })} /></Field>
     </div>
     {course && <Field group label="CLO của môn dùng làm minh chứng" hint="Không chọn CLO nào = dùng các CLO của môn gắn với chính PI này (CLO → PI); nếu chưa có thì dùng mọi CLO có đóng góp cho CĐR của PI"><div className="row gap wrap">{course.clos.map(c => <label key={c.id} className="row gap check">
       <input type="checkbox" checked={f.clo_ids.includes(c.id)} onChange={e => setF({ ...f, clo_ids: e.target.checked ? [...f.clo_ids, c.id] : f.clo_ids.filter(x => x !== c.id) })} />{c.clo_code}</label>)}</div></Field>}

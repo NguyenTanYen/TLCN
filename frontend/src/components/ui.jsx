@@ -123,9 +123,9 @@ export function Flow({ steps, extra }) {
 
 export const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase()
 
-export function CourseSelect({ courses, value, onChange, placeholder = '— chọn môn học —', allowEmpty = false, disabled }) {
-  const label = c => `${c.course_code} – ${c.course_name}`
-  const cur = (courses || []).find(c => String(c.id) === String(value))
+export function Combo({ items, value, onChange, code, text, placeholder, allowEmpty = false, disabled, noun }) {
+  const label = x => `${x[code]} – ${x[text]}`
+  const cur = (items || []).find(x => String(x.id) === String(value))
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const [hi, setHi] = useState(0)
@@ -141,29 +141,41 @@ export function CourseSelect({ courses, value, onChange, placeholder = '— ch�
     return () => { document.removeEventListener('mousedown', off); window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place) }
   }, [open])
   const words = fold(q).split(/\s+/).filter(Boolean)
-  const list = (courses || []).filter(c => { const t = fold(label(c)); return words.every(w => t.includes(w)) }).slice(0, 200)
-  const items = allowEmpty ? [null, ...list] : list
-  const pick = c => { onChange(c ? String(c.id) : ''); setOpen(false); setQ('') }
+  const exact = fold(q).trim()
+  const list = (items || []).filter(x => { const t = fold(label(x)); return words.every(w => t.includes(w)) })
+    .sort((x, y) => (fold(y[code]) === exact) - (fold(x[code]) === exact)).slice(0, 200)
+  const rows = allowEmpty ? [null, ...list] : list
+  const pick = x => { onChange(x ? String(x.id) : ''); setOpen(false); setQ('') }
+  const settle = () => {
+    const hit = exact && (items || []).find(x => fold(x[code]) === exact)
+    if (hit) pick(hit); else { setOpen(false); setQ('') }
+  }
   const key = e => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setHi(h => Math.min(h + 1, items.length - 1)) }
+    if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setHi(h => Math.min(h + 1, rows.length - 1)) }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setHi(h => Math.max(h - 1, 0)) }
-    else if (e.key === 'Enter') { if (open && items.length) { e.preventDefault(); pick(items[hi]) } }
+    else if (e.key === 'Enter') { if (open && rows.length) { e.preventDefault(); pick(rows[hi]) } }
     else if (e.key === 'Escape') { if (open) { e.stopPropagation(); setOpen(false); setQ('') } }
   }
   return <div className="combo" ref={box}>
     <input role="combobox" aria-expanded={open} aria-autocomplete="list" disabled={disabled}
       value={open ? q : cur ? label(cur) : ''} placeholder={cur ? label(cur) : placeholder}
-      onFocus={() => { setOpen(true); setQ(''); setHi(0) }} onClick={() => setOpen(true)}
+      onFocus={() => { setOpen(true); setQ(''); setHi(0) }} onClick={() => setOpen(true)} onBlur={settle}
       onChange={e => { setQ(e.target.value); setOpen(true); setHi(0) }} onKeyDown={key} />
     {open && pos && <ul className="combo-list" role="listbox" style={pos}>
-      {items.map((c, i) => <li key={c ? c.id : '_'} role="option" aria-selected={c ? String(c.id) === String(value) : !value}
-        className={`${i === hi ? 'hi' : ''} ${c && String(c.id) === String(value) ? 'sel' : ''}`}
-        onMouseEnter={() => setHi(i)} onMouseDown={e => { e.preventDefault(); pick(c) }}>
-        {c ? <><b>{c.course_code}</b> – {c.course_name}</> : <span className="muted">{placeholder}</span>}</li>)}
-      {!list.length && <li className="muted empty">Không có học phần khớp "{q}"</li>}
+      {rows.map((x, i) => <li key={x ? x.id : '_'} role="option" aria-selected={x ? String(x.id) === String(value) : !value}
+        className={`${i === hi ? 'hi' : ''} ${x && String(x.id) === String(value) ? 'sel' : ''}`}
+        onMouseEnter={() => setHi(i)} onMouseDown={e => { e.preventDefault(); pick(x) }}>
+        {x ? <><b>{x[code]}</b> – {x[text]}</> : <span className="muted">{placeholder}</span>}</li>)}
+      {!list.length && <li className="muted empty">Không có {noun} khớp "{q}"</li>}
     </ul>}
   </div>
 }
+
+export const CourseSelect = ({ courses, placeholder = '— chọn môn học —', ...p }) =>
+  <Combo {...p} items={courses} code="course_code" text="course_name" placeholder={placeholder} noun="học phần" />
+
+export const LecturerSelect = ({ lecturers, placeholder = '— gõ mã hoặc tên giảng viên —', ...p }) =>
+  <Combo {...p} items={lecturers} code="lecturer_code" text="full_name" placeholder={placeholder} noun="giảng viên" />
 
 export function Tabs({ tabs, value, onChange }) {
   return <div className="tabs" role="tablist">{tabs.filter(Boolean).map(([k, l, dis]) =>

@@ -84,7 +84,9 @@ export default function SectionDetail() {
           </tbody>
         </table>}
       </Card>}
-      {tab === 'students' && <Card actions={<FileButton className="btn sm" accept=".csv" label="Nhập CSV (student_code, full_name, class_name)" onPick={importStudents} />}>
+      {tab === 'students' && <Card actions={<>
+        <ActionButton className="btn sm ghost" onRun={() => api.download('/api/students/template.xlsx', 'Mau_danh_sach_sinh_vien.xlsx')}>Tải file mẫu</ActionButton>
+        <FileButton className="btn sm" accept=".xlsx,.csv" label="Nhập danh sách (Excel hoặc CSV)" onPick={importStudents} /></>}>
         <Loading {...students} />
         <table className="tbl"><thead><tr><th>MSSV</th><th>Họ tên</th><th>Lớp</th><th>Moodle user</th><th>Trạng thái</th><th /></tr></thead>
           <tbody>{students.data?.map(s => <tr key={s.id} className="click" onClick={() => nav(`/sections/${id}/students/${s.id}`)}><td>{s.student_code}</td><td><b>{s.full_name}</b></td><td>{s.class_name}</td>

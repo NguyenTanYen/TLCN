@@ -1,8 +1,6 @@
-import csv
-import io
-import unicodedata
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import Response
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -11,7 +9,9 @@ from ..database import get_db
 from ..deps import check_course_access, check_section_access, current_user, require
 from ..models import (AssessmentAssignment, CLO, CLOAssessmentPlan, CLOPLOMapping, Course, Enrollment, PIAssessmentPlan,
                       PIPlanCLO, PLO, Program, Student, User)
+from ..http_utils import XLSX, attachment
 from ..services import outcomes, results
+from ..services.catalog_import import ImportFileError, read_students, students_from_csv, students_template
 from . import syllabi
 from ..services.units import FACULTY_UNIT
 from ..schemas import AssignmentIn, CLOIn, CLOPlanIn, PIPlanIn, PLOIn
@@ -267,6 +267,11 @@ def section_students(cs_id: int, u: User = Depends(require("admin", "lecturer"))
                        ORDER BY s.student_code""", cs=cs_id)
 
 
+@router.get("/students/template.xlsx")
+def students_template_file(u: User = Depends(require("admin", "lecturer"))):
+    return Response(students_template(), media_type=XLSX, headers=attachment("Mau_danh_sach_sinh_vien.xlsx"))
+
+
 @router.post("/class-sections/{cs_id}/students/import")
 async def import_students(cs_id: int, file: UploadFile = File(...), u: User = Depends(require("admin", "lecturer")),
                           db: Session = Depends(get_db)):
@@ -274,23 +279,13 @@ async def import_students(cs_id: int, file: UploadFile = File(...), u: User = De
     raw = await file.read()
     if len(raw) > 5 * 1024 * 1024:
         raise HTTPException(413, "File quá lớn (tối đa 5 MB)")
-    for enc in ("utf-8-sig", "cp1258", "cp1252"):
-        try:
-            content = raw.decode(enc); break
-        except UnicodeDecodeError:
-            continue
-    else:
-        raise HTTPException(422, "Không đọc được bảng mã của file – hãy lưu file CSV dạng UTF-8")
-    content = unicodedata.normalize("NFC", content)
-    first = content.splitlines()[0] if content.strip() else ""
-    delim = ";" if first.count(";") > first.count(",") else ","
-    reader = csv.DictReader(io.StringIO(content), delimiter=delim)
-    if not reader.fieldnames or "student_code" not in [f.strip() for f in reader.fieldnames]:
-        raise HTTPException(422, "File thiếu cột student_code (cần: student_code, full_name, class_name)")
+    try:
+        records = read_students(raw) if raw[:2] == b"PK" else students_from_csv(raw)
+    except ImportFileError as ex:
+        raise HTTPException(422, str(ex))
     n = 0
-    for r in reader:
-        r = {(k or "").strip(): (v or "").strip() for k, v in r.items()}
-        code = r.get("student_code", "")
+    for r in records:
+        code = r["student_code"]
         if not code:
             continue
         if len(code) > 100:

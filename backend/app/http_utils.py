@@ -2,6 +2,8 @@ import re
 import unicodedata
 from urllib.parse import quote
 
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
 
 def attachment(filename: str) -> dict:
     ascii_name = unicodedata.normalize("NFKD", filename.replace("đ", "d").replace("Đ", "D")).encode("ascii", "ignore").decode()

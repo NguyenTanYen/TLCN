@@ -9,6 +9,7 @@ from ..database import get_db
 from ..deps import check_course_access, check_section_access, require
 from ..models import CLO, CLOPLOMapping, ClassSection, Course, CourseOutline, PLO, User
 from ..services import outcomes
+from ..services.semesters import TERM_VI, ensure_semester
 from ..services.units import FACULTY_UNIT
 
 router = APIRouter(prefix="/api", tags=["UC-12 Học phần, chương, CLO, lớp học phần"])
@@ -318,9 +319,6 @@ class MoodleImportIn(BaseModel):
     lecturer_id: Optional[int] = None
 
 
-TERM_VI = {1: "HKI", 2: "HKII", 3: "HK hè"}
-
-
 def _norm(s) -> str:
     import unicodedata
     return " ".join(unicodedata.normalize("NFC", str(s or "")).lower().split())
@@ -335,17 +333,10 @@ def _semester_of(ts: int) -> dict:
 
 
 def _get_or_create_semester(db: Session, s: "NewSemesterIn") -> int:
-    import datetime as dt
-    sid = db.execute(text("SELECT id FROM semesters WHERE academic_year=:y AND term=:t"), {"y": s.academic_year, "t": s.term}).scalar()
-    if sid:
-        return sid
-    y0, y1 = (int(x) for x in s.academic_year.split("-"))
-    if y1 != y0 + 1:
-        raise HTTPException(422, "Năm học phải có dạng YYYY-(YYYY+1)")
-    start, end = {1: (dt.date(y0, 9, 5), dt.date(y1, 1, 20)), 2: (dt.date(y1, 2, 10), dt.date(y1, 6, 30)),
-                  3: (dt.date(y1, 7, 1), dt.date(y1, 8, 31))}[s.term]
-    return db.execute(text("INSERT INTO semesters (academic_year, term, name, start_date, end_date) VALUES (:y, :t, :n, :s, :e)"),
-                      {"y": s.academic_year, "t": s.term, "n": f"{TERM_VI[s.term]} {str(y0)[2:]}-{str(y1)[2:]}", "s": start, "e": end}).lastrowid
+    try:
+        return ensure_semester(db, s.academic_year, s.term)[0]
+    except ValueError as ex:
+        raise HTTPException(422, str(ex))
 
 
 def _sync_roster(db: Session, cs_id: int, moodle_course_id: int) -> int:
