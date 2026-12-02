@@ -786,6 +786,8 @@ CREATE TABLE section_materials (
   title                VARCHAR(255)  NOT NULL COMMENT 'Tên hiển thị cho SV',
   title_custom         TINYINT(1)    NOT NULL DEFAULT 0 COMMENT '1 = GV tự đặt tên – đồng bộ không ghi đè bằng tên hoạt động Moodle',
   relevance_ok         TINYINT(1)    NOT NULL DEFAULT 0 COMMENT '1 = GV bấm Vẫn dùng: bỏ qua kiểm tra tài liệu có thuộc môn hay không',
+  origin_name          VARCHAR(255)  NULL COMMENT 'Tên tệp gốc (PowerPoint/Word…) khi học liệu này là bản PDF do hệ thống đổi ra',
+  origin_hash          CHAR(40)      NULL COMMENT 'SHA-1 của tệp gốc – chống đăng lại cùng một tệp Office (bản PDF đổi ra khác nhau mỗi lần)',
   file_name            VARCHAR(255)  NOT NULL,
   content_hash         CHAR(40)      NOT NULL COMMENT 'SHA-1 nội dung tệp (= contenthash của Moodle) – chống nạp trùng',
   file_size            BIGINT        NULL,

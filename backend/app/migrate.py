@@ -123,6 +123,14 @@ def _upgrade_new_tables(c, done: list) -> None:
         c.execute(text("ALTER TABLE section_materials ADD COLUMN relevance_ok TINYINT(1) NOT NULL DEFAULT 0 "
                        "COMMENT '1 = GV bấm Vẫn dùng: bỏ qua kiểm tra tài liệu có thuộc môn hay không' AFTER title_custom"))
         done.append("section_materials.relevance_ok")
+    if _col(c, "section_materials", "origin_name") is None:
+        c.execute(text("ALTER TABLE section_materials ADD COLUMN origin_name VARCHAR(255) NULL "
+                       "COMMENT 'Tên tệp gốc (PowerPoint/Word…) khi học liệu này là bản PDF do hệ thống đổi ra' AFTER relevance_ok"))
+        done.append("section_materials.origin_name")
+    if _col(c, "section_materials", "origin_hash") is None:
+        c.execute(text("ALTER TABLE section_materials ADD COLUMN origin_hash CHAR(40) NULL "
+                       "COMMENT 'SHA-1 của tệp gốc – chống đăng lại cùng một tệp Office (bản PDF đổi ra khác nhau mỗi lần)' AFTER origin_name"))
+        done.append("section_materials.origin_hash")
     if _col(c, "section_materials", "claimed_at") is None:
         c.execute(text("ALTER TABLE section_materials ADD COLUMN claimed_at DATETIME NULL "
                        "COMMENT 'Thời điểm bắt đầu nạp (status indexing) – quá hạn thì coi như bỏ dở, nạp lại' AFTER indexed_at"))

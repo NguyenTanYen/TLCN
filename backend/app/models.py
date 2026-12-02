@@ -557,6 +557,8 @@ class SectionMaterial(Base):
     title: Mapped[str] = mapped_column(String(255))
     title_custom: Mapped[bool] = mapped_column(Boolean, default=False)
     relevance_ok: Mapped[bool] = mapped_column(Boolean, default=False)
+    origin_name: Mapped[Optional[str]] = mapped_column(String(255))
+    origin_hash: Mapped[Optional[str]] = mapped_column(String(40))
     file_name: Mapped[str] = mapped_column(String(255))
     content_hash: Mapped[str] = mapped_column(String(40))
     file_size: Mapped[Optional[int]] = mapped_column(BigInteger)

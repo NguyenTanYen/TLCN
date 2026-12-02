@@ -168,6 +168,20 @@ Ba lớp chặn, từ chặt đến lỏng:
 3. **Trùng nội dung sau khi nạp** – bản nạp sau bị đánh dấu "Trùng … nội dung" trên danh sách học liệu và không dùng để gợi ý trang
    (không hiện hai lần cùng một trang). Gỡ bản thừa bằng nút bỏ chọn. Dưới 60 cụm từ thì không kết luận.
 
+### Học liệu PowerPoint / Word (đổi sang PDF)
+Giảng viên có thể tải lên `.pptx .ppt .pptm .ppsx .odp .docx .doc .docm .odt .rtf` (không chỉ PDF). `services/rag/convert.py` đổi tệp sang PDF bằng
+LibreOffice chạy ngầm (`soffice --headless`, gói `libreoffice-core/writer/impress` trong `backend/Dockerfile`), rồi bản PDF đi qua đúng các bước của PDF
+thường: kiểm tra lạc môn và trùng nội dung (trên chữ của bản PDF), đăng lên Moodle, lập chỉ mục. Mỗi slide là một trang, nên gợi ý "trang 12" mở đúng slide 12.
+
+- **Đăng cả hai tệp**: bản PDF (tên "… (bản PDF)", dùng để mở đúng trang) và tệp gốc (để SV tải). Tệp gốc không được nạp làm học liệu tìm kiếm.
+- **Chống đăng lại cùng một tệp**: bản PDF đổi ra khác nhau mỗi lần nên SHA-1 của PDF không đủ; cột `origin_hash` giữ SHA-1 của tệp gốc, `origin_name` giữ tên tệp gốc.
+- **An toàn / vận hành**: mỗi lần đổi chạy trong tiến trình con với hồ sơ LibreOffice riêng, không mạng, timeout 150 giây, giết cả nhóm tiến trình khi quá hạn,
+  chạy lần lượt (khóa tệp dùng chung giữa các worker); từ chối trước khi đổi nếu sai chữ ký tệp, có mật khẩu hoặc giải nén quá 600 MB.
+- **Phông chữ**: Carlito/Caladea (thay cho Calibri/Cambria) thiếu nhiều chữ Việt có dấu (ị ấ ỗ ủ ả…) và làm lớp chữ của PDF bị vỡ thành dòng một ký tự, nên bảng thay
+  phông của LibreOffice được ghi vào hồ sơ tạm để dùng Liberation; nếu vẫn thấy chữ vỡ (phông lạ của tệp) hệ thống thêm cảnh báo vào kết quả đăng.
+- **Chưa làm**: tệp Office giảng viên tự đăng thẳng lên Moodle vẫn bị bỏ qua khi đồng bộ (danh sách ghi rõ cách xử lý); hình trong slide chỉ được tìm qua chữ đi kèm.
+- Bản `python:3.12-slim` cần cài lại image sau khi cập nhật (thêm khoảng vài trăm MB).
+
 ### Tài liệu quét (OCR)
 PDF chỉ gồm ảnh (không có lớp chữ) được nhận dạng chữ tiếng Việt bằng Tesseract (`services/rag/ocr.py`, gói `tesseract-ocr` + `tesseract-ocr-vie`
 đã cài trong `backend/Dockerfile`) rồi cắt chunk như tài liệu thường; tiêu đề mục được nhận từ đánh số (`1.2.`, `Chương 3`) vì ảnh quét không có

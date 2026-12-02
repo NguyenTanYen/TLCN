@@ -9,7 +9,10 @@ RUN npm run build
 # ---- API FastAPI + Pandas, phục vụ luôn giao diện đã build
 FROM python:3.12-slim
 WORKDIR /app/backend
+# tesseract: OCR giáo trình quét. LibreOffice (chỉ Writer + Impress): đổi PowerPoint/Word sang PDF khi GV tải học liệu lên;
+# fonts-liberation / dejavu / noto: phông có đủ chữ Việt để PDF đổi ra không bị mất dấu
 RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-vie \
+      libreoffice-core libreoffice-writer libreoffice-impress fonts-liberation fonts-dejavu-core fonts-noto-core \
     && rm -rf /var/lib/apt/lists/*
 COPY backend/requirements.txt backend/requirements-semantic.txt ./
 RUN pip install --no-cache-dir -r requirements.txt

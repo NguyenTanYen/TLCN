@@ -15,6 +15,9 @@ const POLL_MS = 4000
 const fmtSize = b => (b == null ? '' : b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`)
 const fmtTime = t => (t ? new Date(t).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '')
 
+const OFFICE = /\.(pptx?|pptm|ppsx|odp|docx?|docm|odt|rtf)$/i
+const ACCEPT = 'application/pdf,.pdf,.pptx,.ppt,.pptm,.ppsx,.odp,.docx,.doc,.docm,.odt,.rtf'
+
 function openFile(url, page) {
   const at = (url || '').indexOf('/pluginfile.php/')
   if (at < 0) return
@@ -82,7 +85,7 @@ export default function SectionMaterials({ cs, canEdit }) {
         <tbody>{shown.map(m => { const [label, tone] = STATUS[m.status] || [m.status, 'gray']
           return <tr key={m.id}>
             <td><b>{m.title}</b>{canEdit && <button className="btn sm ghost" title="Đổi tên hiển thị" aria-label={`Đổi tên ${m.title}`} onClick={() => rename(m)}>✎</button>}
-              <div className="muted small">{m.moodle_file_url ? <a href="#" onClick={e => { e.preventDefault(); openFile(m.moodle_file_url) }}>{m.file_name} ↗</a> : m.file_name}
+              <div className="muted small">{m.moodle_file_url ? <a href="#" onClick={e => { e.preventDefault(); openFile(m.moodle_file_url) }}>{m.file_name} ↗</a> : m.file_name}{m.origin_name && <> · đổi sang PDF từ <i>{m.origin_name}</i></>}
                 {m.file_size ? ` · ${fmtSize(m.file_size)}` : ''}{fileOf(m)?.section ? ` · ${fileOf(m).section}` : ''}</div></td>
             <td>{canEdit ? <select aria-label={`Loại học liệu ${m.title}`} value={m.material_type}
               onChange={e => patch(m, { material_type: e.target.value }).catch(er => toast(er.message, 'red'))}>
@@ -120,7 +123,7 @@ export default function SectionMaterials({ cs, canEdit }) {
               {canEdit && <td>{f && <ActionButton className="btn sm" okMsg="Đã chọn lại, đang nạp" onRun={() => pick(f, m.material_type)}>Chọn lại</ActionButton>}</td>}</tr> })}
           {others.map(f => <tr key={`f${f.cmid}-${f.content_hash}`}><td>{f.file_name}<div className="muted small">{fmtSize(f.file_size)}{f.section ? ` · ${f.section}` : ''}</div></td>
             <td>{f.activity}</td>
-            <td className="muted small">{f.supported ? 'Chưa là học liệu' : 'Chỉ nạp được PDF – xuất PowerPoint/Word sang PDF rồi tải lên Moodle'}</td>
+            <td className="muted small">{f.supported ? 'Chưa là học liệu' : OFFICE.test(f.file_name) ? 'Chưa nạp được từ Moodle – bấm "+ Tải học liệu lên" để hệ thống đổi sang PDF' : 'Chỉ nạp được PDF, PowerPoint hoặc Word'}</td>
             {canEdit && <td>{f.supported && <ActionButton className="btn sm" okMsg="Đã chọn, đang nạp" onRun={() => pick(f)}>Chọn làm học liệu</ActionButton>}</td>}</tr>)}
         </tbody>
       </table>
@@ -211,11 +214,11 @@ function UploadDialog({ cs, onClose, onDone }) {
   }
   return <Modal title="Tải học liệu lên" size="md" onClose={onClose}>
     {!res ? <>
-      <p className="small">Chọn tệp PDF (slide, giáo trình, đề cương…). Hệ thống đăng tệp lên khóa học Moodle của từng lớp được chọn để sinh viên xem,
-        rồi nạp để gợi ý trang cần đọc lại khi SV làm sai.</p>
-      <label className="field"><span>Tệp PDF</span>
-        <input type="file" accept="application/pdf,.pdf" onChange={e => { const f = e.target.files?.[0] || null; setFile(f); if (f && !title) setTitle(f.name.replace(/\.pdf$/i, '')) }} /></label>
-      {file && <p className="muted small mt0">{file.name} · {fmtSize(file.size)}</p>}
+      <p className="small">Chọn tệp PDF, PowerPoint hoặc Word (slide, giáo trình, đề cương…). Hệ thống đăng tệp lên khóa học Moodle của từng lớp được chọn để sinh viên xem,
+        rồi nạp để gợi ý trang cần đọc lại khi SV làm sai. PowerPoint / Word được đổi sang PDF để đọc (mỗi slide là một trang); lớp nhận cả tệp gốc lẫn bản PDF.</p>
+      <label className="field"><span>Tệp học liệu</span>
+        <input type="file" accept={ACCEPT} onChange={e => { const f = e.target.files?.[0] || null; setFile(f); if (f && !title) setTitle(f.name.replace(/\.[^.]+$/, '')) }} /></label>
+      {file && <p className="muted small mt0">{file.name} · {fmtSize(file.size)}{OFFICE.test(file.name) && ' · sẽ được đổi sang PDF (có thể mất vài chục giây)'}</p>}
       <label className="field"><span>Tên hiển thị</span><input value={title} maxLength={255} onChange={e => setTitle(e.target.value)} placeholder="Ví dụ: Giáo trình Database System Concepts" /></label>
       <div className="row gap">
         <label className="field grow"><span>Loại</span><select value={type} onChange={e => setType(e.target.value)}>
