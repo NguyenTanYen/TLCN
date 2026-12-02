@@ -124,7 +124,6 @@ def _child(src: bytes | str, conn) -> None:
 
 
 def _child_text_only(src: bytes | str, conn) -> None:
-    """Đọc nhanh chỉ lớp chữ của PDF (không OCR) – dùng để kiểm tra sơ bộ lúc tải lên, không để người dùng chờ OCR."""
     os.environ["RAG_OCR"] = "0"
     _child(src, conn)
 

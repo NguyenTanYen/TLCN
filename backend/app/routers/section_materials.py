@@ -159,7 +159,7 @@ def accept_material(cs_id: int, material_id: int, db: Session = Depends(get_db),
         raise HTTPException(409, "Học liệu này không ở trạng thái bị từ chối")
     m.status, m.error, m.relevance_ok = "ready", None, True
     db.commit()
-    index.enqueue(cs_id)          # tạo embedding (và mô tả hình) cho học liệu vừa được nhận, nếu chưa có
+    index.enqueue(cs_id)
     return _material(m)
 
 
@@ -210,7 +210,6 @@ async def upload_material(cs_id: int, file: UploadFile = File(...), title: str =
     name = (file.filename or "hoc_lieu.pdf").replace("\\", "/").rsplit("/", 1)[-1]
     original, warning = None, None
     if convert.is_office(name):
-        # PowerPoint / Word / OpenDocument: đổi sang PDF để đọc (slide = trang) và để SV mở đúng trang; tệp gốc vẫn được đăng kèm
         if len(data) > index.MAX_BYTES:
             raise HTTPException(422, f"Tệp quá lớn (tối đa {index.MAX_BYTES // 1048576} MB)")
         try:
@@ -225,13 +224,11 @@ async def upload_material(cs_id: int, file: UploadFile = File(...), title: str =
         raise HTTPException(422, str(ex))
     try:
         scanned = not ingest.has_text_layer(data)
-    except Exception as ex:   # PDF có mật khẩu / hỏng cấu trúc: báo rõ trước khi đăng lên Moodle
+    except Exception as ex:
         raise HTTPException(422, f"Không đọc được PDF (tệp có mật khẩu hoặc bị hỏng): {ex}") from ex
     try:
         if scanned:
             raise index.MaterialError("PDF quét, không có lớp chữ")
-        # chỉ đọc lớp chữ, không OCR (OCR giáo trình quét mất nhiều phút → proxy báo 504); chạy ở luồng riêng để
-        # không chặn máy chủ. Tệp quét không có lớp chữ thì bỏ qua bước này, độ liên quan được xét sau khi nạp.
         _, passages = await run_in_threadpool(index.parse_isolated, data, target=index._child_text_only)
     except index.MaterialError:
         passages = []

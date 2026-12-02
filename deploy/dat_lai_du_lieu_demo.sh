@@ -29,6 +29,9 @@ $C up -d --build app
 for i in $(seq 1 30); do $C exec -T app python -c 'print(1)' >/dev/null 2>&1 && break; sleep 3; done
 sleep 10
 
+echo "== Nạp dữ liệu minh họa môn Kho dữ liệu (GV Trần Trọng Bình)"
+$C exec -T app python -m app.cli seed-kho-du-lieu
+
 echo "== Đồng bộ học liệu từ Moodle vào hệ thống"
 $C exec -T app python -m app.cli dong-bo-hoc-lieu
 echo "== Kiểm tra và đẩy kết quả đã công bố sang Moodle"

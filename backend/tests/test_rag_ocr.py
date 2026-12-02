@@ -46,7 +46,6 @@ def test_ocr_can_be_turned_off(monkeypatch):
 
 
 def test_upload_precheck_skips_ocr():
-    """Kiểm tra sơ bộ lúc tải lên không OCR (giáo trình quét mất nhiều phút → 504); nạp chỉ mục thì vẫn OCR."""
     from app.services.rag import index
     pdf = _scan([(100, "Câu lệnh DELETE xoá dữ liệu trong bảng", 14)])
     _, passages = index.parse_isolated(pdf, target=index._child_text_only)

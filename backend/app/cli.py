@@ -13,6 +13,7 @@ from sqlalchemy import text
 from . import demo_data as D
 from .config import settings
 from .database import SessionLocal
+from .demo_kho_du_lieu import seed_kho_du_lieu
 from .models import (CLO, CLOAssessmentPlan, CLOPLOMapping, ClassSection, Course, CourseOutline, Enrollment, Exam,
                      ExamQuestion, Lecturer, PIAssessmentPlan, PIPlanCLO, Question, QuestionCLO, QuestionOption, Student, User)
 from .security import hash_password
@@ -641,7 +642,7 @@ def chuan_bi_rag() -> None:
 
 
 def main(argv: list[str]) -> None:
-    cmds = {"kiem-tra-ket-qua": kiem_tra_ket_qua, "dong-bo-hoc-lieu": dong_bo_hoc_lieu, "kiem-tra-gan-clo-pi": kiem_tra_gan_clo_pi, "day-ket-qua": day_ket_qua, "do-lien-quan-hoc-lieu": do_lien_quan_hoc_lieu, "bootstrap": bootstrap, "init-db": init_db, "seed-demo": seed_demo,
+    cmds = {"kiem-tra-ket-qua": kiem_tra_ket_qua, "dong-bo-hoc-lieu": dong_bo_hoc_lieu, "kiem-tra-gan-clo-pi": kiem_tra_gan_clo_pi, "day-ket-qua": day_ket_qua, "do-lien-quan-hoc-lieu": do_lien_quan_hoc_lieu, "bootstrap": bootstrap, "init-db": init_db, "seed-demo": seed_demo, "seed-kho-du-lieu": seed_kho_du_lieu,
             "simulate-moodle": simulate_moodle, "cham-bai-giay": lambda: print(cham_bai_giay_tren_he_thong()), "install-bridge": _install_bridge, "chuan-bi-rag": chuan_bi_rag}
     if len(argv) < 2 or argv[1] not in cmds:
         print(__doc__); sys.exit(1)

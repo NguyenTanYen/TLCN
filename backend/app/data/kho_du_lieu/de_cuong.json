@@ -1,0 +1,438 @@
+{
+ "course_description": "Môn học cung cấp cho sinh viên những kiến thức cơ bản về kho dữ liệu: khái niệm, kiến trúc kho dữ liệu và các mô hình đa chiều; thực hành thiết kế kho dữ liệu và dùng các công cụ phổ biến để tạo các luồng công việc tích hợp dữ liệu; sử dụng các phần mở rộng của SQL để trả lời các câu hỏi phân tích trong kinh doanh.",
+ "clos": [
+  [
+   "G1.1",
+   "Lý giải nguyên nhân ra đời và phân tích được các đặc điểm của kho dữ liệu",
+   4
+  ],
+  [
+   "G1.2",
+   "Phân tích được kiến trúc chung của kho dữ liệu",
+   4
+  ],
+  [
+   "G1.3",
+   "Phân tích được sự khác biệt giữa kho dữ liệu và cơ sở dữ liệu truyền thống, sự khác biệt giữa mô hình dữ liệu quan hệ và mô hình dữ liệu nhiều chiều",
+   4
+  ],
+  [
+   "G2.1",
+   "Thiết kế và truy vấn cơ sở dữ liệu",
+   6
+  ],
+  [
+   "G2.2",
+   "Phân tích và thiết kế kho dữ liệu theo hướng mô hình hóa nhiều chiều (dimensional modeling) cho một yêu cầu cụ thể",
+   4
+  ],
+  [
+   "G2.3",
+   "Hiện thực thiết kế kho dữ liệu theo phương pháp mô hình hóa nhiều chiều (dimensional modeling) dùng một phần mềm cụ thể",
+   3
+  ],
+  [
+   "G3.1",
+   "Phân tích được các bước quan trọng của quá trình tích hợp dữ liệu",
+   4
+  ],
+  [
+   "G3.2",
+   "Thiết kế và triển khai các luồng công việc tích hợp dữ liệu dùng một công cụ tích hợp dữ liệu cụ thể",
+   6
+  ],
+  [
+   "G4.1",
+   "Thiết kế và hiện thực truy vấn sử dụng phép toán tổng hợp của SQL (SQL CUBE, SQL ROLLUP, SQL GROUPING SETS)",
+   3
+  ],
+  [
+   "G4.2",
+   "Thiết kế và hiện thực truy vấn sử dụng các hàm phân tích của SQL (các hàm xếp hạng, so sánh cửa sổ, so sánh tỷ lệ)",
+   3
+  ],
+  [
+   "G4.3",
+   "Phân tích được sự khác biệt giữa traditional view và materialized view, viết lại truy vấn dùng materialized view",
+   4
+  ],
+  [
+   "G5.1",
+   "Khả năng làm việc nhóm",
+   3
+  ],
+  [
+   "G5.2",
+   "Khả năng trình bày",
+   3
+  ]
+ ],
+ "chapters": [
+  [
+   1,
+   "Các khái niệm và kiến trúc của kho dữ liệu",
+   "Lý do ra đời và các đặc điểm của kho dữ liệu; các kiến trúc của kho dữ liệu và lịch sử phát triển; sự khác biệt giữa kho dữ liệu và cơ sở dữ liệu truyền thống; các ứng dụng và xu hướng thị trường.",
+   4,
+   0,
+   "Thuyết trình, trình chiếu, thảo luận; sinh viên đọc tài liệu và nêu, giải quyết vấn đề",
+   [
+    "G1.1",
+    "G1.2",
+    "G1.3"
+   ]
+  ],
+  [
+   2,
+   "Ôn lại kiến thức về cơ sở dữ liệu",
+   "Mô hình quan hệ; mô hình hóa cơ sở dữ liệu và lược đồ thực thể - mối quan hệ (ERD); các dạng chuẩn và chuẩn hóa; ngôn ngữ truy vấn SQL.",
+   4,
+   4,
+   "Thuyết trình, thực hành, câu hỏi ngắn, bài tập",
+   [
+    "G2.1"
+   ]
+  ],
+  [
+   3,
+   "Thiết kế kho dữ liệu",
+   "Khối dữ liệu (data cube) và các phép toán trên khối dữ liệu; thiết kế kho dữ liệu theo phương pháp mô hình hóa dữ liệu nhiều chiều (dimensional modeling); bài tập tình huống; đề xuất project cuối kỳ.",
+   4,
+   4,
+   "Thuyết trình, thực hành, câu hỏi ngắn, bài tập",
+   [
+    "G2.2",
+    "G2.3"
+   ]
+  ],
+  [
+   4,
+   "Tích hợp dữ liệu",
+   "Quá trình tích hợp dữ liệu: làm sạch dữ liệu, so khớp mẫu; tích hợp dữ liệu dùng SQL; tích hợp dữ liệu dùng một phần mềm cụ thể.",
+   4,
+   8,
+   "Thuyết trình, thực hành, câu hỏi ngắn, bài tập",
+   [
+    "G3.1",
+    "G3.2"
+   ]
+  ],
+  [
+   5,
+   "SQL Subtotal, SQL Analytic và Materialized View",
+   "SQL subtotal (CUBE, ROLLUP, GROUPING SETS và kết hợp); SQL analytics (hàm xếp hạng, so sánh cửa sổ, hàm so sánh tỷ lệ); materialized view và viết lại truy vấn.",
+   4,
+   12,
+   "Thuyết trình, thực hành, câu hỏi ngắn, bài tập",
+   [
+    "G4.1",
+    "G4.2",
+    "G4.3"
+   ]
+  ],
+  [
+   9,
+   "Thi giữa kỳ và các chủ đề khác",
+   "Thi giữa kỳ; báo cáo nhóm về ứng dụng cụ thể của kho dữ liệu.",
+   12,
+   0,
+   "Báo cáo nhóm, thảo luận, kiểm tra viết",
+   [
+    "G5.1",
+    "G5.2"
+   ]
+  ]
+ ],
+ "syllabus": {
+  "english_name": "Data Warehouse",
+  "self_study_hours": 90,
+  "objectives": "Trang bị cho sinh viên các khái niệm và thuật ngữ cơ bản của kho dữ liệu; khả năng phân tích, thiết kế một kho dữ liệu cho một yêu cầu cụ thể; sử dụng công cụ tích hợp dữ liệu để triển khai việc tích hợp dữ liệu; sử dụng phần mở rộng của SQL để trả lời các câu hỏi về phân tích kinh doanh; thuyết trình và làm việc nhóm.",
+  "teaching_methods": "Thuyết trình, trình chiếu, thảo luận; thực hành; nêu và giải quyết vấn đề; bài tập nhóm.",
+  "course_policy": "Các bài tập ở nhà, bài kiểm tra phải được thực hiện từ chính bản thân sinh viên. Nếu bị phát hiện có sao chép thì xử lý các sinh viên có liên quan bằng hình thức đánh giá 0 (không) điểm quá trình và cuối kỳ."
+ },
+ "assessments": [
+  [
+   "BT1",
+   "Bài tập - thực hành #1: Thiết kế và truy vấn cơ sở dữ liệu",
+   "Bài tập - thực hành; câu hỏi",
+   "Tuần 2, 3",
+   5,
+   [
+    "G2.1"
+   ]
+  ],
+  [
+   "BT2",
+   "Bài tập - thực hành #2: Thiết kế kho dữ liệu",
+   "Bài tập - thực hành; câu hỏi",
+   "Tuần 5",
+   5,
+   [
+    "G2.2",
+    "G2.3"
+   ]
+  ],
+  [
+   "BT3",
+   "Bài tập - thực hành #3: Triển khai tích hợp dữ liệu",
+   "Bài tập - thực hành; câu hỏi",
+   "Tuần 7, 8",
+   5,
+   [
+    "G3.1",
+    "G3.2"
+   ]
+  ],
+  [
+   "BT4",
+   "Bài tập - thực hành #4: Sử dụng SQL subtotal",
+   "Bài tập - thực hành; câu hỏi",
+   "Tuần 10",
+   5,
+   [
+    "G4.1"
+   ]
+  ],
+  [
+   "BT5",
+   "Bài tập - thực hành #5: Sử dụng SQL analytic functions",
+   "Bài tập - thực hành; câu hỏi",
+   "Tuần 11",
+   5,
+   [
+    "G4.2"
+   ]
+  ],
+  [
+   "BT6",
+   "Bài tập - thực hành #6: Sử dụng materialized view",
+   "Bài tập - thực hành; câu hỏi",
+   "Tuần 12",
+   5,
+   [
+    "G4.3"
+   ]
+  ],
+  [
+   "GK",
+   "Thi giữa kỳ",
+   "Bài kiểm tra; câu hỏi",
+   "Tuần 13",
+   20,
+   [
+    "G1.1",
+    "G1.2",
+    "G1.3",
+    "G2.2",
+    "G3.1",
+    "G4.1",
+    "G4.2",
+    "G4.3"
+   ]
+  ],
+  [
+   "CK",
+   "Project cuối kỳ",
+   "Trình bày nhóm; vấn đáp; rubric",
+   "Tuần 16",
+   50,
+   [
+    "G1.1",
+    "G1.2",
+    "G1.3",
+    "G5.1",
+    "G5.2"
+   ]
+  ]
+ ],
+ "references": [
+  [
+   "main",
+   "Alejandro Vaisman and Esteban Zimányi, Data Warehouse Systems: Design and Implementation, Springer, 2014."
+  ],
+  [
+   "extra",
+   "Christian S. Jensen et al., Multidimensional Databases and Data Warehousing, Morgan & Claypool, 2010."
+  ],
+  [
+   "extra",
+   "Paul Lane et al., Oracle Database Data Warehousing Guide, 12c Release 1 (12.1), Oracle, 2014."
+  ],
+  [
+   "extra",
+   "Ralph Kimball and Margy Ross, The Data Warehouse Toolkit: the Definitive Guide to Dimensional Modeling, 3rd Edition, Wiley, 2013."
+  ],
+  [
+   "extra",
+   "Matt Casters et al., Pentaho Kettle Solutions: Building Open Source ETL Solutions with Pentaho Data Integration, Wiley, 2010."
+  ],
+  [
+   "extra",
+   "Microsoft, SQL Server 2012 Tutorials: Analysis Services - Multidimensional Modeling, SQL Server 2012 Books Online, 2012."
+  ],
+  [
+   "extra",
+   "Ramez Elmasri and Shamkant Navathe, Fundamentals of Database Systems, 6th Edition, Addison-Wesley, 2011."
+  ]
+ ],
+ "clo_plans": [
+  [
+   "G1.1",
+   "Thi giữa kỳ, Project cuối kỳ",
+   "Bài thi và vấn đáp"
+  ],
+  [
+   "G1.2",
+   "Thi giữa kỳ, Project cuối kỳ",
+   "Bài thi và vấn đáp"
+  ],
+  [
+   "G1.3",
+   "Thi giữa kỳ, Project cuối kỳ",
+   "Bài thi và vấn đáp"
+  ],
+  [
+   "G2.1",
+   "BT#1",
+   "Bài tập - thực hành"
+  ],
+  [
+   "G2.2",
+   "BT#2, Thi giữa kỳ",
+   "Bài tập và bài thi"
+  ],
+  [
+   "G2.3",
+   "BT#2",
+   "Bài tập - thực hành"
+  ],
+  [
+   "G3.1",
+   "BT#3, Thi giữa kỳ",
+   "Bài tập và bài thi"
+  ],
+  [
+   "G3.2",
+   "BT#3",
+   "Bài tập - thực hành"
+  ],
+  [
+   "G4.1",
+   "BT#4, Thi giữa kỳ",
+   "Bài tập và bài thi"
+  ],
+  [
+   "G4.2",
+   "BT#5, Thi giữa kỳ",
+   "Bài tập và bài thi"
+  ],
+  [
+   "G4.3",
+   "BT#6, Thi giữa kỳ",
+   "Bài tập và bài thi"
+  ],
+  [
+   "G5.1",
+   "Project cuối kỳ",
+   "Rubric và vấn đáp"
+  ],
+  [
+   "G5.2",
+   "Project cuối kỳ",
+   "Rubric và vấn đáp"
+  ]
+ ],
+ "rubric": {
+  "name": "Rubric chấm Project cuối kỳ – Kho dữ liệu",
+  "description": "Rubric chấm trình bày nhóm và vấn đáp project cuối kỳ môn Kho dữ liệu (thang 10, bốn mức A–D).",
+  "levels": [
+   [
+    "A",
+    "9–10 điểm",
+    100
+   ],
+   [
+    "B",
+    "7–8 điểm",
+    80
+   ],
+   [
+    "C",
+    "5–6 điểm",
+    60
+   ],
+   [
+    "D",
+    "0–4 điểm",
+    30
+   ]
+  ],
+  "criteria": [
+   [
+    "Hình thức báo cáo",
+    10,
+    "G5.2",
+    [
+     "Đầy đủ các phần theo yêu cầu của cấu trúc đồ án; diễn đạt mạch lạc.",
+     "Đầy đủ các phần theo yêu cầu của cấu trúc đồ án; đạt được yêu cầu chuẩn đầu ra môn học.",
+     "Đầy đủ các phần theo yêu cầu của cấu trúc đồ án; có một số lỗi diễn đạt không rõ ý nghĩa.",
+     "Không đầy đủ các phần theo yêu cầu của cấu trúc đồ án."
+    ]
+   ],
+   [
+    "Kỹ năng làm việc nhóm",
+    10,
+    "G5.1",
+    [
+     "Mô tả đầy đủ nhiệm vụ đã phân chia và kết quả hoàn thành đúng tiến độ; tự đánh giá chất lượng hoạt động nhóm sát với năng lực các thành viên và kết quả đồ án.",
+     "Mô tả đầy đủ nhiệm vụ đã phân chia và kết quả hoàn thành đúng tiến độ.",
+     "Phân chia nhiệm vụ rõ ràng, hợp lý.",
+     "Chưa phân chia công việc rõ ràng, hợp lý."
+    ]
+   ],
+   [
+    "Kỹ năng thiết kế kho dữ liệu",
+    30,
+    "G2.2",
+    [
+     "Thiết kế đúng mô hình Star Schema hoặc Snowflake Schema phù hợp bài toán; xác định chính xác fact table (measure, grain rõ ràng) và dimension (đầy đủ, không dư thừa); áp dụng Slowly Changing Dimension đúng loại và hợp lý theo ngữ cảnh; thiết kế hệ thống phân cấp (hierarchy) rõ ràng, phục vụ tốt truy vấn phân tích.",
+     "Chọn đúng mô hình Star/Snowflake; xác định fact/dimension cơ bản đúng nhưng thiếu một số thuộc tính quan trọng hoặc grain chưa thật rõ ràng; dùng SCD đúng nhưng chưa tối ưu; hierarchy có nhưng chưa đầy đủ; vẫn đáp ứng phần lớn yêu cầu bài toán.",
+     "Có ý tưởng mô hình kho dữ liệu nhưng nhầm lẫn một phần giữa OLTP và OLAP; fact/dimension phân loại chưa đúng hoặc chưa nhất quán, không xác định rõ grain; chưa xử lý hoặc xử lý sai SCD; thiếu hierarchy; chỉ đáp ứng một phần yêu cầu.",
+     "Không thiết kế được kho dữ liệu đúng theo lý thuyết."
+    ]
+   ],
+   [
+    "Kỹ năng sử dụng công cụ tích hợp dữ liệu để triển khai việc tích hợp dữ liệu",
+    20,
+    "G3.2",
+    [
+     "Sử dụng thành thạo SQL Server Integration Services để xây dựng pipeline ETL hoàn chỉnh: extract từ nhiều nguồn, transform hợp lý (cleaning, mapping, business rules rõ ràng), load đúng mô hình kho dữ liệu; có staging, tách luồng rõ ràng; triển khai incremental load đúng với cơ chế phát hiện thay đổi; tối ưu hiệu năng.",
+     "Có đầy đủ ba bước Extract – Transform – Load nhưng transform chưa tối ưu hoặc còn đơn giản; có dùng incremental load nhưng logic chưa chặt chẽ hoặc chưa xử lý hết.",
+     "ETL chạy được nhưng thiết kế chưa rõ ràng; chủ yếu dùng full load, chưa dùng hoặc dùng sai incremental load; transform đơn giản, thiếu xử lý dữ liệu.",
+     "Không xây dựng được pipeline ETL hoàn chỉnh trong SSIS; sai bản chất ETL; load dữ liệu sai hoặc không nhất quán."
+    ]
+   ],
+   [
+    "Kỹ năng trả lời các câu hỏi về phân tích kinh doanh sử dụng SQL và MDX",
+    15,
+    "G4.2",
+    [
+     "Viết truy vấn SQL/MDX chính xác, tối ưu, trả lời insight rõ ràng.",
+     "Truy vấn chạy được nhưng logic chưa chặt.",
+     "Sai cú pháp hoặc kết quả không đúng.",
+     "Không trả lời được."
+    ]
+   ],
+   [
+    "Trả lời các câu hỏi liên quan đến kho dữ liệu và giải pháp thiết kế kho dữ liệu triển khai",
+    15,
+    "G1.3",
+    [
+     "Giải thích rõ kiến trúc (DW, Data Mart, ETL), đưa ra giải pháp phù hợp thực tế.",
+     "Hiểu lý thuyết và áp dụng tương đối đúng.",
+     "Hiểu mơ hồ, trả lời thiếu chính xác.",
+     "Không nắm được kiến thức."
+    ]
+   ]
+  ]
+ }
+}

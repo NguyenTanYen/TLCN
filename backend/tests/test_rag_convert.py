@@ -82,8 +82,6 @@ def test_pptx_becomes_one_page_per_slide_with_vietnamese_text_intact():
 
 @needs_office
 def test_docx_text_keeps_every_vietnamese_letter_and_lines_are_not_shredded():
-    """Hồi quy: Calibri/Cambria → Carlito/Caladea thiếu chữ Việt có dấu (ị, ấ, ỗ, ủ, ả…) nên chữ bị tách rời thành
-    dòng một ký tự trong lớp chữ của PDF. Bảng thay phông ghi vào hồ sơ LibreOffice phải tránh được việc đó."""
     pdf = convert.to_pdf(_docx(LINE), "van_ban.docx")
     flat = _text(pdf)
     assert LINE in flat
@@ -121,7 +119,6 @@ def test_missing_libreoffice_is_a_clear_message(monkeypatch):
         convert.to_pdf(_docx(LINE), "x.docx")
 
 
-# ---------------------------------------------------------------- đường tải lên
 @pytest.fixture(scope="module")
 def section():
     db = SessionLocal()
@@ -169,7 +166,6 @@ def _up(client, gv, cs, data, name, **f):
 
 @needs_office
 def test_off_topic_office_file_is_refused_after_conversion_and_nothing_is_posted(client, gv, section, moodle):
-    """Kiểm tra lạc môn chạy trên chữ của bản PDF vừa đổi, trước khi đăng bất cứ tệp nào lên Moodle."""
     r = _up(client, gv, section, _pptx([("Giải tích", "Đạo hàm và tích phân của hàm một biến.")]), "toan.pptx")
     assert r.status_code == 422 and "không thuộc môn" in r.text
     assert moodle == []

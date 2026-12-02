@@ -73,7 +73,6 @@ test('evaluate: Hit@K, Hit@1, độ chính xác và FPR trên câu không có tr
   assert.equal(r.hit, 1); assert.equal(r.hit1, 1)
   assert.equal(r.shownTotal, 4); assert.equal(r.shownRel, 1)
   near(r.precision, 0.25); assert.equal(r.fpr, 1)
-  // ngưỡng cao: câu âm không còn bị gợi ý nhưng câu có đáp án cũng mất
   const strict = evaluate(qs, { ...CFG, tau: 0.75 }, g.rel)
   assert.equal(strict.hit, 0); assert.equal(strict.fpr, 0)
 })

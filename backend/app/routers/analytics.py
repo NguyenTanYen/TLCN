@@ -373,8 +373,6 @@ def rag_label_sheet(exam_id: int, u: User = Depends(require("admin", "lecturer")
     w.writerow(["question_id", "cau", "noi_dung_cau_hoi", "dap_an_dung", "material_id", "tai_lieu", "trang", "tieu_de",
                 "lien_ket", "noi_dung_trich", "nhan_1", "nhan_2", "chot"])
     for q, d in _check_rows(db, e, 8, sheet=True):
-        # 8 trang đầu của danh sách ứng viên + vài trang embedding xếp cao nhưng hệ thống không gợi ý, trộn theo băm
-        # để người gán nhãn không đoán được trang nào do hệ thống ưu tiên
         pages = sorted(d["pages"] + d.get("pool", []),
                        key=lambda p: hashlib.sha1(f"{q.question_id}:{p['material_id']}:{p['page_no']}".encode()).hexdigest())
         for p in pages:

@@ -18,8 +18,6 @@ log = logging.getLogger(__name__)
 
 MAX_PER_SOURCE = 2500
 REFUSAL = "KHÔNG ĐỦ CĂN CỨ"
-# Mô hình nhỏ hay chép lại ví dụ trong lời nhắc (đã gặp: lời nhắc cũ có câu ví dụ về khóa chính/khóa ngoại, và các
-# lời giải thích thật mở đầu bằng đúng câu đó). Lời nhắc hiện không còn ví dụ; các câu này vẫn bị chặn để chắc chắn.
 _LEAKED = ("khóa chính xác định duy nhất mỗi dòng của bảng", "khóa ngoại thì chỉ tham chiếu tới khóa chính của bảng khác")
 _CITE = re.compile(r"\[\s*Nguồn\s*(\d+)\s*\]", re.I)
 _LOOSE_CITE = re.compile(r"[\[(]\s*Nguồn\s*(\d+(?:\s*,\s*\d+)*)\s*[\])]", re.I)

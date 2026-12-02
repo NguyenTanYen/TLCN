@@ -182,12 +182,6 @@ EXCERPT = 600
 
 def diagnose(db: Session, cs_id: int, question: Question, limit: int = CHECK_PAGES, raw: bool = True,
              sheet: bool = False) -> dict:
-    """Dựng danh sách trang ứng viên của một câu để kiểm chứng.
-
-    raw=True (mặc định): không loại các trang GV đã bấm "Sai", để số đo phản ánh đúng mô hình chứ không phản ánh
-    việc GV đã sửa tay. Các bộ lọc của chính hệ thống (ngoài chủ đề, trùng lặp) vẫn áp dụng.
-    sheet=True: thêm liên kết, đoạn trích dài và tối đa POOL_EXTRA trang do embedding tìm ra bất kể cổng/biên, để
-    phiếu gán nhãn có cả trang mà hệ thống không gợi ý (nhờ đó đo được trang đúng bị bỏ sót)."""
     from ...config import settings
     from . import duplicate, relevance, search, semantic, synonyms
     from .search import tokens
@@ -269,7 +263,6 @@ def diagnose(db: Session, cs_id: int, question: Question, limit: int = CHECK_PAG
 
 
 def _pool_extra(db: Session, cs_id: int, query: str, rows: dict, page_key, have: set, off, entry) -> list[dict]:
-    """Trang embedding xếp cao nhất mà danh sách ứng viên chưa có (không qua cổng cos, không qua biên)."""
     from . import semantic
     try:
         dense = semantic.dense_top(db, cs_id, query, POOL_EXTRA * 4, margin=2.0, floor=-1.0)

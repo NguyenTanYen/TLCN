@@ -12,13 +12,10 @@ from pathlib import Path
 
 import pymupdf
 
-TIMEOUT_S = 150          # nginx cắt kết nối sau 300 s; còn dành thời gian cho kiểm tra và đăng lên Moodle
+TIMEOUT_S = 150
 MAX_UNZIPPED = 600 * 1024 * 1024
 MAX_PAGES = 2000
 LOCK = Path(tempfile.gettempdir()) / "tlcn_soffice.lock"
-# Carlito/Caladea (đi kèm LibreOffice, thay cho Calibri/Cambria) thiếu nhiều chữ Việt có dấu: chữ thiếu bị chèn bằng
-# phông dự phòng và lớp chữ của PDF bị PyMuPDF tách rời khỏi dòng. Bảng thay phông của LibreOffice được ghi vào hồ sơ
-# tạm để Calibri/Cambria (và các phông khác hay gặp) dùng Liberation, vốn đủ bộ chữ Việt.
 SUBSTITUTE = {"Calibri": "Liberation Sans", "Calibri Light": "Liberation Sans", "Cambria": "Liberation Serif",
               "Segoe UI": "Liberation Sans", "Tahoma": "Liberation Sans", "Verdana": "Liberation Sans"}
 
@@ -63,7 +60,6 @@ def accepted_label() -> str:
 
 
 def check_input(data: bytes, name: str) -> None:
-    """Từ chối tệp có đuôi văn phòng nhưng nội dung không đúng định dạng, trước khi đưa cho LibreOffice."""
     ext = ext_of(name)
     if not data:
         raise ConvertError("Tệp rỗng")
@@ -113,10 +109,6 @@ def available() -> bool:
 
 
 def to_pdf(data: bytes, name: str, timeout: float = TIMEOUT_S) -> bytes:
-    """Đổi PowerPoint / Word / OpenDocument / RTF sang PDF bằng LibreOffice chạy ngầm.
-
-    Mỗi lần chạy dùng thư mục hồ sơ riêng, không mạng, có timeout và chỉ chạy một tiến trình tại một thời điểm
-    (khóa tệp, dùng chung giữa các worker) vì LibreOffice tốn RAM và không an toàn khi chạy song song."""
     check_input(data, name)
     exe = soffice_path()
     if not exe:
@@ -171,8 +163,6 @@ FRAGMENT_LIMIT = 0.02
 
 
 def quality_note(pdf: bytes) -> str | None:
-    """Cảnh báo khi lớp chữ của PDF vừa đổi bị vỡ (chữ có dấu rơi ra thành dòng một ký tự do phông thiếu chữ Việt),
-    vì khi đó tìm kiếm trên tệp này sẽ kém."""
     try:
         with pymupdf.open(stream=pdf, filetype="pdf") as doc:
             lines = [ln.strip() for page in doc for ln in page.get_text().splitlines() if ln.strip()]

@@ -65,7 +65,7 @@ def test_overlap_is_containment_and_ignores_tiny_texts():
 def test_later_copy_with_other_bytes_is_flagged_and_excluded(db, cs, clean):
     first = _material(db, cs, "dup_test_a", LINES, "a1")
     other = _material(db, cs, "dup_test_b", [" ".join(f"erd{k}x{i}" for i in range(40)) for k in range(4)], "b2")
-    copy = _material(db, cs, "dup_test_c", LINES, "c3")      # cùng chữ, khác byte (khác content_hash)
+    copy = _material(db, cs, "dup_test_c", LINES, "c3")
     d = duplicate.duplicates(db, cs)
     assert d[copy.id]["of"] == first.id and d[copy.id]["share"] == 1.0
     assert first.id not in d and other.id not in d

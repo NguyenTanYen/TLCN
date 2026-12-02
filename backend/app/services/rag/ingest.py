@@ -510,7 +510,7 @@ def _flag(p: Page) -> None:
     p.visual = not p.scanned and chars < FEW_CHARS and (p.image_share >= VISUAL_IMAGE_SHARE or p.drawings >= VISUAL_DRAWINGS)
 
 
-OCR_WORKERS = max(2, min(4, (os.cpu_count() or 2) - 1))   # tesseract chạy 1 luồng/tiến trình; chừa 1 lõi cho máy chủ
+OCR_WORKERS = max(2, min(4, (os.cpu_count() or 2) - 1))
 OCR_HEAD_MAX = 80
 OCR_BODY_SIZE = 11.0
 
@@ -562,7 +562,6 @@ def _open(src: str | bytes) -> pymupdf.Document:
 
 
 def has_text_layer(src: bytes, sample: int = 12, min_chars: int = 40) -> bool:
-    """Đoán nhanh (≈0,1 giây) PDF có lớp chữ không, bằng cách đọc vài trang rải đều; PDF quét thì không."""
     with pymupdf.open(stream=src, filetype="pdf") as doc:
         n = len(doc)
         step = max(1, n // sample)

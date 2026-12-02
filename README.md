@@ -74,6 +74,7 @@ cd backend && pip install -r requirements.txt
 echo 'DATABASE_URL=mysql+pymysql://USER:PASS@127.0.0.1:3306/assessment_db?charset=utf8mb4' > .env
 python -m app.cli init-db          # 58 bảng + dữ liệu tham chiếu
 python -m app.cli seed-demo        # tài khoản, môn DBMS330284, 4 CLO, 30 câu hỏi, lớp HP 40 SV, 2 bài KT
+python -m app.cli seed-kho-du-lieu  # (tùy chọn) môn Kho dữ liệu DAWH430784 của GV Trần Trọng Bình: 13 CĐR, đề cương, 140 câu hỏi, lớp 40 SV có điểm, rubric
 python -m app.cli install-bridge   # khi đã có CSDL Moodle trên cùng server
 
 # 2) Giao diện

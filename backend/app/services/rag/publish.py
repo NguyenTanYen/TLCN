@@ -36,7 +36,6 @@ def has_origin(db: Session, cs_id: int, origin_hash: str) -> bool:
 
 
 def push_original(cs: ClassSection, data: bytes, filename: str, title: str, week: int) -> None:
-    """Đăng tệp gốc (PowerPoint/Word…) lên Moodle để SV tải về. Tệp này không được nạp làm học liệu tìm kiếm."""
     _ready_to_push(cs)
     try:
         lms.add_resource(int(cs.moodle_course_id), title, filename, data, week)

@@ -1,10 +1,3 @@
-"""Phát hiện học liệu trùng nội dung (khác với trùng từng byte đã chặn bằng mã SHA-1 khi đăng).
-
-PDF xuất lại, nén lại hay bản "bannop" và bản đầy đủ của cùng một tệp có byte khác nhau nhưng chữ giống nhau. Mỗi học liệu
-được rút thành tập "dấu vết" = băm của mọi cụm 5 từ liền nhau; hai học liệu trùng khi phần chung chiếm ≥ DUP_SHARE
-của tập nhỏ hơn (độ chứa – bắt được cả trường hợp tệp này nằm trọn trong tệp kia). Tệp càng ít chữ càng dễ trùng giả,
-nên dưới MIN_SHINGLES cụm thì không kết luận.
-"""
 from __future__ import annotations
 
 import re
@@ -56,7 +49,6 @@ def _ready(db: Session, cs_id: int) -> list[SectionMaterial]:
 
 
 def find(db: Session, cs_id: int, sh: frozenset[int]) -> tuple[SectionMaterial, float] | None:
-    """Học liệu đã có trong lớp mà `sh` (tệp sắp đăng) trùng nội dung nhất, nếu đủ ngưỡng."""
     best = None
     for m in _ready(db, cs_id):
         s = overlap(sh, of_material(db, m))
@@ -66,7 +58,6 @@ def find(db: Session, cs_id: int, sh: frozenset[int]) -> tuple[SectionMaterial, 
 
 
 def duplicates(db: Session, cs_id: int) -> dict[int, dict]:
-    """{id học liệu: {"of": id, "title": …, "share": …}} – bản nạp sau bị coi là trùng bản nạp trước."""
     mats = _ready(db, cs_id)
     keep: list[SectionMaterial] = []
     out: dict[int, dict] = {}
