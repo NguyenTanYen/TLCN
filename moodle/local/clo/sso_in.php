@@ -27,6 +27,7 @@ if (is_siteadmin($user) && $claims['role'] !== 'admin') {
 if ($USER && !empty($USER->id) && (int)$USER->id !== (int)$user->id) {
     require_logout();
 }
+unset_user_preference('auth_forcepasswordchange', $user);
 $user = get_complete_user_data('id', $user->id);
 complete_user_login($user);
 redirect(new moodle_url($next === '' ? '/' : $next));
