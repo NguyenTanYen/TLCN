@@ -79,7 +79,6 @@ export function ActionButton({ onRun, children, className = 'btn', okMsg, disabl
     try { const r = await onRun(); if (okMsg) toast(typeof okMsg === 'function' ? okMsg(r) : okMsg) }
     catch (e) { toast(e.message, 'red') } finally { setBusy(false) }
   }
-  // Xác nhận ngay trên trang: hộp window.confirm bị nhiều môi trường (khung nhúng, ứng dụng máy tính) chặn nên bấm không có phản ứng.
   if (asking) return (
     <span className="confirm-inline" role="alertdialog" aria-label="Xác nhận">
       <span className="small">{confirm}</span>{' '}

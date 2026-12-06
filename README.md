@@ -101,7 +101,7 @@ Phát triển giao diện: `npm run dev` (cổng 5173, tự chuyển `/api` sang
 
 ```bash
 python tools/kiem_thu/chay_kiem_thu_toan_bo.py --omr   # kiểm thử TOÀN BỘ: 312 ca + độ phủ 148/148 API + bảng kết quả docs/kiem_thu/KET_QUA_KIEM_THU.xlsx
-cd backend && python -m pytest tests -q        # 410 ca: Analysis Engine, BM6c/6d, xuất biểu mẫu BM2/BM3/BM6 (Excel + Word) và phân công, API, phân quyền môn học & khóa học Moodle, sinh đề theo ma trận, SSO, nhập câu hỏi/gán CLO từ file, bài giấy từ Offline Quiz, CTĐT 2026 & đề cương, phân quyền GV chỉ xem CLO, nhập điểm/Excel, gộp bài, phụ đạo, đề giấy + chấm phiếu ảnh (OMR, cả phiếu gạch chéo và nét bút đè ô định vị), thời gian làm bài & cảnh báo, nhập môn học / lớp / phân công từ Excel, nâng cấp CSDL
+cd backend && python -m pytest tests -q        # 411 ca: Analysis Engine, BM6c/6d, xuất biểu mẫu BM2/BM3/BM6 (Excel + Word) và phân công, API, phân quyền môn học & khóa học Moodle, sinh đề theo ma trận, SSO, nhập câu hỏi/gán CLO từ file, bài giấy từ Offline Quiz, CTĐT 2026 & đề cương, phân quyền GV chỉ xem CLO, nhập điểm/Excel, gộp bài, phụ đạo, đề giấy + chấm phiếu ảnh (OMR, cả phiếu gạch chéo và nét bút đè ô định vị), thời gian làm bài & cảnh báo, nhập môn học / lớp / phân công từ Excel, nâng cấp CSDL
 python ../tools/omr/kiem_tra_omr.py          # độ bền bộ chấm phiếu: 6 điều kiện ảnh × 30 phiếu, 7 kiểu tô
 python tests/ui_screens.py                     # Playwright: chụp 47 màn hình, bắt lỗi console
 python ../tools/moodle_e2e/run_real_moodle_e2e.py /duong/dan/moodle   # E2E với Moodle 4.5 thật
@@ -156,7 +156,11 @@ lên 256 MB (cần dựng lại ảnh Moodle). Từ điển thuật ngữ Việt
 ### Kiểm tra học liệu có đúng môn
 Mỗi tệp được so với CLO và ngân hàng câu hỏi của môn (`services/rag/relevance.py`): một trang tính là liên quan khi có từ 4 thuật ngữ
 đặc trưng của môn; từ 50% số trang liên quan là "ok", 30–50% chỉ cảnh báo, dưới 30% là **không thuộc môn**. Khi tải lên, tệp có cảnh báo chưa được đăng ngay: hệ thống hiện cảnh báo và chỉ đăng lên Moodle sau khi giảng viên xác nhận (quyền quyết định thuộc về giảng viên); tệp lạc môn, dù tải lên hay đồng bộ từ Moodle, chuyển sang trạng thái *Không đúng môn* (giảng viên bấm **Vẫn dùng** nếu đánh giá nhầm) và không
-dùng để gợi ý trang; lựa chọn **Vẫn dùng** được ghi nhớ (cột `relevance_ok`) nên tệp đó được dùng để gợi ý bình thường. Lệnh `python -m app.cli do-lien-quan-hoc-lieu` in số liệu từng tệp để chỉnh ngưỡng. Môn có dưới 15 câu hỏi/CLO thì không kiểm tra.
+dùng để gợi ý trang; lựa chọn **Vẫn dùng** được ghi nhớ (cột `relevance_ok`) nên tệp đó được dùng để gợi ý bình thường. Lệnh `python -m app.cli do-lien-quan-hoc-lieu` in số liệu từng tệp để chỉnh ngưỡng. Môn có dưới 15 câu hỏi/CLO thì không kiểm tra. Các từ tiếng Anh phổ thông (where, while, system, allow...) không được tính là thuật ngữ đặc trưng, vì ngân hàng câu hỏi nhỏ dễ chứa chúng và làm tài liệu lạc môn bị cho là đúng môn.
+
+### Đo chất lượng chuỗi RAG
+
+`scripts\do_chat_luong_rag.bat` đo từng giai đoạn trên bài giảng mẫu (dựng bởi `tools/moodle_e2e/hoc_lieu_mau.py`) trộn với các PDF trong thư mục `nguon_tham_khao`: đổi định dạng, đọc PDF, chia đoạn, kiểm tra đúng môn, BM25 và cổng từ khóa; khi máy có `sentence-transformers` thì đo thêm vectơ MiniLM và kiểm định thống kê trên `backend/eval/rag_gold_mau.json`. Đặt biến `RAG_PDF_DIR` để đo tiếp bộ `eval/rag_gold.json` của môn Kho dữ liệu lớn. Kết quả ghi ở `docs/kiem_thu/rag`.
 
 ### Lọc trùng học liệu
 

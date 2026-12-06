@@ -1,0 +1,509 @@
+{
+ "description": "Bộ câu hỏi chuẩn mẫu (tự chứa, tái lập được): 14 trang bài giảng tóm tắt HQTCSDL do tools/moodle_e2e/hoc_lieu_mau.py dựng, trộn với 12 tài liệu nhiễu (QĐ chương trình đào tạo, bài báo). Loại: lexical, paraphrase, plain (không dấu), negative (không có nội dung trả lời).",
+ "course_code": "DBMS330284",
+ "corpus": [
+  "bai_giang_tom_tat_hqtcsdl.pdf",
+  "Beerepoot_2023.pdf",
+  "Hall_2020_ABET.pdf",
+  "Han_2024_proctoring.pdf",
+  "LeThiBichHang_2022_IRT_Moodle.pdf",
+  "Malhotra_2026_proctoring.pdf",
+  "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+  "Pham_2025a_PLO_Platform.pdf",
+  "Pham_2025b_EVALLOS.pdf",
+  "QD3050_CTDT_KTDL_2026.pdf",
+  "QD3052_CTDT_CNTT_2026.pdf",
+  "Quaigrain_2017.pdf",
+  "VoThiKimAnh_bai_tap_du_an.pdf"
+ ],
+ "questions": [
+  {
+   "id": "L01",
+   "type": "lexical",
+   "stem": "Mỗi bảng có tối đa bao nhiêu chỉ mục clustered?",
+   "options": {
+    "A": "Một",
+    "B": "Hai",
+    "C": "Không giới hạn",
+    "D": "Bằng số cột của bảng"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "L02",
+   "type": "lexical",
+   "stem": "Trong trigger, bảng tạm nào chứa các dòng mới sau thao tác INSERT?",
+   "options": {
+    "A": "inserted",
+    "B": "deleted",
+    "C": "tempdb",
+    "D": "master"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "L03",
+   "type": "lexical",
+   "stem": "Mức cô lập mặc định của SQL Server là gì?",
+   "options": {
+    "A": "READ COMMITTED",
+    "B": "READ UNCOMMITTED",
+    "C": "SERIALIZABLE",
+    "D": "REPEATABLE READ"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "L04",
+   "type": "lexical",
+   "stem": "Tính chất ACID nào bảo đảm giao tác đã COMMIT thì không bị mất?",
+   "options": {
+    "A": "Durability",
+    "B": "Atomicity",
+    "C": "Isolation",
+    "D": "Consistency"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "L05",
+   "type": "lexical",
+   "stem": "Lỗi 1205 của SQL Server cho biết điều gì?",
+   "options": {
+    "A": "Giao tác bị chọn làm nạn nhân của bế tắc",
+    "B": "Hết dung lượng đĩa",
+    "C": "Sai cú pháp",
+    "D": "Mất kết nối"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "L06",
+   "type": "lexical",
+   "stem": "Câu lệnh nào dùng để thu hồi quyền đã cấp cho người dùng?",
+   "options": {
+    "A": "REVOKE",
+    "B": "GRANT",
+    "C": "DENY",
+    "D": "DROP"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     2,
+     12
+    ]
+   }
+  },
+  {
+   "id": "L07",
+   "type": "lexical",
+   "stem": "Mô hình phục hồi nào cho phép phục hồi về một thời điểm cụ thể nhờ bản sao lưu nhật ký?",
+   "options": {
+    "A": "FULL",
+    "B": "SIMPLE",
+    "C": "BULK_LOGGED",
+    "D": "DIFFERENTIAL"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "L08",
+   "type": "lexical",
+   "stem": "Hàm nào trong khối CATCH trả về số dòng gây lỗi?",
+   "options": {
+    "A": "ERROR_LINE()",
+    "B": "ERROR_NUMBER()",
+    "C": "ERROR_MESSAGE()",
+    "D": "@@ROWCOUNT"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "L09",
+   "type": "lexical",
+   "stem": "Trigger INSTEAD OF thường được dùng để làm gì?",
+   "options": {
+    "A": "Cập nhật dữ liệu qua khung nhìn gồm nhiều bảng",
+    "B": "Sao lưu dữ liệu",
+    "C": "Tạo chỉ mục",
+    "D": "Cấp quyền"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "L10",
+   "type": "lexical",
+   "stem": "CSDL hệ thống nào lưu lịch công việc của SQL Server Agent?",
+   "options": {
+    "A": "msdb",
+    "B": "master",
+    "C": "model",
+    "D": "tempdb"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "P01",
+   "type": "paraphrase",
+   "stem": "Khi hai giao tác chờ nhau mãi mãi, hệ thống xử lý bằng cách hủy giao tác nào?",
+   "options": {
+    "A": "Giao tác bị chọn làm nạn nhân",
+    "B": "Giao tác đến sau cùng",
+    "C": "Cả hai giao tác",
+    "D": "Giao tác có mã nhỏ nhất"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "P02",
+   "type": "paraphrase",
+   "stem": "Vì sao đặt hàm lên cột trong điều kiện lọc làm truy vấn chậm đi?",
+   "options": {
+    "A": "Hệ thống không tìm nhanh được bằng chỉ mục",
+    "B": "Hàm chạy trên máy khách",
+    "C": "Bảng bị khóa",
+    "D": "Bộ nhớ đệm bị xóa"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "P03",
+   "type": "paraphrase",
+   "stem": "Muốn khi xóa dòng cha thì các dòng con tham chiếu cũng tự mất theo, cần khai báo gì?",
+   "options": {
+    "A": "ON DELETE CASCADE",
+    "B": "ON DELETE SET NULL",
+    "C": "NO ACTION",
+    "D": "CHECK"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "P04",
+   "type": "paraphrase",
+   "stem": "Công cụ nào cho biết truy vấn thật sự đọc dữ liệu bằng cách quét hay tra cứu?",
+   "options": {
+    "A": "Kế hoạch thực thi",
+    "B": "Nhật ký giao tác",
+    "C": "Bảng inserted",
+    "D": "Vai trò db_owner"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "P05",
+   "type": "paraphrase",
+   "stem": "Tính chất nào bảo đảm một nhóm thao tác hoặc làm trọn vẹn hoặc không làm gì cả?",
+   "options": {
+    "A": "Nguyên tố",
+    "B": "Bền vững",
+    "C": "Cô lập",
+    "D": "Nhất quán"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "P06",
+   "type": "paraphrase",
+   "stem": "Loại sao lưu nào chỉ chứa các thay đổi kể từ lần sao lưu đầy đủ gần nhất?",
+   "options": {
+    "A": "DIFFERENTIAL",
+    "B": "FULL",
+    "C": "LOG",
+    "D": "SIMPLE"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "P07",
+   "type": "paraphrase",
+   "stem": "Đọc lại cùng một dòng nhưng thấy giá trị khác vì giao tác khác vừa sửa là hiện tượng gì?",
+   "options": {
+    "A": "Non-repeatable read",
+    "B": "Dirty read",
+    "C": "Phantom read",
+    "D": "Deadlock"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "P08",
+   "type": "paraphrase",
+   "stem": "Thay đổi cách lưu trữ trên đĩa mà không phải sửa lược đồ khái niệm gọi là gì?",
+   "options": {
+    "A": "Độc lập dữ liệu vật lý",
+    "B": "Độc lập dữ liệu logic",
+    "C": "Chuẩn hóa",
+    "D": "Phân mảnh"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "N01",
+   "type": "plain",
+   "stem": "Moi bang co toi da bao nhieu chi muc clustered?",
+   "options": {
+    "A": "Mot",
+    "B": "Hai",
+    "C": "Khong gioi han",
+    "D": "Bang so cot"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "N02",
+   "type": "plain",
+   "stem": "Tinh chat ACID nao bao dam giao tac da COMMIT thi khong bi mat?",
+   "options": {
+    "A": "Durability",
+    "B": "Atomicity",
+    "C": "Isolation",
+    "D": "Consistency"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "N03",
+   "type": "plain",
+   "stem": "Cau lenh nao dung de thu hoi quyen da cap cho nguoi dung?",
+   "options": {
+    "A": "REVOKE",
+    "B": "GRANT",
+    "C": "DENY",
+    "D": "DROP"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     2,
+     12
+    ]
+   }
+  },
+  {
+   "id": "N04",
+   "type": "plain",
+   "stem": "CSDL he thong nao luu lich cong viec cua SQL Server Agent?",
+   "options": {
+    "A": "msdb",
+    "B": "master",
+    "C": "model",
+    "D": "tempdb"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "N05",
+   "type": "plain",
+   "stem": "Muon xoa dong cha thi cac dong con tham chieu cung tu mat theo, can khai bao gi?",
+   "options": {
+    "A": "ON DELETE CASCADE",
+    "B": "SET NULL",
+    "C": "NO ACTION",
+    "D": "CHECK"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "N06",
+   "type": "plain",
+   "stem": "Muc co lap mac dinh cua SQL Server la gi?",
+   "options": {
+    "A": "READ COMMITTED",
+    "B": "READ UNCOMMITTED",
+    "C": "SERIALIZABLE",
+    "D": "REPEATABLE READ"
+   },
+   "answer": "A",
+   "relevant": {
+    "bai_giang_tom_tat_hqtcsdl.pdf": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "X01",
+   "type": "negative",
+   "stem": "Thuật toán Dijkstra tìm đường đi ngắn nhất trên đồ thị hoạt động như thế nào?",
+   "options": {
+    "A": "Chọn đỉnh có khoảng cách nhỏ nhất",
+    "B": "Duyệt theo chiều sâu",
+    "C": "Sắp xếp nổi bọt",
+    "D": "Băm"
+   },
+   "answer": "A",
+   "relevant": {}
+  },
+  {
+   "id": "X02",
+   "type": "negative",
+   "stem": "Quang hợp ở thực vật diễn ra chủ yếu ở bào quan nào?",
+   "options": {
+    "A": "Lục lạp",
+    "B": "Ty thể",
+    "C": "Nhân",
+    "D": "Ribosome"
+   },
+   "answer": "A",
+   "relevant": {}
+  },
+  {
+   "id": "X03",
+   "type": "negative",
+   "stem": "Mạng nơ-ron tích chập dùng lớp nào để trích đặc trưng ảnh?",
+   "options": {
+    "A": "Lớp tích chập",
+    "B": "Lớp dropout",
+    "C": "Lớp softmax",
+    "D": "Lớp embedding"
+   },
+   "answer": "A",
+   "relevant": {}
+  },
+  {
+   "id": "X04",
+   "type": "negative",
+   "stem": "Pháp luật lao động quy định thời gian thử việc tối đa cho công việc cần trình độ đại học là bao lâu?",
+   "options": {
+    "A": "60 ngày",
+    "B": "30 ngày",
+    "C": "6 ngày",
+    "D": "180 ngày"
+   },
+   "answer": "A",
+   "relevant": {}
+  },
+  {
+   "id": "X05",
+   "type": "negative",
+   "stem": "Thuật toán quicksort có độ phức tạp trung bình là bao nhiêu?",
+   "options": {
+    "A": "O(n log n)",
+    "B": "O(n)",
+    "C": "O(n^2)",
+    "D": "O(1)"
+   },
+   "answer": "A",
+   "relevant": {}
+  },
+  {
+   "id": "X06",
+   "type": "negative",
+   "stem": "Chu trình Krebs diễn ra ở đâu trong tế bào?",
+   "options": {
+    "A": "Chất nền ty thể",
+    "B": "Nhân",
+    "C": "Màng sinh chất",
+    "D": "Lục lạp"
+   },
+   "answer": "A",
+   "relevant": {}
+  }
+ ]
+}

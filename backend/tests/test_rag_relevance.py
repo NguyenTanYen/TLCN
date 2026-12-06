@@ -27,6 +27,13 @@ def test_level_thresholds():
     assert relevance.level(0.25) == "off"
 
 
+def test_generic_english_words_are_not_course_specific_terms():
+    for t in ("where", "while", "system", "allow", "error_message"):
+        assert not relevance.specific(t)
+    for t in ("deadlock", "clustered", "recovery_model", "execution_plan"):
+        assert relevance.specific(t)
+
+
 def test_share_counts_pages_with_enough_distinct_terms():
     terms = frozenset({"commit", "rollback", "deadlock", "trigger", "index"})
     pages = [{"commit", "rollback", "deadlock", "trigger"}, {"commit", "rollback"}, {"dimension", "fact"}, set()]

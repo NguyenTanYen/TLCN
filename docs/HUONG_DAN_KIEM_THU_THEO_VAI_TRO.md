@@ -31,7 +31,7 @@ Nên test theo thứ tự **Bộ môn → Giảng viên → Sinh viên**, vì ph
 
 | # | Thao tác | Kết quả mong đợi | ☐ |
 |---|---|---|---|
-| BM1 | Đăng nhập `admin`. Sau đó đăng xuất (menu tên góc phải) và thử sai mật khẩu | Menu: Chương trình đào tạo, Học phần, Lớp học phần, Câu hỏi, Kế hoạch đo PI, Tổng hợp PLO, Kết nối Moodle. Sai mật khẩu → báo lỗi, vẫn ở trang đăng nhập | ☐ |
+| BM1 | Đăng nhập `admin`. Sau đó đăng xuất (menu tên góc phải) và thử sai mật khẩu | Menu: Chương trình đào tạo, Học phần, Nhập từ Excel, Lớp học phần, Câu hỏi, Kế hoạch đo PI, Tổng hợp PLO, Kết nối Moodle. Sai mật khẩu → báo lỗi, vẫn ở trang đăng nhập | ☐ |
 | BM2 | Moodle (admin Moodle) → vào khóa DBMS330284_01 → **Phân tích CĐR** | Tự vào hệ thống, không hỏi mật khẩu, menu của Bộ môn (SSO) | ☐ |
 | BM3 | **Chương trình đào tạo** → KTDL-2026 | Thẻ Chuẩn đầu ra có 7 PLO và các PI. Các thẻ Học phần (theo học kỳ, khối kiến thức), Ma trận học phần – PI và Mục tiêu mở được | ☐ |
 | BM4 | **Học phần** → **+ Học phần mới**: mã `TEST001`, tên, tín chỉ, tích KTDL-2026 → Lưu. Tạo lại cùng mã | Tạo xong thì tự mở thẻ Thiết lập. Trùng mã → báo trùng, không tạo | ☐ |
@@ -39,7 +39,7 @@ Nên test theo thứ tự **Bộ môn → Giảng viên → Sinh viên**, vì ph
 | BM6 | CTĐT KTDL-2026 → Ma trận học phần – PI → dòng TEST001: chọn mức cho 1–2 ô PI | Đề cương mục 5 hiện các PI đó, tô đỏ "Chưa có CLO" | ☐ |
 | BM7 | Thẻ Thiết lập: gõ tên chương vào ô "Tên chương mới…" → **Enter** (làm 2 chương). Bấm **Chi tiết** một chương → số tiết LT/TH, chọn CLO → Lưu | Chương được lưu, cột tóm tắt hiện số tiết và CLO | ☐ |
 | BM8 | **+ CLO**: CLO1 (Bloom 2), tích một PI mức R. Thêm CLO2 (Bloom 3), PI khác mức M | Bảng CLO hiện "PLOx › PIx.y (R/M)". Đề cương mục 5 hết tô đỏ | ☐ |
-| BM9 | Thẻ Lớp học phần → **+ Lớp HP**: HKII 24-25, mã lớp `TEST001_01`, GV **Nguyễn Thành Sơn** → Lưu. Thử ô lọc **Học kỳ** | Lớp mới có trong danh sách, lọc theo học kỳ đúng | ☐ |
+| BM9 | Thẻ Lớp học phần → **+ Lớp HP**: HKII 24-25, mã lớp `TEST001_01`, GV: gõ mã hoặc tên vào ô giảng viên rồi chọn **Nguyễn Thành Sơn** → Lưu. Thử ô lọc **Học kỳ** | Lớp mới có trong danh sách, lọc theo học kỳ đúng | ☐ |
 | BM10 | **⟳ Đồng bộ các lớp với Moodle** | Báo kết quả từng lớp: lớp mới chưa có khóa Moodle trùng mã thì báo chưa có, không lỗi | ☐ |
 | BM11 | Đề cương → **+ Soạn đề cương**. Sửa mục 1, 3, 7. Mục 8 nhập 40% + 50% | Tổng 90% → dòng tổng đỏ, nút Lưu bị khóa | ☐ |
 | BM12 | Sửa thành 40% + 60% → Lưu. Mục 10 thêm giáo trình → **Duyệt** | "Phiên bản 1: Đang áp dụng", hết nút Sửa. Thẻ Thiết lập có ✓ ở bước "Đề cương đã duyệt" | ☐ |
@@ -51,6 +51,7 @@ Nên test theo thứ tự **Bộ môn → Giảng viên → Sinh viên**, vì ph
 | BM18 | **⬇ Xuất BM2/BM3 (.xlsx)** và **⬇ Xuất BM2 (.docx)** | Tải được 2 tệp, mở ra đúng bố cục biểu mẫu | ☐ |
 | BM19 | **Kết nối Moodle** | Cầu nối CSDL OK. Web Service kết nối được, thấy 9 hàm `local_clo_*` (có `local_clo_restrict_users`). SSO đã cấu hình | ☐ |
 | BM20 | Học phần DBMS330284 → **Kết quả CĐR của môn** → chọn học kỳ | Kết quả CLO của môn, gộp mọi lớp | ☐ |
+| BM21 | **Nhập từ Excel** → **Tải file Excel mẫu**. Ở sheet Lớp học phần gõ mã môn và mã giảng viên (tên tự hiện), thêm 1 dòng cố ý sai mã GV, thêm 2 dòng ở sheet Sinh viên. Chọn lại file | Báo lỗi đúng sheet và dòng, nút Nhập bị ẩn. Sửa mã rồi chọn lại → xem trước đúng số dòng tạo mới → **Nhập vào hệ thống** → xác nhận. Chọn lại cùng file → toàn bộ "giữ nguyên" | ☐ |
 
 ---
 
@@ -70,7 +71,7 @@ Nên test theo thứ tự **Bộ môn → Giảng viên → Sinh viên**, vì ph
 
 | # | Thao tác | Kết quả mong đợi | ☐ |
 |---|---|---|---|
-| GV6 | Lớp TEST001_01 → thẻ **Danh sách SV** → **Nhập CSV…**. Tệp UTF-8 với cột `student_code,full_name,class_name`, 5 dòng MSSV 8 số | Báo đã thêm 5 SV, thẻ hiện "Danh sách SV (5)" | ☐ |
+| GV6 | Lớp TEST001_01 → thẻ **Danh sách SV** → **Tải file mẫu**, điền 5 dòng MSSV 8 số rồi **Nhập danh sách (Excel hoặc CSV)**. CSV UTF-8 với cột `student_code,full_name,class_name` cũng được | Báo đã thêm 5 SV, thẻ hiện "Danh sách SV (5)" | ☐ |
 | GV7 | **Ngân hàng câu hỏi** → môn TEST001 → **+ Thêm câu hỏi**: 3 câu (chương 1, Hiểu, CLO1) và 3 câu (chương 2, Vận dụng, CLO2) | Lưu được. Thử 2 đáp án đúng, hoặc tổng trọng số CLO khác 1 → bị từ chối | ☐ |
 | GV8 | Cây **Theo chuẩn đầu ra** → bấm một PI → bấm "Tất cả" | Lọc đúng số câu của PI đó, mỗi câu có chuỗi "PLOx › PIx.y" | ☐ |
 | GV9 | Thêm 1 câu → Chi tiết → nhập lý do → **Hủy câu hỏi** | Câu bị Hủy, không còn trong danh sách dùng được | ☐ |
