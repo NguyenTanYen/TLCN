@@ -1,5 +1,5 @@
 {
- "started_at": "2026-12-06 16:09:03",
+ "started_at": "2026-12-06 16:18:19",
  "gold": "eval\\rag_gold_mau.json",
  "pdf_dir": "D:\\3. TLCN\\HeThong\\scripts\\..\\docs\\kiem_thu\\rag\\pdf",
  "settings": {
@@ -446,8 +446,8 @@
        4
       ],
       [
-       "QD3050_CTDT_KTDL_2026.pdf",
-       28
+       "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       4
       ]
      ]
     ],
@@ -749,7 +749,7 @@
        5
       ],
       [
-       "bai_giang_tom_tat_hqtcsdl.pdf",
+       "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
        4
       ]
      ]
@@ -1280,8 +1280,8 @@
        5
       ],
       [
-       "QD3050_CTDT_KTDL_2026.pdf",
-       27
+       "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       4
       ]
      ]
     ],
@@ -1433,7 +1433,7 @@
       ],
       [
        "bai_giang_tom_tat_hqtcsdl.pdf",
-       7
+       5
       ]
      ]
     ],
@@ -1508,8 +1508,8 @@
        2
       ],
       [
-       "bai_giang_tom_tat_hqtcsdl.pdf",
-       4
+       "Quaigrain_2017.pdf",
+       12
       ]
      ]
     ],
@@ -2023,6 +2023,10 @@
        7
       ],
       [
+       "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       3
+      ],
+      [
        "Pham_2025a_PLO_Platform.pdf",
        8
       ]
@@ -2207,12 +2211,12 @@
        7
       ],
       [
-       "Pham_2025a_PLO_Platform.pdf",
-       8
+       "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       3
       ],
       [
-       "VoThiKimAnh_bai_tap_du_an.pdf",
-       6
+       "Pham_2025a_PLO_Platform.pdf",
+       8
       ]
      ]
     ],
@@ -2226,12 +2230,12 @@
        12
       ],
       [
-       "QD3050_CTDT_KTDL_2026.pdf",
-       28
-      ],
-      [
        "bai_giang_tom_tat_hqtcsdl.pdf",
        1
+      ],
+      [
+       "QD3050_CTDT_KTDL_2026.pdf",
+       28
       ]
      ]
     ],
@@ -2931,8 +2935,8 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
        "cos": null,
        "relevant": false
       }
@@ -2956,8 +2960,8 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
        "cos": null,
        "relevant": false
       }
@@ -2981,8 +2985,8 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
        "cos": null,
        "relevant": false
       }
@@ -3831,8 +3835,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -3856,8 +3860,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -3881,8 +3885,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -4568,10 +4572,10 @@
   {
    "variant": "+ RRF phương án sai ×1",
    "n": 72,
-   "hit@1": 0.7361111111111112,
-   "hit@3": 0.9166666666666666,
-   "mrr": 0.8345293209876543,
-   "p@3": 0.33333333333333326,
+   "hit@1": 0.75,
+   "hit@3": 0.9444444444444444,
+   "mrr": 0.8454254850088183,
+   "p@3": 0.34259259259259245,
    "pages": 3.0,
    "wrong": 1.0,
    "n_negative": 18,
@@ -4813,14 +4817,14 @@
        "relevant": true
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 24,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 3,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 22,
+       "file": "VoThiKimAnh_bai_tap_du_an.pdf",
+       "page": 6,
        "cos": null,
        "relevant": false
       }
@@ -4863,14 +4867,14 @@
        "relevant": true
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 24,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 3,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
        "cos": null,
        "relevant": false
       }
@@ -4888,16 +4892,16 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 23,
+       "file": "LeThiBichHang_2022_IRT_Moodle.pdf",
+       "page": 5,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 24,
+       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
+       "page": 9,
        "cos": null,
-       "relevant": false
+       "relevant": true
       }
      ]
     },
@@ -4945,9 +4949,9 @@
       },
       {
        "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 2,
+       "page": 9,
        "cos": null,
-       "relevant": false
+       "relevant": true
       }
      ]
     },
@@ -5213,16 +5217,16 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 7,
+       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
+       "page": 10,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 6,
+       "file": "QD3050_CTDT_KTDL_2026.pdf",
+       "page": 7,
        "cos": null,
-       "relevant": true
+       "relevant": false
       }
      ]
     },
@@ -5444,10 +5448,10 @@
        "relevant": false
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 38,
+       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
+       "page": 11,
        "cos": null,
-       "relevant": false
+       "relevant": true
       }
      ]
     },
@@ -5588,14 +5592,14 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 29,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "VoThiKimAnh_bai_tap_du_an.pdf",
-       "page": 5,
+       "file": "QD3050_CTDT_KTDL_2026.pdf",
+       "page": 29,
        "cos": null,
        "relevant": false
       }
@@ -5663,14 +5667,14 @@
        "relevant": true
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 44,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 3,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "VoThiKimAnh_bai_tap_du_an.pdf",
-       "page": 9,
+       "file": "QD3052_CTDT_CNTT_2026.pdf",
+       "page": 44,
        "cos": null,
        "relevant": false
       }
@@ -5870,7 +5874,7 @@
       },
       {
        "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 28,
+       "page": 33,
        "cos": null,
        "relevant": false
       }
@@ -5882,12 +5886,6 @@
      "wrong": "C",
      "pages": [
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 28,
-       "cos": null,
-       "relevant": false
-      },
-      {
        "file": "bai_giang_tom_tat_hqtcsdl.pdf",
        "page": 1,
        "cos": null,
@@ -5896,6 +5894,12 @@
       {
        "file": "Malhotra_2026_proctoring.pdf",
        "page": 30,
+       "cos": null,
+       "relevant": false
+      },
+      {
+       "file": "LeThiBichHang_2022_IRT_Moodle.pdf",
+       "page": 2,
        "cos": null,
        "relevant": false
       }
@@ -5913,14 +5917,14 @@
        "relevant": false
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
+       "file": "QD3050_CTDT_KTDL_2026.pdf",
        "page": 28,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 28,
+       "file": "QD3052_CTDT_CNTT_2026.pdf",
+       "page": 27,
        "cos": null,
        "relevant": false
       }
@@ -6013,14 +6017,14 @@
        "relevant": true
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 36,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 3,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 26,
+       "file": "QD3052_CTDT_CNTT_2026.pdf",
+       "page": 36,
        "cos": null,
        "relevant": false
       }
@@ -6063,14 +6067,14 @@
        "relevant": true
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 3,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 32,
+       "file": "QD3050_CTDT_KTDL_2026.pdf",
+       "page": 27,
        "cos": null,
        "relevant": false
       }
@@ -6119,8 +6123,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -6458,13 +6462,13 @@
      "pages": [
       {
        "file": "VoThiKimAnh_bai_tap_du_an.pdf",
-       "page": 4,
+       "page": 10,
        "cos": null,
        "relevant": false
       },
       {
        "file": "VoThiKimAnh_bai_tap_du_an.pdf",
-       "page": 10,
+       "page": 4,
        "cos": null,
        "relevant": false
       },
@@ -6532,20 +6536,20 @@
      "wrong": "B",
      "pages": [
       {
-       "file": "LeThiBichHang_2022_IRT_Moodle.pdf",
-       "page": 4,
-       "cos": null,
-       "relevant": false
-      },
-      {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 26,
-       "cos": null,
-       "relevant": false
-      },
-      {
-       "file": "LeThiBichHang_2022_IRT_Moodle.pdf",
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
        "page": 6,
+       "cos": null,
+       "relevant": false
+      },
+      {
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 8,
+       "cos": null,
+       "relevant": false
+      },
+      {
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 2,
        "cos": null,
        "relevant": false
       }
@@ -6557,20 +6561,20 @@
      "wrong": "C",
      "pages": [
       {
-       "file": "LeThiBichHang_2022_IRT_Moodle.pdf",
-       "page": 4,
-       "cos": null,
-       "relevant": false
-      },
-      {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 26,
-       "cos": null,
-       "relevant": false
-      },
-      {
-       "file": "LeThiBichHang_2022_IRT_Moodle.pdf",
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
        "page": 6,
+       "cos": null,
+       "relevant": false
+      },
+      {
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 8,
+       "cos": null,
+       "relevant": false
+      },
+      {
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 2,
        "cos": null,
        "relevant": false
       }
@@ -6582,20 +6586,20 @@
      "wrong": "D",
      "pages": [
       {
-       "file": "LeThiBichHang_2022_IRT_Moodle.pdf",
-       "page": 4,
-       "cos": null,
-       "relevant": false
-      },
-      {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 26,
-       "cos": null,
-       "relevant": false
-      },
-      {
-       "file": "LeThiBichHang_2022_IRT_Moodle.pdf",
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
        "page": 6,
+       "cos": null,
+       "relevant": false
+      },
+      {
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 8,
+       "cos": null,
+       "relevant": false
+      },
+      {
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 2,
        "cos": null,
        "relevant": false
       }
@@ -6757,12 +6761,6 @@
      "wrong": "B",
      "pages": [
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 9,
-       "cos": null,
-       "relevant": false
-      },
-      {
        "file": "QD3050_CTDT_KTDL_2026.pdf",
        "page": 20,
        "cos": null,
@@ -6771,6 +6769,12 @@
       {
        "file": "QD3052_CTDT_CNTT_2026.pdf",
        "page": 27,
+       "cos": null,
+       "relevant": false
+      },
+      {
+       "file": "QD3052_CTDT_CNTT_2026.pdf",
+       "page": 21,
        "cos": null,
        "relevant": false
       }
@@ -6782,20 +6786,20 @@
      "wrong": "C",
      "pages": [
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 14,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 20,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 6,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 24,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 5,
        "cos": null,
        "relevant": false
       }
@@ -6831,10 +6835,10 @@
   {
    "variant": "+ RRF phương án sai ×0,5",
    "n": 72,
-   "hit@1": 0.75,
-   "hit@3": 0.9166666666666666,
-   "mrr": 0.8414737654320987,
-   "p@3": 0.33333333333333326,
+   "hit@1": 0.7638888888888888,
+   "hit@3": 0.9444444444444444,
+   "mrr": 0.8523699294532628,
+   "p@3": 0.34259259259259245,
    "pages": 3.0,
    "wrong": 1.0,
    "n_negative": 18,
@@ -7076,14 +7080,14 @@
        "relevant": true
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 24,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 3,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 22,
+       "file": "VoThiKimAnh_bai_tap_du_an.pdf",
+       "page": 6,
        "cos": null,
        "relevant": false
       }
@@ -7107,8 +7111,8 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 15,
+       "file": "VoThiKimAnh_bai_tap_du_an.pdf",
+       "page": 6,
        "cos": null,
        "relevant": false
       }
@@ -7126,14 +7130,14 @@
        "relevant": true
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 24,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 3,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
        "cos": null,
        "relevant": false
       }
@@ -7151,16 +7155,16 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 23,
+       "file": "LeThiBichHang_2022_IRT_Moodle.pdf",
+       "page": 5,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 24,
+       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
+       "page": 9,
        "cos": null,
-       "relevant": false
+       "relevant": true
       }
      ]
     },
@@ -7208,9 +7212,9 @@
       },
       {
        "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 2,
+       "page": 9,
        "cos": null,
-       "relevant": false
+       "relevant": true
       }
      ]
     },
@@ -7471,6 +7475,12 @@
      "pages": [
       {
        "file": "bai_giang_tom_tat_hqtcsdl.pdf",
+       "page": 10,
+       "cos": null,
+       "relevant": false
+      },
+      {
+       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
        "page": 11,
        "cos": null,
        "relevant": false
@@ -7480,12 +7490,6 @@
        "page": 7,
        "cos": null,
        "relevant": false
-      },
-      {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 6,
-       "cos": null,
-       "relevant": true
       }
      ]
     },
@@ -7707,10 +7711,10 @@
        "relevant": false
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 38,
+       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
+       "page": 11,
        "cos": null,
-       "relevant": false
+       "relevant": true
       }
      ]
     },
@@ -7857,8 +7861,8 @@
        "relevant": false
       },
       {
-       "file": "VoThiKimAnh_bai_tap_du_an.pdf",
-       "page": 5,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
        "cos": null,
        "relevant": false
       }
@@ -7926,14 +7930,14 @@
        "relevant": true
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 44,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 3,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "VoThiKimAnh_bai_tap_du_an.pdf",
-       "page": 9,
+       "file": "QD3052_CTDT_CNTT_2026.pdf",
+       "page": 44,
        "cos": null,
        "relevant": false
       }
@@ -8145,12 +8149,6 @@
      "wrong": "C",
      "pages": [
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 28,
-       "cos": null,
-       "relevant": false
-      },
-      {
        "file": "bai_giang_tom_tat_hqtcsdl.pdf",
        "page": 1,
        "cos": null,
@@ -8159,6 +8157,12 @@
       {
        "file": "bai_giang_tom_tat_hqtcsdl.pdf",
        "page": 4,
+       "cos": null,
+       "relevant": false
+      },
+      {
+       "file": "QD3052_CTDT_CNTT_2026.pdf",
+       "page": 28,
        "cos": null,
        "relevant": false
       }
@@ -8170,12 +8174,6 @@
      "wrong": "D",
      "pages": [
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 28,
-       "cos": null,
-       "relevant": false
-      },
-      {
        "file": "QD3050_CTDT_KTDL_2026.pdf",
        "page": 27,
        "cos": null,
@@ -8184,6 +8182,12 @@
       {
        "file": "QD3050_CTDT_KTDL_2026.pdf",
        "page": 28,
+       "cos": null,
+       "relevant": false
+      },
+      {
+       "file": "QD3052_CTDT_CNTT_2026.pdf",
+       "page": 27,
        "cos": null,
        "relevant": false
       }
@@ -8276,14 +8280,14 @@
        "relevant": true
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 36,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 3,
        "cos": null,
        "relevant": false
       },
       {
        "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 24,
+       "page": 36,
        "cos": null,
        "relevant": false
       }
@@ -8326,8 +8330,8 @@
        "relevant": true
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 3,
        "cos": null,
        "relevant": false
       },
@@ -8382,8 +8386,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -8407,8 +8411,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -8795,20 +8799,20 @@
      "wrong": "B",
      "pages": [
       {
-       "file": "LeThiBichHang_2022_IRT_Moodle.pdf",
-       "page": 4,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 8,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 26,
-       "cos": null,
-       "relevant": false
-      },
-      {
-       "file": "LeThiBichHang_2022_IRT_Moodle.pdf",
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
        "page": 6,
+       "cos": null,
+       "relevant": false
+      },
+      {
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 2,
        "cos": null,
        "relevant": false
       }
@@ -8820,20 +8824,20 @@
      "wrong": "C",
      "pages": [
       {
-       "file": "LeThiBichHang_2022_IRT_Moodle.pdf",
-       "page": 4,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 8,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 26,
-       "cos": null,
-       "relevant": false
-      },
-      {
-       "file": "LeThiBichHang_2022_IRT_Moodle.pdf",
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
        "page": 6,
+       "cos": null,
+       "relevant": false
+      },
+      {
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 2,
        "cos": null,
        "relevant": false
       }
@@ -8845,20 +8849,20 @@
      "wrong": "D",
      "pages": [
       {
-       "file": "LeThiBichHang_2022_IRT_Moodle.pdf",
-       "page": 4,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 8,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 26,
-       "cos": null,
-       "relevant": false
-      },
-      {
-       "file": "LeThiBichHang_2022_IRT_Moodle.pdf",
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
        "page": 6,
+       "cos": null,
+       "relevant": false
+      },
+      {
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 2,
        "cos": null,
        "relevant": false
       }
@@ -9020,12 +9024,6 @@
      "wrong": "B",
      "pages": [
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 9,
-       "cos": null,
-       "relevant": false
-      },
-      {
        "file": "QD3050_CTDT_KTDL_2026.pdf",
        "page": 20,
        "cos": null,
@@ -9034,6 +9032,12 @@
       {
        "file": "QD3052_CTDT_CNTT_2026.pdf",
        "page": 21,
+       "cos": null,
+       "relevant": false
+      },
+      {
+       "file": "QD3052_CTDT_CNTT_2026.pdf",
+       "page": 8,
        "cos": null,
        "relevant": false
       }
@@ -9045,20 +9049,20 @@
      "wrong": "C",
      "pages": [
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 14,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 20,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 6,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 21,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 5,
        "cos": null,
        "relevant": false
       }
@@ -9095,9 +9099,9 @@
    "variant": "+ RRF phương án sai ×0,25",
    "n": 72,
    "hit@1": 0.7777777777777778,
-   "hit@3": 0.9722222222222222,
-   "mrr": 0.87119708994709,
-   "p@3": 0.3518518518518517,
+   "hit@3": 0.9861111111111112,
+   "mrr": 0.8750000000000001,
+   "p@3": 0.3564814814814813,
    "pages": 3.0,
    "wrong": 1.0,
    "n_negative": 18,
@@ -9339,14 +9343,14 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 5,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 3,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 24,
+       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
+       "page": 5,
        "cos": null,
        "relevant": false
       }
@@ -9370,8 +9374,8 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 15,
+       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
+       "page": 5,
        "cos": null,
        "relevant": false
       }
@@ -9389,14 +9393,14 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 5,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 3,
        "cos": null,
        "relevant": false
       },
       {
        "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 8,
+       "page": 5,
        "cos": null,
        "relevant": false
       }
@@ -9460,12 +9464,6 @@
       {
        "file": "bai_giang_tom_tat_hqtcsdl.pdf",
        "page": 7,
-       "cos": null,
-       "relevant": false
-      },
-      {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 2,
        "cos": null,
        "relevant": false
       },
@@ -9474,6 +9472,12 @@
        "page": 16,
        "cos": null,
        "relevant": false
+      },
+      {
+       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
+       "page": 9,
+       "cos": null,
+       "relevant": true
       }
      ]
     },
@@ -9715,13 +9719,13 @@
       },
       {
        "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
+       "page": 28,
        "cos": null,
        "relevant": false
       },
       {
        "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 28,
+       "page": 27,
        "cos": null,
        "relevant": false
       }
@@ -9734,6 +9738,12 @@
      "pages": [
       {
        "file": "bai_giang_tom_tat_hqtcsdl.pdf",
+       "page": 10,
+       "cos": null,
+       "relevant": false
+      },
+      {
+       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
        "page": 6,
        "cos": null,
        "relevant": true
@@ -9741,12 +9751,6 @@
       {
        "file": "bai_giang_tom_tat_hqtcsdl.pdf",
        "page": 5,
-       "cos": null,
-       "relevant": false
-      },
-      {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
        "cos": null,
        "relevant": false
       }
@@ -10321,7 +10325,7 @@
       },
       {
        "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 5,
+       "page": 2,
        "cos": null,
        "relevant": false
       }
@@ -10365,13 +10369,13 @@
       },
       {
        "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 7,
+       "page": 5,
        "cos": null,
        "relevant": false
       },
       {
        "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 5,
+       "page": 7,
        "cos": null,
        "relevant": false
       }
@@ -10396,7 +10400,7 @@
       },
       {
        "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 28,
+       "page": 27,
        "cos": null,
        "relevant": false
       }
@@ -10408,8 +10412,33 @@
      "wrong": "C",
      "pages": [
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
+       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
+       "page": 1,
+       "cos": null,
+       "relevant": true
+      },
+      {
+       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
+       "page": 4,
+       "cos": null,
+       "relevant": false
+      },
+      {
+       "file": "QD3052_CTDT_CNTT_2026.pdf",
        "page": 28,
+       "cos": null,
+       "relevant": false
+      }
+     ]
+    },
+    {
+     "id": "P08",
+     "type": "paraphrase",
+     "wrong": "D",
+     "pages": [
+      {
+       "file": "QD3050_CTDT_KTDL_2026.pdf",
+       "page": 27,
        "cos": null,
        "relevant": false
       },
@@ -10424,31 +10453,6 @@
        "page": 4,
        "cos": null,
        "relevant": false
-      }
-     ]
-    },
-    {
-     "id": "P08",
-     "type": "paraphrase",
-     "wrong": "D",
-     "pages": [
-      {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 28,
-       "cos": null,
-       "relevant": false
-      },
-      {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": null,
-       "relevant": false
-      },
-      {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 1,
-       "cos": null,
-       "relevant": true
       }
      ]
     },
@@ -10539,14 +10543,14 @@
        "relevant": true
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 36,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 3,
        "cos": null,
        "relevant": false
       },
       {
        "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 24,
+       "page": 36,
        "cos": null,
        "relevant": false
       }
@@ -10589,14 +10593,14 @@
        "relevant": true
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 36,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 3,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
+       "file": "QD3052_CTDT_CNTT_2026.pdf",
+       "page": 36,
        "cos": null,
        "relevant": false
       }
@@ -10645,8 +10649,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -10670,8 +10674,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -10920,8 +10924,8 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
+       "file": "QD3052_CTDT_CNTT_2026.pdf",
+       "page": 26,
        "cos": null,
        "relevant": false
       }
@@ -10985,12 +10989,6 @@
       {
        "file": "VoThiKimAnh_bai_tap_du_an.pdf",
        "page": 10,
-       "cos": null,
-       "relevant": false
-      },
-      {
-       "file": "VoThiKimAnh_bai_tap_du_an.pdf",
-       "page": 4,
        "cos": null,
        "relevant": false
       },
@@ -10999,6 +10997,12 @@
        "page": 8,
        "cos": null,
        "relevant": false
+      },
+      {
+       "file": "QD3050_CTDT_KTDL_2026.pdf",
+       "page": 23,
+       "cos": null,
+       "relevant": false
       }
      ]
     },
@@ -11058,20 +11062,20 @@
      "wrong": "B",
      "pages": [
       {
-       "file": "LeThiBichHang_2022_IRT_Moodle.pdf",
-       "page": 4,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 8,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 26,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 6,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 28,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 2,
        "cos": null,
        "relevant": false
       }
@@ -11083,20 +11087,20 @@
      "wrong": "C",
      "pages": [
       {
-       "file": "LeThiBichHang_2022_IRT_Moodle.pdf",
-       "page": 4,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 8,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 26,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 6,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 28,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 2,
        "cos": null,
        "relevant": false
       }
@@ -11108,20 +11112,20 @@
      "wrong": "D",
      "pages": [
       {
-       "file": "LeThiBichHang_2022_IRT_Moodle.pdf",
-       "page": 4,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 8,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 26,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 6,
        "cos": null,
        "relevant": false
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 28,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 2,
        "cos": null,
        "relevant": false
       }
@@ -11283,31 +11287,6 @@
      "wrong": "B",
      "pages": [
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 9,
-       "cos": null,
-       "relevant": false
-      },
-      {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 20,
-       "cos": null,
-       "relevant": false
-      },
-      {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 21,
-       "cos": null,
-       "relevant": false
-      }
-     ]
-    },
-    {
-     "id": "X06",
-     "type": "negative",
-     "wrong": "C",
-     "pages": [
-      {
        "file": "QD3050_CTDT_KTDL_2026.pdf",
        "page": 20,
        "cos": null,
@@ -11322,6 +11301,31 @@
       {
        "file": "QD3052_CTDT_CNTT_2026.pdf",
        "page": 8,
+       "cos": null,
+       "relevant": false
+      }
+     ]
+    },
+    {
+     "id": "X06",
+     "type": "negative",
+     "wrong": "C",
+     "pages": [
+      {
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": null,
+       "relevant": false
+      },
+      {
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 6,
+       "cos": null,
+       "relevant": false
+      },
+      {
+       "file": "QD3050_CTDT_KTDL_2026.pdf",
+       "page": 20,
        "cos": null,
        "relevant": false
       }
@@ -11983,9 +11987,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -12008,9 +12012,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -12033,9 +12037,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -12598,8 +12602,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -12623,8 +12627,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -12648,8 +12652,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -13619,9 +13623,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -13644,9 +13648,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -13669,9 +13673,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -14177,8 +14181,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -14202,8 +14206,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -14227,8 +14231,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -15084,9 +15088,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -15109,9 +15113,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -15134,9 +15138,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -15585,8 +15589,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -15610,8 +15614,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -15635,8 +15639,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -16684,15 +16688,15 @@
        "relevant": false
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 34,
-       "cos": 0.565,
-       "relevant": false
-      },
-      {
        "file": "QD3050_CTDT_KTDL_2026.pdf",
        "page": 29,
        "cos": 0.542,
+       "relevant": false
+      },
+      {
+       "file": "QD3052_CTDT_CNTT_2026.pdf",
+       "page": 34,
+       "cos": 0.565,
        "relevant": false
       }
      ]
@@ -16709,15 +16713,15 @@
        "relevant": false
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 34,
-       "cos": 0.565,
-       "relevant": false
-      },
-      {
        "file": "QD3050_CTDT_KTDL_2026.pdf",
        "page": 29,
        "cos": 0.542,
+       "relevant": false
+      },
+      {
+       "file": "QD3052_CTDT_CNTT_2026.pdf",
+       "page": 34,
+       "cos": 0.565,
        "relevant": false
       }
      ]
@@ -16734,16 +16738,16 @@
        "relevant": false
       },
       {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 34,
-       "cos": 0.565,
-       "relevant": false
-      },
-      {
        "file": "QD3050_CTDT_KTDL_2026.pdf",
        "page": 29,
        "cos": 0.542,
        "relevant": false
+      },
+      {
+       "file": "QD3052_CTDT_CNTT_2026.pdf",
+       "page": 34,
+       "cos": 0.565,
+       "relevant": false
       }
      ]
     },
@@ -16873,15 +16877,15 @@
        "relevant": true
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 29,
-       "cos": 0.507,
-       "relevant": false
-      },
-      {
        "file": "QD3052_CTDT_CNTT_2026.pdf",
        "page": 33,
        "cos": 0.547,
+       "relevant": false
+      },
+      {
+       "file": "QD3050_CTDT_KTDL_2026.pdf",
+       "page": 29,
+       "cos": 0.507,
        "relevant": false
       }
      ]
@@ -16898,15 +16902,15 @@
        "relevant": true
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 29,
-       "cos": 0.507,
-       "relevant": false
-      },
-      {
        "file": "QD3052_CTDT_CNTT_2026.pdf",
        "page": 33,
        "cos": 0.547,
+       "relevant": false
+      },
+      {
+       "file": "QD3050_CTDT_KTDL_2026.pdf",
+       "page": 29,
+       "cos": 0.507,
        "relevant": false
       }
      ]
@@ -16923,15 +16927,15 @@
        "relevant": true
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 29,
-       "cos": 0.507,
-       "relevant": false
-      },
-      {
        "file": "QD3052_CTDT_CNTT_2026.pdf",
        "page": 33,
        "cos": 0.547,
+       "relevant": false
+      },
+      {
+       "file": "QD3050_CTDT_KTDL_2026.pdf",
+       "page": 29,
+       "cos": 0.507,
        "relevant": false
       }
      ]
@@ -17104,8 +17108,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -17129,8 +17133,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -17154,8 +17158,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -18494,8 +18498,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -18519,8 +18523,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -18544,8 +18548,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -18935,7 +18939,7 @@
    "hit@3": 0.5833333333333334,
    "mrr": 0.5833333333333334,
    "p@3": 0.36111111111111094,
-   "pages": 1.4583333333333333,
+   "pages": 1.4166666666666667,
    "wrong": 0.3333333333333333,
    "n_negative": 18,
    "detail": [
@@ -19447,12 +19451,6 @@
        "page": 5,
        "cos": 0.635,
        "relevant": false
-      },
-      {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 35,
-       "cos": 0.655,
-       "relevant": false
       }
      ]
     },
@@ -19471,12 +19469,6 @@
        "file": "VoThiKimAnh_bai_tap_du_an.pdf",
        "page": 5,
        "cos": 0.635,
-       "relevant": false
-      },
-      {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 35,
-       "cos": 0.655,
        "relevant": false
       }
      ]
@@ -19497,12 +19489,6 @@
        "page": 5,
        "cos": 0.635,
        "relevant": false
-      },
-      {
-       "file": "QD3052_CTDT_CNTT_2026.pdf",
-       "page": 35,
-       "cos": 0.655,
-       "relevant": false
       }
      ]
     },
@@ -19767,8 +19753,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -19792,8 +19778,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -19817,8 +19803,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -20830,9 +20816,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -20855,9 +20841,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -20880,9 +20866,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -21559,8 +21545,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -21584,8 +21570,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -21609,8 +21595,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -22751,9 +22737,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -22776,9 +22762,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -22801,9 +22787,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -23366,8 +23352,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -23391,8 +23377,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -23416,8 +23402,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -24387,9 +24373,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -24412,9 +24398,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -24437,9 +24423,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -25059,8 +25045,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -25084,8 +25070,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -25109,8 +25095,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -26080,9 +26066,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -26105,9 +26091,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -26130,9 +26116,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -26638,8 +26624,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -26663,8 +26649,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -26688,8 +26674,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -27602,9 +27588,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -27627,9 +27613,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -27652,9 +27638,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -28160,8 +28146,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -28185,8 +28171,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -28210,8 +28196,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -29124,9 +29110,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -29149,9 +29135,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -29174,9 +29160,9 @@
        "relevant": false
       },
       {
-       "file": "QD3050_CTDT_KTDL_2026.pdf",
-       "page": 27,
-       "cos": 0.348,
+       "file": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+       "page": 4,
+       "cos": 0.337,
        "relevant": false
       }
      ]
@@ -29625,8 +29611,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -29650,8 +29636,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -29675,8 +29661,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -30787,8 +30773,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -30812,8 +30798,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -30837,8 +30823,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -31931,8 +31917,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -31956,8 +31942,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -31981,8 +31967,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -33129,8 +33115,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -33154,8 +33140,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -33179,8 +33165,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -34381,8 +34367,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -34406,8 +34392,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -34431,8 +34417,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -35669,8 +35655,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -35694,8 +35680,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -35719,8 +35705,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -36903,8 +36889,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -36928,8 +36914,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -36953,8 +36939,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -38137,8 +38123,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -38162,8 +38148,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }
@@ -38187,8 +38173,8 @@
        "relevant": true
       },
       {
-       "file": "bai_giang_tom_tat_hqtcsdl.pdf",
-       "page": 4,
+       "file": "Quaigrain_2017.pdf",
+       "page": 12,
        "cos": null,
        "relevant": false
       }

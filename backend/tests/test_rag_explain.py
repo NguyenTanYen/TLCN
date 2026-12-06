@@ -254,3 +254,19 @@ def test_prompt_has_no_worked_example_and_copied_example_is_refused():
     leaked = "Khóa chính xác định duy nhất mỗi dòng của bảng nên không được trùng [Nguồn 1]."
     assert X.check(leaked, 2) is None
     assert X.check("Trigger INSTEAD OF thay thế INSERT/UPDATE/DELETE trên view [Nguồn 1].", 2) is not None
+
+
+def test_evaluate_explain_counts_outcomes_with_a_fake_model():
+    from app.services.rag import evaluate_explain as E
+    from app.services.rag.evaluate import Doc
+    from app.services.rag.search import Index
+    docs = [Doc("a.pdf", 1, "NameNode lưu siêu dữ liệu của HDFS. " * 10), Doc("a.pdf", 2, "Chủ đề khác hoàn toàn. " * 10)]
+    ix = Index.build([(i, d.text) for i, d in enumerate(docs)])
+    qs = [{"id": "Q1", "type": "lexical", "stem": STEM, "options": OPTS, "answer": "B", "relevant": {"a.pdf": [1]}},
+          {"id": "N1", "type": "negative", "stem": "Chủ đề khác", "options": OPTS, "answer": "A", "relevant": {}}]
+    out = E.evaluate(qs, docs, ix, None, gen=lambda p: X.REFUSAL if "Chủ đề khác" in p.split("CÂU HỎI:")[1][:30] else "NameNode lưu siêu dữ liệu [Nguồn 1].", log=lambda *_: None)
+    gold = out["trang gán nhãn"]["tóm tắt"]
+    assert gold["câu trong môn"] == 1 and gold["trong môn: có lời giải thích hợp lệ"] == 1.0
+    assert gold["trong môn: trích đúng trang gán nhãn"] == 1.0
+    found = out["trang tìm được"]["tóm tắt"]
+    assert found["câu ngoài môn"] == 1 and found["ngoài môn: từ chối"] == 1.0

@@ -4,7 +4,7 @@
    "tệp": "bai_giang.docx",
    "byte": 39731,
    "trang": 3,
-   "giây": 16.6,
+   "giây": 14.4,
    "đoạn": 13,
    "cảnh báo phông": null,
    "trùng nội dung với PDF gốc": 0.814
@@ -13,7 +13,7 @@
    "tệp": "bai_giang.pptx",
    "byte": 42385,
    "trang": 13,
-   "giây": 11.5,
+   "giây": 9.7,
    "đoạn": 13,
    "cảnh báo phông": null,
    "trùng nội dung với PDF gốc": 0.859
@@ -40,7 +40,7 @@
    "trên 800": 0,
    "dưới 80": 0,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 0.09,
+   "đọc (giây)": 0.05,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -55,8 +55,8 @@
    "trên 800": 1,
    "dưới 80": 4,
    "có đường dẫn mục": 0.992,
-   "đọc (giây)": 1.94,
-   "chia đoạn (giây)": 0.0
+   "đọc (giây)": 1.55,
+   "chia đoạn (giây)": 0.016
   },
   {
    "tệp": "Hall_2020_ABET.pdf",
@@ -70,7 +70,7 @@
    "trên 800": 1,
    "dưới 80": 3,
    "có đường dẫn mục": 0.979,
-   "đọc (giây)": 0.25,
+   "đọc (giây)": 0.22,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -85,8 +85,8 @@
    "trên 800": 1,
    "dưới 80": 7,
    "có đường dẫn mục": 0.994,
-   "đọc (giây)": 0.81,
-   "chia đoạn (giây)": 0.0
+   "đọc (giây)": 0.62,
+   "chia đoạn (giây)": 0.015
   },
   {
    "tệp": "LeThiBichHang_2022_IRT_Moodle.pdf",
@@ -101,7 +101,7 @@
    "trên 800": 0,
    "dưới 80": 14,
    "có đường dẫn mục": 0.982,
-   "đọc (giây)": 1.16,
+   "đọc (giây)": 1.02,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -116,7 +116,7 @@
    "trên 800": 3,
    "dưới 80": 4,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 3.73,
+   "đọc (giây)": 3.41,
    "chia đoạn (giây)": 0.031
   },
   {
@@ -130,8 +130,8 @@
    "trên 800": 0,
    "dưới 80": 2,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 11.41,
-   "chia đoạn (giây)": 0.0
+   "đọc (giây)": 11.09,
+   "chia đoạn (giây)": 0.016
   },
   {
    "tệp": "Pham_2025a_PLO_Platform.pdf",
@@ -145,8 +145,8 @@
    "trên 800": 1,
    "dưới 80": 6,
    "có đường dẫn mục": 0.0,
-   "đọc (giây)": 1.48,
-   "chia đoạn (giây)": 0.0
+   "đọc (giây)": 1.45,
+   "chia đoạn (giây)": 0.016
   },
   {
    "tệp": "Pham_2025b_EVALLOS.pdf",
@@ -160,7 +160,7 @@
    "trên 800": 0,
    "dưới 80": 1,
    "có đường dẫn mục": 0.98,
-   "đọc (giây)": 1.39,
+   "đọc (giây)": 0.81,
    "chia đoạn (giây)": 0.016
   },
   {
@@ -176,8 +176,8 @@
    "trên 800": 0,
    "dưới 80": 27,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 4.23,
-   "chia đoạn (giây)": 0.016
+   "đọc (giây)": 3.52,
+   "chia đoạn (giây)": 0.0
   },
   {
    "tệp": "QD3052_CTDT_CNTT_2026.pdf",
@@ -192,8 +192,8 @@
    "trên 800": 0,
    "dưới 80": 25,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 4.14,
-   "chia đoạn (giây)": 0.016
+   "đọc (giây)": 3.89,
+   "chia đoạn (giây)": 0.0
   },
   {
    "tệp": "Quaigrain_2017.pdf",
@@ -208,8 +208,8 @@
    "trên 800": 1,
    "dưới 80": 8,
    "có đường dẫn mục": 0.988,
-   "đọc (giây)": 2.5,
-   "chia đoạn (giây)": 0.0
+   "đọc (giây)": 2.39,
+   "chia đoạn (giây)": 0.015
   },
   {
    "tệp": "VoThiKimAnh_bai_tap_du_an.pdf",
@@ -224,8 +224,8 @@
    "trên 800": 0,
    "dưới 80": 6,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 1.2,
-   "chia đoạn (giây)": 0.0
+   "đọc (giây)": 1.12,
+   "chia đoạn (giây)": 0.016
   }
  ],
  "G4. kiểm tra đúng môn": [
@@ -322,7 +322,7 @@
   }
  ],
  "G6-G7. truy hồi từ khóa và cổng từ khóa": {
-  "đoạn": 1537,
+  "đoạn": 1585,
   "câu hỏi": 30,
   "xếp hạng": {
    "BM25 thân câu": {
@@ -397,17 +397,17 @@
  "G5-G6. tìm vectơ vét cạn": [
   {
    "số vectơ": 1600,
-   "ms mỗi truy vấn": 0.207,
+   "ms mỗi truy vấn": 0.174,
    "MB (float16)": 1.2
   },
   {
    "số vectơ": 10000,
-   "ms mỗi truy vấn": 1.487,
+   "ms mỗi truy vấn": 1.476,
    "MB (float16)": 7.7
   },
   {
    "số vectơ": 100000,
-   "ms mỗi truy vấn": 14.896,
+   "ms mỗi truy vấn": 13.704,
    "MB (float16)": 76.8
   }
  ]
