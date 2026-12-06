@@ -47,6 +47,8 @@ def office_samples() -> dict[str, bytes]:
 
 def stage_convert(sample_text: frozenset[int]) -> list[dict]:
     rows = []
+    if not convert.available():
+        return [{"bỏ qua": "máy chưa cài LibreOffice (soffice) nên chưa đo được bước đổi Office sang PDF"}]
     for name, data in office_samples().items():
         t = time.monotonic()
         pdf = convert.to_pdf(data, name)
@@ -139,6 +141,14 @@ def stage_vector_search() -> list[dict]:
     return rows
 
 
+def guarded(fn, *args):
+    try:
+        return fn(*args)
+    except Exception as ex:
+        return [{"lỗi": f"{type(ex).__name__}: {str(ex)[:300]}",
+                 "gợi ý": "chạy từ thư mục backend (để đọc cau_hinh.env) và bật MariaDB có môn " + args[-1]}]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Đo từng giai đoạn của chuỗi RAG trên tài liệu mẫu")
     ap.add_argument("pdf_dir", type=Path, help="thư mục chứa PDF nhiễu; PDF bài giảng mẫu được dựng thêm vào đây")
@@ -156,7 +166,7 @@ def main() -> None:
     report = {
         "G1. tiếp nhận và đổi định dạng": stage_convert(duplicate.shingles([f"{p.title} {p.body}" for p in sample_passages])),
         "G2-G3. đọc PDF và chia đoạn": stage_read_chunk(a.pdf_dir, files),
-        "G4. kiểm tra đúng môn": stage_relevance(a.pdf_dir, files, a.course),
+        "G4. kiểm tra đúng môn": guarded(stage_relevance, a.pdf_dir, files, a.course),
         "G6-G7. truy hồi từ khóa và cổng từ khóa": stage_retrieval(a.pdf_dir, a.gold),
         "G5-G6. tìm vectơ vét cạn": stage_vector_search(),
     }

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import fcntl
+import contextlib
 import io
 import os
 import shutil
@@ -9,6 +9,12 @@ import subprocess
 import tempfile
 import zipfile
 from pathlib import Path
+
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
+    import msvcrt
 
 import pymupdf
 
@@ -89,10 +95,29 @@ def pdf_name(name: str) -> str:
     return f"{stem}{PDF_SUFFIX}.pdf"[:250]
 
 
+@contextlib.contextmanager
+def _exclusive(path: Path):
+    with open(path, "a+") as lock:
+        if fcntl:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        else:
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+        try:
+            yield
+        finally:
+            if not fcntl:
+                lock.seek(0)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+
+
 def _kill(proc: subprocess.Popen) -> None:
     try:
-        os.killpg(proc.pid, signal.SIGKILL)
-    except (ProcessLookupError, PermissionError):
+        if os.name == "nt":
+            proc.kill()
+        else:
+            os.killpg(proc.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError, OSError):
         pass
     try:
         proc.wait(timeout=5)
@@ -121,12 +146,14 @@ def to_pdf(data: bytes, name: str, timeout: float = TIMEOUT_S) -> bytes:
         src.write_bytes(data)
         _profile(work)
         cmd = [exe, "--headless", "--norestore", "--nolockcheck", "--nodefault", "--nologo", "--nofirststartwizard",
-               f"-env:UserInstallation=file://{work}/profile", "--convert-to", "pdf", "--outdir", str(out), str(src)]
-        env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": work, "LANG": "C.UTF-8", "TMPDIR": work}
-        with open(LOCK, "a+") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
+               f"-env:UserInstallation={Path(work, 'profile').as_uri()}", "--convert-to", "pdf", "--outdir", str(out), str(src)]
+        if os.name == "nt":
+            env = {**os.environ, "TEMP": work, "TMP": work}
+        else:
+            env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": work, "LANG": "C.UTF-8", "TMPDIR": work}
+        with _exclusive(LOCK):
             proc = subprocess.Popen(cmd, cwd=work, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                    stderr=subprocess.STDOUT, start_new_session=True)
+                                    stderr=subprocess.STDOUT, start_new_session=os.name != "nt")
             try:
                 proc.communicate(timeout=timeout)
             except subprocess.TimeoutExpired:

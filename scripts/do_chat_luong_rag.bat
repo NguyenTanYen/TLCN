@@ -13,10 +13,9 @@ exit /b 1
 set "KQ=%ROOT%\docs\kiem_thu\rag"
 if not exist "%KQ%\pdf" mkdir "%KQ%\pdf"
 if exist "%ROOT%\..\nguon_tham_khao" copy /y "%ROOT%\..\nguon_tham_khao\*.pdf" "%KQ%\pdf\" >nul
-cd /d "%ROOT%"
-echo [1/3] Do tung giai doan: doi dinh dang, doc PDF, chia doan, kiem tra dung mon, BM25, cong tu khoa
-"%PY%" tools\kiem_thu\do_tung_giai_doan_rag.py "%KQ%\pdf" --out "%KQ%\tung_giai_doan.json"
 cd /d "%ROOT%\backend"
+echo [1/3] Do tung giai doan: doi dinh dang, doc PDF, chia doan, kiem tra dung mon, BM25, cong tu khoa
+"%PY%" ..\tools\kiem_thu\do_tung_giai_doan_rag.py "%KQ%\pdf" --out "%KQ%\tung_giai_doan.json"
 "%PY%" -c "import sentence_transformers" >nul 2>&1
 if errorlevel 1 goto :khong_embedding
 echo [2/3] Do tren bo cau hoi mau voi vecto MiniLM va kiem dinh thong ke
