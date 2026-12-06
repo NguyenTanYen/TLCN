@@ -26,7 +26,7 @@ def available() -> bool:
 
 def _tsv(png: bytes) -> list[dict]:
     env = {**os.environ, "OMP_THREAD_LIMIT": "1"}
-    r = subprocess.run(["tesseract", "stdin", "stdout", "-l", LANG, "--psm", "3", "-c", "preserve_interword_spaces=0", "tsv"],
+    r = subprocess.run(["tesseract", "stdin", "stdout", "-l", LANG, "--psm", "3", "-c", "preserve_interword_spaces=0", "-c", "tessedit_create_tsv=1"],
                        input=png, capture_output=True, timeout=TIMEOUT, env=env)
     if r.returncode != 0:
         raise RuntimeError(r.stderr.decode("utf-8", "replace")[:300])
