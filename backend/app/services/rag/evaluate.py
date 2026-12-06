@@ -38,9 +38,9 @@ def load_corpus(pdf_dir: Path, files: list[str], vlm: bool = False) -> tuple[lis
     for f in files:
         st = (pdf_dir / f).stat()
         key = f"{st.st_size}:{int(st.st_mtime)}"
-        if cache.get(f, {}).get("key") != key or cache[f].get("v") != 2:
+        if cache.get(f, {}).get("key") != key or cache[f].get("v") != 3:
             ps = build_passages(read_pdf(str(pdf_dir / f)))
-            cache[f] = {"key": key, "v": 2, "passages": [[p.page, p.kind, p.title, p.breadcrumb, p.caption, p.body,
+            cache[f] = {"key": key, "v": 3, "passages": [[p.page, p.kind, p.title, p.breadcrumb, p.caption, p.body,
                                                           list(p.bboxes[0]) if p.bboxes else None] for p in ps]}
             dirty = True
     if dirty:
