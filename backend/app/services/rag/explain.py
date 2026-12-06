@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import difflib
 import hashlib
 import json
 import logging
@@ -20,6 +21,8 @@ MAX_PER_SOURCE = 2500
 REFUSAL = "KHÔNG ĐỦ CĂN CỨ"
 _LEAKED = ("khóa chính xác định duy nhất mỗi dòng của bảng", "khóa ngoại thì chỉ tham chiếu tới khóa chính của bảng khác")
 _CITE = re.compile(r"\[\s*Nguồn\s*(\d+)\s*\]", re.I)
+_LABEL = re.compile(r"^\s*[A-J]\s*[.)]\s*")
+ECHO_RATIO = 0.85
 _LOOSE_CITE = re.compile(r"[\[(]\s*Nguồn\s*(\d+(?:\s*,\s*\d+)*)\s*[\])]", re.I)
 
 RULES = f"""Bạn là trợ lý học tập. Sinh viên vừa làm SAI một câu trắc nghiệm. Hãy giải thích vì sao ĐÁP ÁN ĐÚNG là đúng.
@@ -113,14 +116,25 @@ def generate(prompt: str) -> str:
     return (r.json().get("message", {}).get("content") or "").strip()
 
 
-def check(answer: str, n_sources: int) -> tuple[str, list[int]] | None:
+def _plain(text: str) -> str:
+    return " ".join(_LABEL.sub("", _CITE.sub(" ", _LOOSE_CITE.sub(" ", text))).lower().split())
+
+
+def echoes(answer: str, option: str) -> bool:
+    a, o = _plain(answer), _plain(option)
+    if not a or not o:
+        return False
+    return (o in a and len(a) <= 1.3 * len(o)) or difflib.SequenceMatcher(None, a, o).ratio() >= ECHO_RATIO
+
+
+def check(answer: str, n_sources: int, correct_texts: list[str] | None = None) -> tuple[str, list[int]] | None:
     if not answer or REFUSAL.lower() in answer.lower():
         return None
     if any(x in " ".join(answer.lower().split()) for x in _LEAKED):
         return None
     answer = _LOOSE_CITE.sub(lambda m: " ".join(f"[Nguồn {n.strip()}]" for n in m.group(1).split(",")), answer)
     cited = sorted({int(m) for m in _CITE.findall(answer) if 1 <= int(m) <= n_sources})
-    if not cited:
+    if not cited or any(echoes(answer, t) for t in correct_texts or []):
         return None
     clean = _CITE.sub(lambda m: m.group(0) if 1 <= int(m.group(1)) <= n_sources else "", answer)
     return re.sub(r"[ \t]{2,}", " ", clean).strip(), cited
@@ -130,7 +144,7 @@ def explain(stem: str, options: dict[str, str], correct: list[str], sources: lis
     context, used = build_context(sources)
     if not used or not correct or not model_name():
         return None
-    ok = check(generate(build_prompt(stem, options, correct, context)), len(used))
+    ok = check(generate(build_prompt(stem, options, correct, context)), len(used), [options[c] for c in correct if c in options])
     if ok is None:
         return Explanation("", [], used, model_name())
     return Explanation(ok[0], ok[1], used, model_name())

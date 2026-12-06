@@ -270,3 +270,11 @@ def test_evaluate_explain_counts_outcomes_with_a_fake_model():
     assert gold["trong môn: trích đúng trang gán nhãn"] == 1.0
     found = out["trang tìm được"]["tóm tắt"]
     assert found["câu ngoài môn"] == 1 and found["ngoài môn: từ chối"] == 1.0
+
+
+def test_answer_that_only_repeats_the_correct_option_is_rejected():
+    right = "OLTP ưu tiên ghi nhận giao dịch; OLAP ưu tiên đọc và tổng hợp dữ liệu."
+    assert X.check(f"A. {right} [Nguồn 1]", 2, [right]) is None
+    real = f"Đáp án A đúng vì tài liệu nêu OLTP phục vụ giao dịch còn OLAP phục vụ phân tích nhiều chiều trên dữ liệu lịch sử đã tổng hợp [Nguồn 1]. {right}"
+    assert X.check(real, 2, [right]) is not None
+    assert X.check(f"{right} [Nguồn 1]", 2) is not None
