@@ -193,6 +193,8 @@ PDF chỉ gồm ảnh (không có lớp chữ) được nhận dạng chữ ti�
 thông tin phông chữ. Chữ nhận dạng có thể sai dấu, nên tìm theo nghĩa quan trọng hơn khớp từ khóa với loại tài liệu này. Giáo trình 280 trang mất khoảng 4 phút
 trên 2 nhân CPU; đặt `RAG_OCR=0` để tắt, khi đó trang ảnh vẫn được mô tả bằng mô hình thị giác như trước.
 
+Tìm vectơ mặc định bằng NumPy; đặt `RAG_INDEX=faiss` (cài `faiss-cpu` trong `requirements-semantic.txt`) để dùng FAISS `IndexFlatIP`, kết quả trùng với NumPy.
+
 ### Kiểm chứng truy xuất học liệu
 Trang bài kiểm tra → **Kiểm chứng truy xuất** (`/exams/<id>/rag-check`, chỉ đọc) có 3 tab: *Kết quả từng câu* (trang ứng viên kèm điểm BM25, cosine, quyết định của cổng,
 thanh kéo K/τ/δ để xem ngưỡng ảnh hưởng thế nào), *Chunk của tài liệu* (nội dung từng chunk, độ dài, số trang quét) và *Đo kết quả*: tải phiếu gán nhãn

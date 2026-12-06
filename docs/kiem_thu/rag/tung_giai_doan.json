@@ -4,7 +4,7 @@
    "tệp": "bai_giang.docx",
    "byte": 39731,
    "trang": 3,
-   "giây": 19.0,
+   "giây": 13.8,
    "đoạn": 13,
    "cảnh báo phông": null,
    "trùng nội dung với PDF gốc": 0.814
@@ -13,7 +13,7 @@
    "tệp": "bai_giang.pptx",
    "byte": 42385,
    "trang": 13,
-   "giây": 10.4,
+   "giây": 10.3,
    "đoạn": 13,
    "cảnh báo phông": null,
    "trùng nội dung với PDF gốc": 0.859
@@ -40,7 +40,7 @@
    "trên 800": 0,
    "dưới 80": 0,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 0.06,
+   "đọc (giây)": 0.05,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -55,7 +55,7 @@
    "trên 800": 1,
    "dưới 80": 4,
    "có đường dẫn mục": 0.992,
-   "đọc (giây)": 1.61,
+   "đọc (giây)": 1.58,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -70,7 +70,7 @@
    "trên 800": 1,
    "dưới 80": 3,
    "có đường dẫn mục": 0.979,
-   "đọc (giây)": 0.2,
+   "đọc (giây)": 0.22,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -85,8 +85,8 @@
    "trên 800": 1,
    "dưới 80": 7,
    "có đường dẫn mục": 0.994,
-   "đọc (giây)": 0.62,
-   "chia đoạn (giây)": 0.015
+   "đọc (giây)": 0.61,
+   "chia đoạn (giây)": 0.016
   },
   {
    "tệp": "LeThiBichHang_2022_IRT_Moodle.pdf",
@@ -117,7 +117,7 @@
    "dưới 80": 4,
    "có đường dẫn mục": 1.0,
    "đọc (giây)": 3.41,
-   "chia đoạn (giây)": 0.032
+   "chia đoạn (giây)": 0.015
   },
   {
    "tệp": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
@@ -130,7 +130,7 @@
    "trên 800": 0,
    "dưới 80": 8,
    "có đường dẫn mục": 0.0,
-   "đọc (giây)": 11.45,
+   "đọc (giây)": 10.61,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -145,7 +145,7 @@
    "trên 800": 1,
    "dưới 80": 6,
    "có đường dẫn mục": 0.0,
-   "đọc (giây)": 1.38,
+   "đọc (giây)": 1.41,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -160,7 +160,7 @@
    "trên 800": 0,
    "dưới 80": 1,
    "có đường dẫn mục": 0.98,
-   "đọc (giây)": 0.81,
+   "đọc (giây)": 0.86,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -176,8 +176,8 @@
    "trên 800": 0,
    "dưới 80": 27,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 3.5,
-   "chia đoạn (giây)": 0.016
+   "đọc (giây)": 3.67,
+   "chia đoạn (giây)": 0.0
   },
   {
    "tệp": "QD3052_CTDT_CNTT_2026.pdf",
@@ -192,8 +192,8 @@
    "trên 800": 0,
    "dưới 80": 25,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 3.84,
-   "chia đoạn (giây)": 0.015
+   "đọc (giây)": 3.81,
+   "chia đoạn (giây)": 0.0
   },
   {
    "tệp": "Quaigrain_2017.pdf",
@@ -208,7 +208,7 @@
    "trên 800": 1,
    "dưới 80": 8,
    "có đường dẫn mục": 0.988,
-   "đọc (giây)": 2.39,
+   "đọc (giây)": 2.33,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -224,7 +224,7 @@
    "trên 800": 0,
    "dưới 80": 6,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 1.27,
+   "đọc (giây)": 1.11,
    "chia đoạn (giây)": 0.016
   }
  ],
@@ -397,17 +397,17 @@
  "G5-G6. tìm vectơ vét cạn": [
   {
    "số vectơ": 1600,
-   "ms mỗi truy vấn": 0.187,
+   "ms mỗi truy vấn": 0.219,
    "MB (float16)": 1.2
   },
   {
    "số vectơ": 10000,
-   "ms mỗi truy vấn": 1.503,
+   "ms mỗi truy vấn": 1.461,
    "MB (float16)": 7.7
   },
   {
    "số vectơ": 100000,
-   "ms mỗi truy vấn": 14.375,
+   "ms mỗi truy vấn": 13.429,
    "MB (float16)": 76.8
   }
  ]

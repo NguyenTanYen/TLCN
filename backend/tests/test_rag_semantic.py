@@ -259,3 +259,33 @@ def test_search_box_uses_looser_floor_than_gate(fake_dense):
     q = "Hoàn nguyên sự cố bằng cách nào?"
     assert semantic.dense_top(db, cs, q) == []
     assert [p for p, _ in semantic.dense_top(db, cs, q, floor=0.40)][:1] == [ids[0]]
+
+
+def test_faiss_index_matches_numpy_ranking(monkeypatch):
+    pytest.importorskip("faiss")
+    rng = np.random.default_rng(7)
+    mat = rng.normal(size=(500, 384)).astype(np.float32)
+    mat /= np.linalg.norm(mat, axis=1, keepdims=True)
+    q = mat[17] + 0.05 * rng.normal(size=384).astype(np.float32)
+    q /= np.linalg.norm(q)
+    monkeypatch.setattr(semantic.settings, "rag_index", "numpy")
+    o1, s1 = semantic._top(990, mat, q, 30)
+    monkeypatch.setattr(semantic.settings, "rag_index", "faiss")
+    o2, s2 = semantic._top(990, mat, q, 30)
+    assert list(o1) == list(o2) and np.allclose(s1, s2, atol=1e-5) and o1[0] == 17
+    assert len(semantic._top(990, mat[:5], q, 30)[0]) == 5
+
+
+def test_faiss_requested_without_library_falls_back_to_numpy(monkeypatch):
+    import builtins
+    real = builtins.__import__
+
+    def deny(name, *a, **k):
+        if name == "faiss":
+            raise ImportError
+        return real(name, *a, **k)
+    monkeypatch.setattr(builtins, "__import__", deny)
+    monkeypatch.setattr(semantic.settings, "rag_index", "faiss")
+    mat = np.eye(4, dtype=np.float32)
+    order, cos = semantic._top(991, mat, mat[2], 2)
+    assert order[0] == 2 and float(cos[0]) == 1.0

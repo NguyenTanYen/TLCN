@@ -85,6 +85,27 @@ def related(query: str, embeddings: list[bytes | None], threshold: float | None 
 
 
 _dense_cache: dict = {}
+_faiss_cache: dict = {}
+
+
+def _top(cs_id: int, mat: np.ndarray, q: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray]:
+    k = min(k, len(mat))
+    if settings.rag_index == "faiss":
+        try:
+            import faiss
+        except ImportError:
+            log.warning("RAG_INDEX=faiss nhưng chưa cài faiss-cpu, dùng NumPy")
+        else:
+            got = _faiss_cache.get(cs_id)
+            if got is None or got[0] is not mat:
+                index = faiss.IndexFlatIP(mat.shape[1])
+                index.add(np.ascontiguousarray(mat, dtype=np.float32))
+                got = _faiss_cache[cs_id] = (mat, index)
+            scores, order = got[1].search(np.ascontiguousarray(q, dtype=np.float32)[None, :], k)
+            return order[0], scores[0]
+    cos = mat @ q
+    order = np.argsort(-cos)[:k]
+    return order, cos[order]
 
 
 def _matrix(db: Session, cs_id: int):
@@ -136,13 +157,12 @@ def dense_top(db: Session, cs_id: int, query: str, k: int = 30, margin: float | 
     q = encode([query])
     if q is None or q.shape[1] != mat.shape[1]:
         return []
-    cos = mat @ q[0]
-    order = np.argsort(-cos)[:k]
-    top = float(cos[order[0]])
+    order, cos = _top(cs_id, mat, q[0], k)
+    top = float(cos[0])
     if top < (settings.rag_min_similarity if floor is None else floor):
         return []
     margin = settings.rag_page_margin if margin is None else margin
-    return [(ids[i], float(cos[i])) for i in order if cos[i] >= top - margin]
+    return [(ids[i], float(c)) for i, c in zip(order, cos) if c >= top - margin]
 
 
 def embed_missing(db: Session, cs_id: int) -> int:

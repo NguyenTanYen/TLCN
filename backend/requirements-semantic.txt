@@ -3,3 +3,5 @@
 #   pip install -r requirements-semantic.txt --extra-index-url https://download.pytorch.org/whl/cpu
 torch>=2.6
 sentence-transformers>=3.4
+# Tùy chọn: đặt RAG_INDEX=faiss để tìm vectơ bằng FAISS IndexFlatIP (kết quả trùng với NumPy mặc định)
+faiss-cpu>=1.8
