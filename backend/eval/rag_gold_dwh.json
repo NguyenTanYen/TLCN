@@ -1,0 +1,498 @@
+{
+ "description": "Bộ câu hỏi chuẩn môn Kho dữ liệu (DAWH430784): câu hỏi lấy từ các bài trắc nghiệm UTEx của giảng viên (bài số 3 và bài ETL); trang đúng gán bằng tìm từ khóa trên toàn bộ tài liệu rồi đọc lại, độc lập với BM25. Loại: lexical – dùng đúng thuật ngữ của slide tiếng Việt; crosslingual – câu hỏi tiếng Việt, trang đúng ở giáo trình tiếng Anh; paraphrase – diễn đạt khác; negative – các tài liệu trên không có nội dung trả lời (nhóm phân cấp nonstrict, generalized, parallel dependent… của giáo trình khác).",
+ "course_code": "DAWH430784",
+ "corpus": [
+  "Chuong2_Thiet_ke_kho.pdf",
+  "C2_Tong_quan.pdf",
+  "Kimball_DM_Techniques.pdf",
+  "Rainardi_Building_DW.pdf",
+  "Kimball_Lifecycle_Toolkit.pdf"
+ ],
+ "questions": [
+  {
+   "id": "S09",
+   "type": "lexical",
+   "stem": "Trong một data cube, phát biểu nào mô tả đúng quan hệ giữa dimension, cell, measure và granularity?",
+   "options": {
+    "A": "Các dimension tạo các trục phân tích; một cell tại tổ hợp member xác định chứa measure, còn granularity cho biết mức chi tiết của các level đang dùng.",
+    "B": "Granularity là số lượng measure trong một cell và không phụ thuộc level của dimension.",
+    "C": "Các measure tạo thành các trục, còn dimension chỉ là giá trị số nằm trong cell.",
+    "D": "Mỗi cell luôn đại diện cho toàn bộ cube nên không cần xác định member của các dimension."
+   },
+   "answer": "A",
+   "relevant": {
+    "C2_Tong_quan.pdf": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "S21",
+   "type": "lexical",
+   "stem": "Nhóm phép toán nào làm thay đổi mức chi tiết phân tích, và phép toán nào chủ yếu thay đổi cách trình bày?",
+   "options": {
+    "A": "Roll-up và Drill-down thay đổi level trong hierarchy; Pivot chủ yếu hoán đổi các trục hiển thị.",
+    "B": "Dice và Pivot luôn làm tăng granularity; Drill-down chỉ lọc member.",
+    "C": "Slice và Pivot thay đổi level; Roll-up chỉ đổi vị trí các trục.",
+    "D": "Slice, Dice và Pivot đều là các tên khác nhau của Roll-up."
+   },
+   "answer": "A",
+   "relevant": {
+    "C2_Tong_quan.pdf": [
+     16,
+     17,
+     18,
+     19,
+     20,
+     21
+    ],
+    "Chuong2_Thiet_ke_kho.pdf": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "S26",
+   "type": "lexical",
+   "stem": "Hệ quả thiết kế nào phù hợp nhất với sự khác nhau giữa OLTP và OLAP?",
+   "options": {
+    "A": "OLTP ưu tiên ghi nhận giao dịch và quyết định ngắn hạn; OLAP ưu tiên đọc, tổng hợp dữ liệu đã biến đổi để hỗ trợ quyết định trung và dài hạn.",
+    "B": "OLAP phải cập nhật từng giao dịch nhanh hơn OLTP để bảo đảm dữ liệu lịch sử.",
+    "C": "OLTP dùng dữ liệu thứ cấp đã biến đổi, còn OLAP dùng dữ liệu sơ cấp trực tiếp từ giao dịch.",
+    "D": "OLTP và OLAP nên dùng cùng một lược đồ vì đều chủ yếu xử lý truy vấn tổng hợp khối lượng lớn."
+   },
+   "answer": "A",
+   "relevant": {
+    "C2_Tong_quan.pdf": [
+     8
+    ],
+    "Chuong2_Thiet_ke_kho.pdf": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "S28",
+   "type": "lexical",
+   "stem": "Phương án nào ánh xạ đúng các thành phần của kiến trúc tổng quan?",
+   "options": {
+    "A": "Tầng OLAP thực hiện trích xuất nguồn; staging lưu báo cáo cuối; metadata chỉ chứa giao diện người dùng.",
+    "B": "Back-end thực hiện ETL và staging; tầng kho chứa EDW, data mart và metadata; tầng OLAP cung cấp cách nhìn đa chiều; front-end gồm công cụ OLAP, báo cáo, thống kê và khai phá dữ liệu.",
+    "C": "Back-end chỉ chứa báo cáo; tầng kho chỉ chứa API ODBC; front-end thực hiện làm sạch dữ liệu.",
+    "D": "Data mart thuộc front-end, còn công cụ khai phá dữ liệu thuộc tầng nguồn."
+   },
+   "answer": "B",
+   "relevant": {
+    "C2_Tong_quan.pdf": [
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "S34",
+   "type": "lexical",
+   "stem": "Điểm phân biệt chính xác giữa đặc tính hướng chủ đề và đặc tính tích hợp là gì?",
+   "options": {
+    "A": "Hướng chủ đề quy định dữ liệu phải được tổng hợp; tích hợp quy định mọi measure phải dùng hàm SUM.",
+    "B": "Hướng chủ đề quy định dữ liệu được tổ chức quanh các thực thể nghiệp vụ; tích hợp quy định dữ liệu từ nhiều nguồn phải được hòa giải và chuẩn hóa thống nhất.",
+    "C": "Hướng chủ đề nói về lưu dữ liệu lịch sử; tích hợp nói về không cập nhật dữ liệu đã nạp.",
+    "D": "Hướng chủ đề yêu cầu mỗi phòng ban có một data mart; tích hợp yêu cầu các data mart không dùng chung dữ liệu."
+   },
+   "answer": "B",
+   "relevant": {
+    "C2_Tong_quan.pdf": [
+     4,
+     5
+    ],
+    "Rainardi_Building_DW.pdf": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "S41",
+   "type": "lexical",
+   "stem": "Nhận định nào phản ánh đúng đánh đổi giữa kiến trúc Top-down và Bottom-up?",
+   "options": {
+    "A": "Hai kiến trúc chỉ khác loại công cụ front-end và không khác tổ chức dữ liệu.",
+    "B": "Top-down ưu tiên kho doanh nghiệp tích hợp và phạm vi lớn; Bottom-up triển khai data mart nhỏ hơn nhưng có nguy cơ tích hợp thấp nếu các mart độc lập.",
+    "C": "Top-down luôn có phạm vi nhỏ hơn vì chỉ xây một data mart đầu tiên.",
+    "D": "Bottom-up mặc nhiên bảo đảm tích hợp doanh nghiệp cao hơn vì có nhiều data mart."
+   },
+   "answer": "B",
+   "relevant": {
+    "C2_Tong_quan.pdf": [
+     22,
+     23,
+     24
+    ]
+   }
+  },
+  {
+   "id": "S45",
+   "type": "lexical",
+   "stem": "Phương án nào ghép đúng hai cách định nghĩa kho dữ liệu?",
+   "options": {
+    "A": "Kimball nhấn mạnh bản sao dữ liệu giao dịch được tổ chức chuyên biệt cho truy vấn và phân tích; Inmon nhấn mạnh tập dữ liệu hướng chủ đề, tích hợp, biến đổi theo thời gian và không biến động.",
+    "B": "Kimball và Inmon đều định nghĩa kho dữ liệu là một data mart độc lập cho từng phòng ban.",
+    "C": "Kimball xem kho dữ liệu là tập dữ liệu không có nguồn giao dịch; Inmon xem kho dữ liệu là cơ sở dữ liệu cập nhật liên tục.",
+    "D": "Kimball nhấn mạnh kho dữ liệu chỉ lưu dữ liệu tổng hợp; Inmon nhấn mạnh kho dữ liệu phải thay thế hệ thống tác nghiệp."
+   },
+   "answer": "A",
+   "relevant": {
+    "C2_Tong_quan.pdf": [
+     4
+    ],
+    "Rainardi_Building_DW.pdf": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "S52",
+   "type": "lexical",
+   "stem": "Phương án nào phân biệt đúng distributive, algebraic và holistic?",
+   "options": {
+    "A": "SUM là holistic; COUNT là algebraic; Rank là distributive.",
+    "B": "Average là distributive vì có thể lấy trung bình của các trung bình; Median là algebraic vì tính từ MIN và MAX.",
+    "C": "MIN và MAX là algebraic; Average và Median đều distributive.",
+    "D": "SUM và COUNT là distributive; Average là algebraic vì tính từ SUM và COUNT; Median là holistic vì không suy ra chính xác chỉ từ các tổng hợp con hữu hạn."
+   },
+   "answer": "D",
+   "relevant": {
+    "C2_Tong_quan.pdf": [
+     15
+    ],
+    "Chuong2_Thiet_ke_kho.pdf": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "S57",
+   "type": "lexical",
+   "stem": "Phát biểu nào diễn giải đúng đồng thời time-variant và nonvolatile?",
+   "options": {
+    "A": "Kho dữ liệu chỉ lưu trạng thái hiện tại, nhưng mọi dòng phải được cập nhật ngay khi giao dịch nguồn thay đổi.",
+    "B": "Kho dữ liệu lưu nhiều thời điểm nhưng phải xóa toàn bộ dữ liệu cũ sau mỗi lần refresh.",
+    "C": "Kho dữ liệu lưu các trạng thái lịch sử theo thời điểm và được bổ sung theo chu kỳ, trong khi dữ liệu đã lưu không bị sửa hoặc xóa theo cách xử lý giao dịch hằng ngày.",
+    "D": "Kho dữ liệu lưu lịch sử bằng cách ghi đè bản ghi cũ mỗi ngày và không bao giờ nhận dữ liệu mới."
+   },
+   "answer": "C",
+   "relevant": {
+    "C2_Tong_quan.pdf": [
+     4,
+     5
+    ],
+    "Rainardi_Building_DW.pdf": [
+     34,
+     37
+    ]
+   }
+  },
+  {
+   "id": "S60",
+   "type": "lexical",
+   "stem": "Nhận định nào chính xác nhất về additive, semi-additive và non-additive measure?",
+   "options": {
+    "A": "Một measure đã cộng được theo một dimension thì bắt buộc cộng được theo mọi dimension.",
+    "B": "Tồn kho không được tổng hợp theo bất kỳ dimension nào vì là dữ liệu trạng thái.",
+    "C": "Khả năng cộng phải xét theo từng dimension; tồn kho có thể cộng theo cửa hàng tại cùng thời điểm nhưng không cộng qua thời gian, còn giá sản phẩm không nên SUM theo bất kỳ chiều nào.",
+    "D": "Non-additive measure phải chuyển thành thuộc tính dimension và không thể nằm trong fact."
+   },
+   "answer": "C",
+   "relevant": {
+    "C2_Tong_quan.pdf": [
+     14
+    ],
+    "Chuong2_Thiet_ke_kho.pdf": [
+     24,
+     27
+    ],
+    "Kimball_DM_Techniques.pdf": [
+     7
+    ],
+    "Kimball_Lifecycle_Toolkit.pdf": [
+     275
+    ]
+   }
+  },
+  {
+   "id": "E02",
+   "type": "crosslingual",
+   "stem": "Doanh nghiệp cho người dùng tự do chạy truy vấn EII trên các hệ thống tác nghiệp. Truy vấn ad hoc làm chậm xử lý đơn hàng, trong khi báo cáo cần xu hướng 5 năm và quy tắc làm sạch phức tạp. Hướng điều chỉnh nào hợp lý nhất?",
+   "options": {
+    "A": "Xây kho tích hợp vật lý bằng ETL cho dữ liệu lịch sử và báo cáo quản trị; chỉ giữ EII cho một số nhu cầu dữ liệu hiện thời được kiểm soát.",
+    "B": "Bỏ yêu cầu lịch sử để phù hợp với EII.",
+    "C": "Thay EII bằng EAI để người dùng chạy báo cáo trên message bus.",
+    "D": "Chỉ tăng phần cứng hệ thống tác nghiệp và giữ nguyên mọi truy vấn EII."
+   },
+   "answer": "A",
+   "relevant": {
+    "Rainardi_Building_DW.pdf": [
+     58
+    ],
+    "Kimball_Lifecycle_Toolkit.pdf": [
+     453,
+     454
+    ]
+   }
+  },
+  {
+   "id": "E03",
+   "type": "crosslingual",
+   "stem": "CRM, hệ thống hỗ trợ và website thương mại điện tử có ba mã khách hàng khác nhau. Tên có dấu hoặc không dấu, số điện thoại thay đổi định dạng và một số email bị thiếu. Mục tiêu là tạo một hồ sơ khách hàng chuẩn. Phương án nào đáng tin cậy nhất?",
+   "options": {
+    "A": "Chuẩn hóa trường, blocking để tạo nhóm ứng viên, chấm điểm nhiều thuộc tính, review vùng không chắc chắn và duy trì mapping đến một surrogate key master.",
+    "B": "Gộp tự động mọi bản ghi có ít nhất một trường giống nhau.",
+    "C": "Giữ ba hồ sơ vì gộp có rủi ro.",
+    "D": "Chỉ match chính xác theo tên đầy đủ."
+   },
+   "answer": "A",
+   "relevant": {
+    "Kimball_Lifecycle_Toolkit.pdf": [
+     422,
+     423
+    ],
+    "Rainardi_Building_DW.pdf": [
+     462
+    ]
+   }
+  },
+  {
+   "id": "E06",
+   "type": "crosslingual",
+   "stem": "Vì sao dimension thường phải được duy trì trước khi nạp fact?",
+   "options": {
+    "A": "Vì fact không được phép có measure trước khi dimension hoàn tất.",
+    "B": "Vì dimension luôn nhỏ hơn fact.",
+    "C": "Vì fact phải tra business key sang surrogate key của các dimension; dimension chưa sẵn sàng sẽ tạo lookup NotFound hoặc khóa không đúng phiên bản.",
+    "D": "Vì hệ quản trị chỉ cho phép insert vào dimension trước về mặt cú pháp."
+   },
+   "answer": "C",
+   "relevant": {
+    "Kimball_Lifecycle_Toolkit.pdf": [
+     487,
+     587
+    ]
+   }
+  },
+  {
+   "id": "E11",
+   "type": "crosslingual",
+   "stem": "Nhận định nào phân biệt đúng ETL và Enterprise Information Integration?",
+   "options": {
+    "A": "ETL tạo kho tích hợp vật lý, kiểm soát lịch sử và chất lượng; EII hợp nhất kết quả truy vấn ảo theo thời điểm và có thể gây tải lên hệ thống nguồn.",
+    "B": "ETL chỉ dùng cho dữ liệu nhỏ, EII chỉ dùng cho dữ liệu lớn.",
+    "C": "Hai phương pháp tương đương, khác nhau ở giao diện người dùng.",
+    "D": "EII luôn lưu dữ liệu lịch sử tốt hơn vì truy vấn trực tiếp nguồn."
+   },
+   "answer": "A",
+   "relevant": {
+    "Rainardi_Building_DW.pdf": [
+     58
+    ],
+    "Kimball_Lifecycle_Toolkit.pdf": [
+     453,
+     454
+    ]
+   }
+  },
+  {
+   "id": "E16",
+   "type": "crosslingual",
+   "stem": "Khi lookup CustomerID sang CustomerKey không tìm thấy kết quả, xử lý nào phù hợp nhất?",
+   "options": {
+    "A": "Định tuyến sang reject hoặc áp dụng unknown/inferred member theo chính sách, đồng thời ghi audit và nguyên nhân để xử lý sau.",
+    "B": "Gán ngẫu nhiên một CustomerKey đang tồn tại để giữ row count.",
+    "C": "Bỏ dòng không ghi log để batch tiếp tục.",
+    "D": "Dùng CustomerID nguồn trực tiếp làm foreign key của fact."
+   },
+   "answer": "A",
+   "relevant": {
+    "Kimball_Lifecycle_Toolkit.pdf": [
+     487,
+     498
+    ]
+   }
+  },
+  {
+   "id": "E27",
+   "type": "crosslingual",
+   "stem": "Cặp phân loại nào đúng đối với format revision và decoding?",
+   "options": {
+    "A": "Đổi giới tính 1/2 thành Male/Female là decoding; thống nhất kiểu và độ dài trường là format revision.",
+    "B": "Cả hai đều là summarization vì làm dữ liệu dễ hiểu hơn.",
+    "C": "Đổi giới tính 1/2 thành Male/Female là format revision; đổi VARCHAR(5) thành VARCHAR(20) là decoding.",
+    "D": "Cả hai đều là key restructuring."
+   },
+   "answer": "A",
+   "relevant": {
+    "Kimball_Lifecycle_Toolkit.pdf": [
+     476
+    ],
+    "Rainardi_Building_DW.pdf": [
+     198,
+     199
+    ]
+   }
+  },
+  {
+   "id": "E30",
+   "type": "crosslingual",
+   "stem": "Khi nào SCD Type 3 phù hợp hơn Type 2?",
+   "options": {
+    "A": "Khi phải truy vết mọi thay đổi trong nhiều năm.",
+    "B": "Khi dimension không có business key.",
+    "C": "Khi sửa lỗi chính tả không cần lịch sử.",
+    "D": "Khi chỉ cần so sánh giá trị hiện tại với một giá trị trước đã xác định, không cần toàn bộ chuỗi lịch sử."
+   },
+   "answer": "D",
+   "relevant": {
+    "Rainardi_Building_DW.pdf": [
+     99
+    ],
+    "Kimball_Lifecycle_Toolkit.pdf": [
+     294,
+     295
+    ]
+   }
+  },
+  {
+   "id": "E36",
+   "type": "crosslingual",
+   "stem": "Thiết kế nào an toàn nhất cho trích xuất theo LastModified?",
+   "options": {
+    "A": "Đọc khoảng lớn hơn watermark trước đến cutoff cố định của batch, chỉ cập nhật watermark sau khi dữ liệu và audit đã commit; dùng soft delete hoặc tombstone để nhận biết xóa.",
+    "B": "Chỉ lấy LastModified bằng watermark, không cần cutoff và không cần lưu batch identifier.",
+    "C": "Cập nhật watermark lên thời điểm hiện tại ngay khi job bắt đầu để tránh đọc trùng.",
+    "D": "Xóa vật lý bản ghi ở nguồn và suy ra delete từ việc không còn thấy bản ghi trong incremental query."
+   },
+   "answer": "A",
+   "relevant": {
+    "Rainardi_Building_DW.pdf": [
+     218
+    ],
+    "Kimball_Lifecycle_Toolkit.pdf": [
+     413
+    ]
+   }
+  },
+  {
+   "id": "E43",
+   "type": "paraphrase",
+   "stem": "Yêu cầu phân tích doanh thu theo phân khúc khách hàng có hiệu lực tại thời điểm bán hàng. Cấu trúc nào phù hợp nhất?",
+   "options": {
+    "A": "Một cột CurrentSegment trong fact được cập nhật mỗi đêm.",
+    "B": "Một cột PreviousSegment duy nhất trong dimension.",
+    "C": "Một dòng dimension duy nhất, luôn chứa phân khúc mới nhất.",
+    "D": "Mỗi thay đổi tạo một dimension row mới với surrogate key, khoảng hiệu lực và chỉ dấu current; fact lookup phiên bản theo ngày sự kiện."
+   },
+   "answer": "D",
+   "relevant": {
+    "Chuong2_Thiet_ke_kho.pdf": [
+     32
+    ],
+    "Rainardi_Building_DW.pdf": [
+     99
+    ],
+    "Kimball_Lifecycle_Toolkit.pdf": [
+     294
+    ]
+   }
+  },
+  {
+   "id": "N03",
+   "type": "negative",
+   "stem": "Alternative hierarchy khác generalized hierarchy ở điểm quan trọng nào?",
+   "options": {
+    "A": "Alternative hierarchy bắt buộc có parent không có child.",
+    "B": "Mỗi member chỉ được thuộc một trong các đường dẫn theo loại của nó.",
+    "C": "Alternative hierarchy luôn không chia sẻ level nào.",
+    "D": "Các đường dẫn thay thế không loại trừ lẫn nhau; cùng một member lá có thể được phân tích theo nhiều cách gom nhóm khác nhau."
+   },
+   "answer": "D",
+   "relevant": {}
+  },
+  {
+   "id": "N08",
+   "type": "negative",
+   "stem": "Đặc điểm cốt lõi của generalized hierarchy là gì?",
+   "options": {
+    "A": "Chỉ khác balanced hierarchy ở việc có quan hệ nhiều-nhiều.",
+    "B": "Có nhiều đường dẫn không loại trừ và mỗi member đồng thời đi qua tất cả các đường.",
+    "C": "Chỉ có một đường dẫn với level tùy chọn.",
+    "D": "Có nhiều đường dẫn loại trừ lẫn nhau, thường chia sẻ level lá, và mỗi member tại mức thể hiện chỉ thuộc một đường dẫn phù hợp với loại của nó."
+   },
+   "answer": "D",
+   "relevant": {}
+  },
+  {
+   "id": "N11",
+   "type": "negative",
+   "stem": "Phát biểu nào đúng về 1MNF và phụ thuộc đa trị trong ví dụ tài khoản chung?",
+   "options": {
+    "A": "Account xác định duy nhất một Client nên không có phụ thuộc đa trị.",
+    "B": "Mỗi measure phải được xác định duy nhất bởi tập level lá liên kết; Date và Account xác định Balance, nhưng có thể đa xác định một tập Client cùng sở hữu.",
+    "C": "Date, Account và từng Client đều cần thiết để xác định Balance vì mỗi chủ sở hữu có số dư riêng trong lược đồ gốc.",
+    "D": "1MNF chỉ yêu cầu mọi level có identifier, không liên quan measure."
+   },
+   "answer": "B",
+   "relevant": {}
+  },
+  {
+   "id": "N29",
+   "type": "negative",
+   "stem": "Tập điều kiện nào mô tả đúng balanced hierarchy?",
+   "options": {
+    "A": "Một đường dẫn duy nhất nhưng có level tùy chọn và có parent không có child.",
+    "B": "Một đường dẫn lược đồ duy nhất, mọi level bắt buộc, các nhánh thể hiện có cùng độ dài, mỗi parent có ít nhất một child và mỗi child chỉ có một parent.",
+    "C": "Có ít nhất một quan hệ nhiều-nhiều giữa child và parent.",
+    "D": "Nhiều đường dẫn loại trừ nhau và mỗi member chọn một đường."
+   },
+   "answer": "B",
+   "relevant": {}
+  },
+  {
+   "id": "N36",
+   "type": "negative",
+   "stem": "Phương án nào phân biệt đúng parallel independent và parallel dependent hierarchies?",
+   "options": {
+    "A": "Independent luôn balanced, còn dependent luôn nonstrict.",
+    "B": "Dependent có nghĩa là một hierarchy chỉ tồn tại sau khi chạy hierarchy còn lại.",
+    "C": "Independent chia sẻ level lá, còn dependent không chia sẻ bất kỳ level nào.",
+    "D": "Parallel independent không chia sẻ level; parallel dependent chia sẻ ít nhất một level chung nhưng phục vụ các tiêu chí phân tích khác nhau."
+   },
+   "answer": "D",
+   "relevant": {}
+  },
+  {
+   "id": "N42",
+   "type": "negative",
+   "stem": "Nhận định nào đúng về nonstrict hierarchy?",
+   "options": {
+    "A": "Nonstrict chỉ xảy ra khi có level tùy chọn.",
+    "B": "Nonstrict hierarchy có ít nhất một quan hệ nhiều-nhiều và tính nonstrict độc lập với việc hierarchy là balanced, generalized hay loại khác.",
+    "C": "Mọi generalized hierarchy đều nonstrict và mọi balanced hierarchy đều strict.",
+    "D": "Nonstrict nghĩa là một parent không có child."
+   },
+   "answer": "B",
+   "relevant": {}
+  },
+  {
+   "id": "N55",
+   "type": "negative",
+   "stem": "Điểm nào phân biệt unbalanced hierarchy với balanced hierarchy?",
+   "options": {
+    "A": "Unbalanced hierarchy bắt buộc có nhiều đường dẫn loại trừ nhau.",
+    "B": "Unbalanced hierarchy vẫn có một đường dẫn lược đồ nhưng có ít nhất một level không bắt buộc, nên có thể xuất hiện parent không có child và các nhánh dài khác nhau.",
+    "C": "Unbalanced hierarchy không có quan hệ parent-child.",
+    "D": "Unbalanced hierarchy đồng nghĩa với có quan hệ nhiều-nhiều."
+   },
+   "answer": "B",
+   "relevant": {}
+  }
+ ]
+}

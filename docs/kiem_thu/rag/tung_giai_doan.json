@@ -1,0 +1,414 @@
+{
+ "G1. tiếp nhận và đổi định dạng": [
+  {
+   "tệp": "bai_giang.docx",
+   "byte": 39731,
+   "trang": 3,
+   "giây": 19.0,
+   "đoạn": 13,
+   "cảnh báo phông": null,
+   "trùng nội dung với PDF gốc": 0.814
+  },
+  {
+   "tệp": "bai_giang.pptx",
+   "byte": 42385,
+   "trang": 13,
+   "giây": 10.4,
+   "đoạn": 13,
+   "cảnh báo phông": null,
+   "trùng nội dung với PDF gốc": 0.859
+  },
+  {
+   "từ chối": {
+    "rỗng": "Tệp rỗng",
+    "sai định dạng": "Tệp .pptx không đúng định dạng (không phải tệp Office/OpenDocument hợp lệ)",
+    "zip hỏng": "Tệp .docx bị hỏng: File is not a zip file",
+    "đuôi lạ": "Chưa hỗ trợ đuôi .exe"
+   }
+  }
+ ],
+ "G2-G3. đọc PDF và chia đoạn": [
+  {
+   "tệp": "bai_giang_tom_tat_hqtcsdl.pdf",
+   "trang": 14,
+   "đoạn": 20,
+   "loại": {
+    "text": 19,
+    "figure": 1
+   },
+   "độ dài trung vị": 304,
+   "trên 800": 0,
+   "dưới 80": 0,
+   "có đường dẫn mục": 1.0,
+   "đọc (giây)": 0.06,
+   "chia đoạn (giây)": 0.0
+  },
+  {
+   "tệp": "Beerepoot_2023.pdf",
+   "trang": 9,
+   "đoạn": 119,
+   "loại": {
+    "text": 116,
+    "figure": 3
+   },
+   "độ dài trung vị": 533,
+   "trên 800": 1,
+   "dưới 80": 4,
+   "có đường dẫn mục": 0.992,
+   "đọc (giây)": 1.61,
+   "chia đoạn (giây)": 0.0
+  },
+  {
+   "tệp": "Hall_2020_ABET.pdf",
+   "trang": 8,
+   "đoạn": 48,
+   "loại": {
+    "text": 47,
+    "figure": 1
+   },
+   "độ dài trung vị": 658,
+   "trên 800": 1,
+   "dưới 80": 3,
+   "có đường dẫn mục": 0.979,
+   "đọc (giây)": 0.2,
+   "chia đoạn (giây)": 0.0
+  },
+  {
+   "tệp": "Han_2024_proctoring.pdf",
+   "trang": 21,
+   "đoạn": 165,
+   "loại": {
+    "text": 160,
+    "figure": 5
+   },
+   "độ dài trung vị": 454,
+   "trên 800": 1,
+   "dưới 80": 7,
+   "có đường dẫn mục": 0.994,
+   "đọc (giây)": 0.62,
+   "chia đoạn (giây)": 0.015
+  },
+  {
+   "tệp": "LeThiBichHang_2022_IRT_Moodle.pdf",
+   "trang": 7,
+   "đoạn": 57,
+   "loại": {
+    "text": 44,
+    "table": 7,
+    "figure": 6
+   },
+   "độ dài trung vị": 451,
+   "trên 800": 0,
+   "dưới 80": 14,
+   "có đường dẫn mục": 0.982,
+   "đọc (giây)": 1.02,
+   "chia đoạn (giây)": 0.0
+  },
+  {
+   "tệp": "Malhotra_2026_proctoring.pdf",
+   "trang": 58,
+   "đoạn": 391,
+   "loại": {
+    "text": 388,
+    "figure": 3
+   },
+   "độ dài trung vị": 655,
+   "trên 800": 3,
+   "dưới 80": 4,
+   "có đường dẫn mục": 1.0,
+   "đọc (giây)": 3.41,
+   "chia đoạn (giây)": 0.032
+  },
+  {
+   "tệp": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+   "trang": 8,
+   "đoạn": 8,
+   "loại": {
+    "figure": 8
+   },
+   "độ dài trung vị": 0,
+   "trên 800": 0,
+   "dưới 80": 8,
+   "có đường dẫn mục": 0.0,
+   "đọc (giây)": 11.45,
+   "chia đoạn (giây)": 0.0
+  },
+  {
+   "tệp": "Pham_2025a_PLO_Platform.pdf",
+   "trang": 8,
+   "đoạn": 68,
+   "loại": {
+    "text": 64,
+    "table": 4
+   },
+   "độ dài trung vị": 580,
+   "trên 800": 1,
+   "dưới 80": 6,
+   "có đường dẫn mục": 0.0,
+   "đọc (giây)": 1.38,
+   "chia đoạn (giây)": 0.0
+  },
+  {
+   "tệp": "Pham_2025b_EVALLOS.pdf",
+   "trang": 11,
+   "đoạn": 100,
+   "loại": {
+    "text": 99,
+    "figure": 1
+   },
+   "độ dài trung vị": 438,
+   "trên 800": 0,
+   "dưới 80": 1,
+   "có đường dẫn mục": 0.98,
+   "đọc (giây)": 0.81,
+   "chia đoạn (giây)": 0.0
+  },
+  {
+   "tệp": "QD3050_CTDT_KTDL_2026.pdf",
+   "trang": 41,
+   "đoạn": 184,
+   "loại": {
+    "text": 112,
+    "figure": 11,
+    "table": 61
+   },
+   "độ dài trung vị": 390,
+   "trên 800": 0,
+   "dưới 80": 27,
+   "có đường dẫn mục": 1.0,
+   "đọc (giây)": 3.5,
+   "chia đoạn (giây)": 0.016
+  },
+  {
+   "tệp": "QD3052_CTDT_CNTT_2026.pdf",
+   "trang": 47,
+   "đoạn": 214,
+   "loại": {
+    "text": 143,
+    "figure": 11,
+    "table": 60
+   },
+   "độ dài trung vị": 374,
+   "trên 800": 0,
+   "dưới 80": 25,
+   "có đường dẫn mục": 1.0,
+   "đọc (giây)": 3.84,
+   "chia đoạn (giây)": 0.015
+  },
+  {
+   "tệp": "Quaigrain_2017.pdf",
+   "trang": 12,
+   "đoạn": 85,
+   "loại": {
+    "text": 74,
+    "figure": 6,
+    "table": 5
+   },
+   "độ dài trung vị": 403,
+   "trên 800": 1,
+   "dưới 80": 8,
+   "có đường dẫn mục": 0.988,
+   "đọc (giây)": 2.39,
+   "chia đoạn (giây)": 0.0
+  },
+  {
+   "tệp": "VoThiKimAnh_bai_tap_du_an.pdf",
+   "trang": 12,
+   "đoạn": 78,
+   "loại": {
+    "text": 67,
+    "table": 10,
+    "figure": 1
+   },
+   "độ dài trung vị": 617,
+   "trên 800": 0,
+   "dưới 80": 6,
+   "có đường dẫn mục": 1.0,
+   "đọc (giây)": 1.27,
+   "chia đoạn (giây)": 0.016
+  }
+ ],
+ "G4. kiểm tra đúng môn": [
+  {
+   "tệp": "bai_giang_tom_tat_hqtcsdl.pdf",
+   "trang": 14,
+   "tỷ lệ trang liên quan": 0.857,
+   "mức": "ok",
+   "số thuật ngữ đặc trưng của môn": 111
+  },
+  {
+   "tệp": "Beerepoot_2023.pdf",
+   "trang": 9,
+   "tỷ lệ trang liên quan": 0.0,
+   "mức": "off",
+   "số thuật ngữ đặc trưng của môn": 111
+  },
+  {
+   "tệp": "Hall_2020_ABET.pdf",
+   "trang": 8,
+   "tỷ lệ trang liên quan": 0.0,
+   "mức": "off",
+   "số thuật ngữ đặc trưng của môn": 111
+  },
+  {
+   "tệp": "Han_2024_proctoring.pdf",
+   "trang": 21,
+   "tỷ lệ trang liên quan": 0.0,
+   "mức": "off",
+   "số thuật ngữ đặc trưng của môn": 111
+  },
+  {
+   "tệp": "LeThiBichHang_2022_IRT_Moodle.pdf",
+   "trang": 7,
+   "tỷ lệ trang liên quan": 0.0,
+   "mức": "off",
+   "số thuật ngữ đặc trưng của môn": 111
+  },
+  {
+   "tệp": "Malhotra_2026_proctoring.pdf",
+   "trang": 58,
+   "tỷ lệ trang liên quan": 0.0,
+   "mức": "off",
+   "số thuật ngữ đặc trưng của môn": 111
+  },
+  {
+   "tệp": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
+   "trang": 8,
+   "tỷ lệ trang liên quan": 0.0,
+   "mức": "off",
+   "số thuật ngữ đặc trưng của môn": 111
+  },
+  {
+   "tệp": "Pham_2025a_PLO_Platform.pdf",
+   "trang": 8,
+   "tỷ lệ trang liên quan": 0.0,
+   "mức": "off",
+   "số thuật ngữ đặc trưng của môn": 111
+  },
+  {
+   "tệp": "Pham_2025b_EVALLOS.pdf",
+   "trang": 11,
+   "tỷ lệ trang liên quan": 0.091,
+   "mức": "off",
+   "số thuật ngữ đặc trưng của môn": 111
+  },
+  {
+   "tệp": "QD3050_CTDT_KTDL_2026.pdf",
+   "trang": 41,
+   "tỷ lệ trang liên quan": 0.0,
+   "mức": "off",
+   "số thuật ngữ đặc trưng của môn": 111
+  },
+  {
+   "tệp": "QD3052_CTDT_CNTT_2026.pdf",
+   "trang": 47,
+   "tỷ lệ trang liên quan": 0.0,
+   "mức": "off",
+   "số thuật ngữ đặc trưng của môn": 111
+  },
+  {
+   "tệp": "Quaigrain_2017.pdf",
+   "trang": 12,
+   "tỷ lệ trang liên quan": 0.0,
+   "mức": "off",
+   "số thuật ngữ đặc trưng của môn": 111
+  },
+  {
+   "tệp": "VoThiKimAnh_bai_tap_du_an.pdf",
+   "trang": 12,
+   "tỷ lệ trang liên quan": 0.0,
+   "mức": "off",
+   "số thuật ngữ đặc trưng của môn": 111
+  }
+ ],
+ "G6-G7. truy hồi từ khóa và cổng từ khóa": {
+  "đoạn": 1537,
+  "câu hỏi": 30,
+  "xếp hạng": {
+   "BM25 thân câu": {
+    "all": {
+     "n": 24,
+     "mrr": 0.972,
+     "ndcg": 0.947,
+     "hit@1": 0.958,
+     "hit@3": 1.0,
+     "hit@5": 1.0,
+     "hit@10": 1.0
+    },
+    "negative": {
+     "n": 6,
+     "wrong": 1.0
+    }
+   },
+   "BM25 thân câu + đáp án": {
+    "all": {
+     "n": 24,
+     "mrr": 1.0,
+     "ndcg": 0.995,
+     "hit@1": 1.0,
+     "hit@3": 1.0,
+     "hit@5": 1.0,
+     "hit@10": 1.0
+    },
+    "negative": {
+     "n": 6,
+     "wrong": 1.0
+    }
+   },
+   "+ đồng nghĩa": {
+    "all": {
+     "n": 24,
+     "mrr": 1.0,
+     "ndcg": 1.0,
+     "hit@1": 1.0,
+     "hit@3": 1.0,
+     "hit@5": 1.0,
+     "hit@10": 1.0
+    },
+    "negative": {
+     "n": 6,
+     "wrong": 1.0
+    }
+   }
+  },
+  "gợi ý": {
+   "không cổng": {
+    "n": 72,
+    "hit@1": 1.0,
+    "hit@3": 1.0,
+    "mrr": 1.0,
+    "p@3": 0.361,
+    "pages": 3.0,
+    "wrong": 1.0,
+    "n_negative": 18
+   },
+   "cổng từ khóa": {
+    "n": 72,
+    "hit@1": 0.917,
+    "hit@3": 0.917,
+    "mrr": 0.917,
+    "p@3": 0.896,
+    "pages": 1.0,
+    "wrong": 0.333,
+    "n_negative": 18
+   }
+  }
+ },
+ "G5-G6. tìm vectơ vét cạn": [
+  {
+   "số vectơ": 1600,
+   "ms mỗi truy vấn": 0.187,
+   "MB (float16)": 1.2
+  },
+  {
+   "số vectơ": 10000,
+   "ms mỗi truy vấn": 1.503,
+   "MB (float16)": 7.7
+  },
+  {
+   "số vectơ": 100000,
+   "ms mỗi truy vấn": 14.375,
+   "MB (float16)": 76.8
+  }
+ ]
+}

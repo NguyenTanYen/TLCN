@@ -30,10 +30,15 @@ def _tsv(png: bytes) -> list[dict]:
                        input=png, capture_output=True, timeout=TIMEOUT, env=env)
     if r.returncode != 0:
         raise RuntimeError(r.stderr.decode("utf-8", "replace")[:300])
-    rows = r.stdout.decode("utf-8", "replace").splitlines()
-    head = rows[0].split("\t")
+    rows = r.stdout.decode("utf-8-sig", "replace").splitlines()
+    start = next((i for i, line in enumerate(rows) if line.lstrip("﻿ \t").startswith("level\t")), None)
+    if start is None:
+        if rows:
+            raise RuntimeError("Đầu ra tesseract không phải TSV: " + repr(rows[0][:120]))
+        return []
+    head = [h.strip().lstrip("﻿") for h in rows[start].split("\t")]
     out = []
-    for line in rows[1:]:
+    for line in rows[start + 1:]:
         cells = line.split("\t")
         if len(cells) < len(head):
             continue

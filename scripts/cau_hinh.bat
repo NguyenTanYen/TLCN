@@ -16,6 +16,10 @@ if not defined PHP_BIN for /f "delims=" %%p in ('where php 2^>nul') do if not de
 if not defined PHP_BIN echo [!] Khong thay php.exe: cai XAMPP hoac dat PHP_BIN trong cau_hinh_may.bat
 if not defined MOODLE_DIR echo [!] Khong thay Moodle 4.5: dat MOODLE_DIR trong cau_hinh_may.bat
 
+for %%d in ("%ProgramFiles%\LibreOffice\program" "%ProgramFiles(x86)%\LibreOffice\program") do if exist "%%~d\soffice.exe" set "PATH=%%~d;%PATH%"
+for %%d in ("%ProgramFiles%\Tesseract-OCR" "%ProgramFiles(x86)%\Tesseract-OCR") do if exist "%%~d\tesseract.exe" set "PATH=%%~d;%PATH%"
+if exist "%ROOT%\backend\tessdata\vie.traineddata" set "TESSDATA_PREFIX=%ROOT%\backend\tessdata"
+
 if not exist "%ROOT%\backend\cau_hinh.env" copy /y "%ROOT%\backend\cau_hinh.env.example" "%ROOT%\backend\cau_hinh.env" >nul
 goto :eof
 

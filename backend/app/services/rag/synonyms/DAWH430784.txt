@@ -1,0 +1,88 @@
+# Kho dữ liệu (DAWH430784) – nhóm cách nói tương đương (Việt – Anh – viết tắt), ngăn bằng "|".
+# Thuật ngữ chuẩn của môn: khái niệm kho dữ liệu, mô hình chiều, OLAP, ETL, chiều thay đổi chậm.
+
+# khái niệm và kiến trúc
+kho dữ liệu | data warehouse | data warehousing | dw | dwh
+kho dữ liệu doanh nghiệp | enterprise data warehouse | edw
+kho dữ liệu chuyên đề | data mart
+hệ thống tác nghiệp | cơ sở dữ liệu tác nghiệp | operational system | operational database | oltp | source system
+hệ thống nguồn | nguồn dữ liệu | source system | data source
+hướng chủ đề | subject-oriented
+tích hợp | integrated
+biến đổi theo thời gian | time-variant
+không biến động | không thay đổi | nonvolatile | non-volatile
+kiến trúc tổng quan | general architecture | data warehouse architecture
+từ trên xuống | top-down
+từ dưới lên | bottom-up
+vùng trung gian | khu vực lưu trữ trung gian | khu vực tập kết | staging area | data staging | stage
+siêu dữ liệu | metadata
+hỗ trợ ra quyết định | decision support
+thông minh kinh doanh | business intelligence | bi
+khai phá dữ liệu | data mining
+
+# mô hình chiều
+mô hình chiều | mô hình đa chiều | dimensional modeling | dimensional model | multidimensional model
+chiều | bảng chiều | dimension | dimension table
+bảng sự kiện | bảng fact | fact table | fact
+độ đo | đại lượng đo | số đo | measure
+độ chi tiết | mức chi tiết | grain | granularity
+phân cấp | hệ phân cấp | hierarchy
+mức | cấp | level
+thành viên | member
+khối dữ liệu | khối đa chiều | data cube | cube
+lược đồ hình sao | star schema
+lược đồ bông tuyết | snowflake schema
+chòm sao | constellation | fact constellation
+khóa thay thế | surrogate key
+khóa nghiệp vụ | khóa tự nhiên | business key | natural key
+chiều suy biến | degenerate dimension
+chiều đóng nhiều vai trò | role-playing dimension
+bảng cầu | bridge table
+bảng sự kiện không có độ đo | factless fact table
+chiều thay đổi chậm | slowly changing dimension | scd
+chiều thời gian | chiều ngày | date dimension | time dimension
+chiều tuân thủ | conformed dimension
+
+# độ đo và tổng hợp
+cộng gộp | cộng được | additive
+bán cộng | bán cộng gộp | semi-additive | semiadditive
+không cộng được | phi cộng gộp | non-additive
+phân phối | distributive
+đại số | algebraic
+tổng thể | holistic
+tính tổng hợp | khả năng tổng hợp | summarizability
+tổng hợp | aggregation | aggregate | summarization
+số dư | balance
+tồn kho | inventory
+
+# OLAP
+xử lý phân tích trực tuyến | olap | online analytical processing
+xử lý giao dịch trực tuyến | oltp | online transaction processing
+tổng hợp lên | roll-up | rollup
+đi sâu xuống | khoan xuống | drill-down | drilldown
+xoay | pivot | rotate
+cắt lát | slice
+cắt khối | dice
+
+# ETL
+trích xuất | trích rút | extraction | extract
+biến đổi | chuyển đổi | transformation | transform
+nạp dữ liệu | nạp | load | loading
+trích xuất biến đổi nạp | etl | extract transform load
+làm sạch dữ liệu | làm sạch | data cleansing | cleansing | data cleaning
+dữ liệu gia tăng | nạp gia tăng | incremental | incremental load | delta
+nạp lần đầu | nạp ban đầu | initial load | historical load
+dấu thời gian | timestamp
+ranh giới | mốc | watermark
+tích hợp thông tin doanh nghiệp | eii | enterprise information integration
+tích hợp ứng dụng doanh nghiệp | eai | enterprise application integration
+bắt thay đổi dữ liệu | change data capture | cdc
+nhật ký giao dịch | transaction log
+bộ kích hoạt | trigger
+loại trùng | khử trùng lặp | deduplication | deduplicating | de-duplication
+đối sánh | khớp bản ghi | matching | record matching
+giải mã | decoding | decode
+thành viên chưa biết | unknown member | inferred member
+kiểm toán | dấu vết kiểm toán | audit | audit trail
+từ chối | bản ghi bị loại | reject
+dữ liệu chủ | master data | mdm
