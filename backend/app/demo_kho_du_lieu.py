@@ -10,7 +10,7 @@ from sqlalchemy import text
 from .database import SessionLocal
 from .models import (CLO, ClassSection, Course, CourseOutline, CourseSyllabus, CLOAssessmentPlan, Enrollment, Exam, ExamQuestion,
                      Lecturer, Question, QuestionCLO, QuestionOption, Student, SyllabusAssessment, SyllabusReference)
-from .services import manual, results
+from .services import manual, outcomes, results
 
 COURSE_CODE = "DAWH430784"
 SECTION_CODE = "DAWH430784_01"
@@ -165,6 +165,34 @@ def _roster(db, cs) -> list[dict]:
     return [{**r, "student_id": s.id} for r, s in zip(rows, students)]
 
 
+PI_PROGRAM = "KTDL-2026"
+PI_MAP = (
+    ("PI1.2", "R", ("G1.1", "G1.2", "G1.3"), "Bài kiểm tra trắc nghiệm; câu hỏi"),
+    ("PI5.2", "M", ("G5.2",), "Trình bày nhóm; vấn đáp; rubric"),
+    ("PI6.1", "M", ("G2.2", "G3.1"), "Bài tập - thực hành; bài kiểm tra"),
+    ("PI6.2", "M", ("G2.1", "G2.3", "G3.2", "G4.1", "G4.2", "G4.3"), "Bài tập - thực hành; bài kiểm tra"),
+)
+
+
+def _pi_plans(db, course, clos, sem, lecturer) -> None:
+    pis = dict(db.execute(text("""SELECT pi.pi_code, pi.id FROM performance_indicators pi JOIN plos pl ON pl.id=pi.plo_id
+                                  JOIN programs p ON p.id=pl.program_id WHERE p.code=:p"""), {"p": PI_PROGRAM}).all())
+    by_clo: dict[str, list[tuple[int, str]]] = {}
+    for code, level, codes, _method in PI_MAP:
+        if code in pis:
+            for c in codes:
+                by_clo.setdefault(c, []).append((pis[code], level))
+    for c, maps in by_clo.items():
+        outcomes.set_clo_pis(db, clos[c], maps)
+    for code, _level, codes, method in PI_MAP:
+        if code not in pis:
+            continue
+        pid = db.execute(text("""INSERT INTO pi_assessment_plans (pi_id, course_id, semester_id, method, cycle, target_pct, lecturer_id)
+                                 VALUES (:pi, :c, :s, :m, '1 lần/HK', 75, :l)"""),
+                         {"pi": pis[code], "c": course.id, "s": sem, "m": method, "l": lecturer.id}).lastrowid
+        db.execute(text("INSERT INTO pi_plan_clos (plan_id, clo_id) VALUES (:p, :c)"), [{"p": pid, "c": clos[c].id} for c in codes])
+
+
 def _chapter_of(spec, outlines, mapping) -> int:
     main = max(mapping, key=lambda c: (mapping[c], -sorted(mapping).index(c)))
     n = next(ch[0] for ch in spec["chapters"] if main in ch[-1])
@@ -246,6 +274,7 @@ def seed_kho_du_lieu() -> None:
         by_quiz = _questions(db, course, outlines, clos, user_id)
         quizzes = _quiz_exams(db, cs, by_quiz, user_id)
         _rubric(db, course, spec, clos, user_id)
+        _pi_plans(db, course, clos, sem, lecturer)
         roster = _roster(db, cs)
         process = _manual_exam(db, cs, course, "Điểm quá trình (50%)", "process", date(2026, 11, 20),
                                [(t, p, m) for t, _k, p, m in PROCESS_ITEMS], clos, user_id, spec, outlines)
