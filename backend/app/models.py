@@ -43,6 +43,7 @@ class Student(Base):
     full_name: Mapped[str] = mapped_column(String(100))
     class_name: Mapped[Optional[str]] = mapped_column(String(50))
     moodle_user_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+    program_id: Mapped[Optional[int]] = mapped_column(ForeignKey("programs.id", ondelete="SET NULL"))
     user: Mapped[Optional[User]] = relationship(back_populates="student")
 
 

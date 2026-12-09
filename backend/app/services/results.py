@@ -176,17 +176,25 @@ def _pi_evidence(db: Session, course_id: int, semester_id: int) -> pd.DataFrame:
     return df
 
 
-def _student_counts(evidence: pd.DataFrame, clo_ids: list[int]) -> tuple[int, int]:
+def _student_counts(evidence: pd.DataFrame, clo_ids: list[int], students: set[int] | None = None) -> tuple[int, int]:
     if evidence.empty:
         return 0, 0
-    g = evidence[evidence.clo_id.isin(clo_ids)].groupby("student_id")[["earned", "smax", "need"]].sum()
+    g = evidence[evidence.clo_id.isin(clo_ids)]
+    if students is not None:
+        g = g[g.student_id.isin(students)]
+    g = g.groupby("student_id")[["earned", "smax", "need"]].sum()
     g = g[g.smax > 0]
     return int(len(g)), int((g.earned + 1e-9 >= g.need).sum())
 
 
+def _program_students(db: Session, program_id: int) -> set[int]:
+    return {r[0] for r in db.execute(text("SELECT id FROM students WHERE program_id IS NULL OR program_id = :p"), {"p": program_id})}
+
+
 def recompute_pi_plans(db: Session, course_id: int | None = None, semester_id: int | None = None) -> None:
-    plans = _df(db, """SELECT p.id, p.pi_id, p.course_id, p.semester_id, p.target_pct, pi.plo_id
+    plans = _df(db, """SELECT p.id, p.pi_id, p.course_id, p.semester_id, p.target_pct, pi.plo_id, pl.program_id
                        FROM pi_assessment_plans p JOIN performance_indicators pi ON pi.id = p.pi_id
+                       JOIN plos pl ON pl.id = pi.plo_id
                        WHERE (:c IS NULL OR p.course_id = :c) AND (:s IS NULL OR p.semester_id = :s)""",
                 c=course_id, s=semester_id)
     years = set()
@@ -204,7 +212,7 @@ def recompute_pi_plans(db: Session, course_id: int | None = None, semester_id: i
         key = (int(p.course_id), int(p.semester_id))
         if key not in evidence:
             evidence[key] = _pi_evidence(db, *key)
-        counts = [_student_counts(evidence[key], clo_ids)] if clo_ids else []
+        counts = [_student_counts(evidence[key], clo_ids, _program_students(db, int(p.program_id)))] if clo_ids else []
         db.execute(text("DELETE FROM pi_results WHERE plan_id = :p"), {"p": p.id})
         agg = analysis.aggregate(counts, float(p.target_pct))
         if agg.n_evaluated:

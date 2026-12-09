@@ -51,6 +51,7 @@ CREATE TABLE students (
   full_name       VARCHAR(100) NOT NULL,
   class_name      VARCHAR(50)  NULL COMMENT 'Lớp sinh hoạt',
   moodle_user_id  BIGINT       NULL COMMENT 'mdl_user.id',
+  program_id      INT          NULL COMMENT 'CTĐT áp dụng cho sinh viên (NULL = chưa gán, được tính cho mọi CTĐT)',
   CONSTRAINT fk_student_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
   CONSTRAINT uq_student_user   UNIQUE (user_id),
   CONSTRAINT uq_student_code   UNIQUE (student_code),
@@ -87,6 +88,8 @@ CREATE TABLE programs (
   CONSTRAINT uq_program_code UNIQUE (code),
   CONSTRAINT ck_program_target CHECK (target_pct BETWEEN 0 AND 100)
 ) ENGINE=InnoDB COMMENT='Chương trình đào tạo';
+
+ALTER TABLE students ADD CONSTRAINT fk_student_program FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE SET NULL;
 
 CREATE TABLE plos (
   id           INT AUTO_INCREMENT PRIMARY KEY,

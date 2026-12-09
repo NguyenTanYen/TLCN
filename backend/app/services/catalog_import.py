@@ -488,7 +488,7 @@ def students_from_csv(raw: bytes) -> list[dict]:
     reader = csv.DictReader(io.StringIO(content), delimiter=";" if first.count(";") > first.count(",") else ",")
     if not reader.fieldnames or "student_code" not in [f.strip() for f in reader.fieldnames]:
         raise ImportFileError("File thiếu cột student_code (cần: student_code, full_name, class_name)")
-    return [{k: (r.get(k) or "").strip() for k in ("student_code", "full_name", "class_name")}
+    return [{k: (r.get(k) or "").strip() for k in ("student_code", "full_name", "class_name", "program_code")}
             for r in ({(k or "").strip(): v for k, v in row.items()} for row in reader)]
 
 

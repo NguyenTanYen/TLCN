@@ -22,8 +22,11 @@ export default function SectionDetail() {
   const exams = useApi(`/api/class-sections/${id}/exams`)
   const students = useApi(`/api/class-sections/${id}/students`)
   const mats = useApi(`/api/class-sections/${id}/materials`)
+  const progs = useApi(`/api/class-sections/${id}/programs`)
   const [tab, setTab] = useState(() => (new URLSearchParams(window.location.search).get('tab') === 'materials' ? 'materials' : 'exams'))
   const [creating, setCreating] = useState(false)
+  const [picked, setPicked] = useState([])
+  const [prog, setProg] = useState('')
   const toast = useToast()
   const nav = useNavigate()
   const moodle = useMoodleBase()
@@ -35,6 +38,15 @@ export default function SectionDetail() {
     try { const r = await api.upload(`/api/class-sections/${id}/students/import`, file); toast(`Đã thêm ${r.added} SV vào lớp`); students.reload() }
     catch (e) { toast(e.message, 'red') }
   }
+
+  const assign = async ids => {
+    const r = await api.put(`/api/class-sections/${id}/students/program`, { program_id: prog ? Number(prog) : null, student_ids: ids })
+    setPicked([]); students.reload(); return r
+  }
+  const several = (progs.data?.length ?? 0) > 1
+  const st = students.data || []
+  const unassigned = st.filter(s => !s.program_id).length
+  const toggle = sid => setPicked(p => p.includes(sid) ? p.filter(x => x !== sid) : [...p, sid])
 
   return (
     <>
@@ -89,8 +101,21 @@ export default function SectionDetail() {
         <ActionButton className="btn sm ghost" onRun={() => api.download('/api/students/template.xlsx', 'Mau_danh_sach_sinh_vien.xlsx')}>Tải file mẫu</ActionButton>
         <FileButton className="btn sm" accept=".xlsx,.csv" label="Nhập danh sách (Excel hoặc CSV)" onPick={importStudents} /></>}>
         <Loading {...students} />
-        <table className="tbl"><thead><tr><th>MSSV</th><th>Họ tên</th><th>Lớp</th><th>Moodle user</th><th>Trạng thái</th><th /></tr></thead>
-          <tbody>{students.data?.map(s => <tr key={s.id} className="click" onClick={() => nav(`/sections/${id}/students/${s.id}`)}><td>{s.student_code}</td><td><b>{s.full_name}</b></td><td>{s.class_name}</td>
+        {several && <div className="row gap wrap" style={{ marginBottom: 10 }}>
+          <label className="small">CTĐT áp dụng cho sinh viên{' '}
+            <select value={prog} onChange={e => setProg(e.target.value)}>
+              <option value="">Chưa gán (tính cho mọi CTĐT)</option>
+              {progs.data.map(p => <option key={p.id} value={p.id}>{p.code}{p.cohort_year ? ` · khóa ${p.cohort_year}` : ''}</option>)}
+            </select></label>
+          <ActionButton className="btn sm" disabled={!picked.length} okMsg={r => `Đã gán cho ${r.updated} SV`} onRun={() => assign(picked)}>Gán cho {picked.length} SV đã chọn</ActionButton>
+          <ActionButton className="btn sm ghost" confirm={`Gán cho cả ${st.length} SV của lớp?`} okMsg={r => `Đã gán cho ${r.updated} SV`} onRun={() => assign(null)}>Gán cho cả lớp</ActionButton>
+          <span className="muted small">{unassigned ? `${unassigned} SV chưa gán CTĐT nên được tính vào mọi CTĐT có kế hoạch đo môn này.` : 'Mọi SV đã có CTĐT: kết quả PI/PLO chỉ tính SV thuộc CTĐT đó.'}</span>
+        </div>}
+        <table className="tbl"><thead><tr>{several && <th />}<th>MSSV</th><th>Họ tên</th><th>Lớp</th>{several && <th>CTĐT</th>}<th>Moodle user</th><th>Trạng thái</th><th /></tr></thead>
+          <tbody>{st.map(s => <tr key={s.id} className="click" onClick={() => nav(`/sections/${id}/students/${s.id}`)}>
+            {several && <td onClick={e => e.stopPropagation()}><input type="checkbox" aria-label={`Chọn ${s.full_name}`} checked={picked.includes(s.id)} onChange={() => toggle(s.id)} /></td>}
+            <td>{s.student_code}</td><td><b>{s.full_name}</b></td><td>{s.class_name}</td>
+            {several && <td>{s.program_code || <span className="muted">Chưa gán</span>}</td>}
             <td>{s.moodle_user_id ?? '—'}</td><td>{s.status === 'active' ? 'Đang học' : 'Rút HP'}</td>
             <td><Link className="btn sm" to={`/sections/${id}/students/${s.id}`} onClick={e => e.stopPropagation()}>Xem kết quả</Link></td></tr>)}</tbody></table>
       </Card>}

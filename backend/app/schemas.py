@@ -121,6 +121,11 @@ class CLOIn(BaseModel):
     pis: list[dict] = []
 
 
+class StudentProgramIn(BaseModel):
+    program_id: Optional[int] = None
+    student_ids: Optional[list[int]] = None
+
+
 class AssignmentIn(BaseModel):
     semester_id: int
     course_id: int

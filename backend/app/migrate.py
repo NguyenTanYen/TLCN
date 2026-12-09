@@ -16,6 +16,7 @@ def _ddl(name: str) -> str:
 
 
 NEW_COLUMNS = [
+    ("students", "program_id", "INT NULL COMMENT 'CTĐT áp dụng cho sinh viên (NULL = chưa gán, được tính cho mọi CTĐT)'"),
     ("programs", "name_en", "VARCHAR(255) NULL COMMENT 'Tên CTĐT tiếng Anh'"),
     ("programs", "faculty", "VARCHAR(150) NULL COMMENT 'Khoa quản lý'"),
     ("programs", "major_code", "VARCHAR(20) NULL COMMENT 'Mã ngành, VD 7480201'"),
@@ -179,6 +180,10 @@ def _upgrade_v3(c, done: list) -> None:
         if _col(c, table, col) is None:
             c.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}"))
             done.append(f"{table}.{col}")
+    if not c.execute(text("""SELECT 1 FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE()
+                             AND TABLE_NAME='students' AND CONSTRAINT_NAME='fk_student_program'""")).scalar():
+        c.execute(text("ALTER TABLE students ADD CONSTRAINT fk_student_program FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE SET NULL"))
+        done.append("students.fk_student_program")
     if _col(c, "exams", "hide_answers") is not None:
         c.execute(text("UPDATE exams SET review_mode='score' WHERE hide_answers=1"))
         c.execute(text("ALTER TABLE exams DROP COLUMN hide_answers"))
