@@ -165,12 +165,19 @@ def _roster(db, cs) -> list[dict]:
     return [{**r, "student_id": s.id} for r, s in zip(rows, students)]
 
 
-def _manual_exam(db, cs, course, title, kind, when, items, clos, user_id) -> Exam:
+def _chapter_of(spec, outlines, mapping) -> int:
+    main = max(mapping, key=lambda c: (mapping[c], -sorted(mapping).index(c)))
+    n = next(ch[0] for ch in spec["chapters"] if main in ch[-1])
+    return outlines[n].id
+
+
+def _manual_exam(db, cs, course, title, kind, when, items, clos, user_id, spec, outlines) -> Exam:
     exam = Exam(class_section_id=cs.id, exam_title=title, assessment_type=kind, exam_type="manual", exam_date=when, max_score=10,
                 status="Published", created_by=user_id)
     db.add(exam)
     db.flush()
-    manual.add_items(db, exam, course.id, [{"title": t, "points": p, "clos": [{"clo_id": clos[c].id, "weight": w} for c, w in m.items()]}
+    manual.add_items(db, exam, course.id, [{"title": t, "points": p, "outline_id": _chapter_of(spec, outlines, m),
+                                             "clos": [{"clo_id": clos[c].id, "weight": w} for c, w in m.items()]}
                                             for t, p, m in items], user_id)
     db.flush()
     return exam
@@ -241,8 +248,8 @@ def seed_kho_du_lieu() -> None:
         _rubric(db, course, spec, clos, user_id)
         roster = _roster(db, cs)
         process = _manual_exam(db, cs, course, "Điểm quá trình (50%)", "process", date(2026, 11, 20),
-                               [(t, p, m) for t, _k, p, m in PROCESS_ITEMS], clos, user_id)
-        final = _manual_exam(db, cs, course, "Project cuối kỳ (50%)", "final", date(2026, 12, 1), [FINAL_ITEM], clos, user_id)
+                               [(t, p, m) for t, _k, p, m in PROCESS_ITEMS], clos, user_id, spec, outlines)
+        final = _manual_exam(db, cs, course, "Project cuối kỳ (50%)", "final", date(2026, 12, 1), [FINAL_ITEM], clos, user_id, spec, outlines)
         db.commit()
         for bai, exam in quizzes.items():
             _quiz_attempts(db, exam, bai, roster)
