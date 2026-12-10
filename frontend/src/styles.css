@@ -487,3 +487,7 @@ body { background: var(--bg); }
 .qtext { white-space: normal; overflow-wrap: anywhere; }
 .qcell { min-width: 320px; }
 .qcell .opts { margin: 4px 0 0; padding-left: 0; list-style: none; font-size: 12.5px; }
+.tbl.rv td, .tbl.rv th { vertical-align: middle; }
+.tbl.rv td:not(.qcell) { white-space: nowrap; }
+.tbl.rv td:first-child, .tbl.rv th:first-child { width: 44px; text-align: center; }
+.tbl.rv .qcell { width: 100%; vertical-align: middle; }

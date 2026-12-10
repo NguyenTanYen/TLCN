@@ -97,7 +97,7 @@ function ExamBlock({ e }) {
       <details className="more"><summary>Xem chi tiết từng câu trả lời</summary>
       <Card title="Chi tiết từng câu trả lời" actions={[['all', `Tất cả (${e.answers.length})`], ['wrong', `Sai (${cnt('wrong')})`], ['blank', `Bỏ trống (${cnt('blank')})`], ['correct', `Đúng (${cnt('correct')})`]].map(([k, l]) =>
         <button key={k} className={`chip ${filter === k ? 'on' : ''}`} onClick={() => setFilter(k)}>{l}</button>)}>
-        <table className="tbl"><thead><tr><th>#</th><th>Câu hỏi</th><th>Chương</th><th>Mức độ</th><th>SV chọn</th><th>Đáp án</th><th>Kết quả</th><th>Điểm</th><th>Tỷ lệ lớp đúng</th></tr></thead>
+        <table className="tbl rv"><thead><tr><th>#</th><th>Câu hỏi</th><th>Chương</th><th>Mức độ</th><th>SV chọn</th><th>Đáp án</th><th>Kết quả</th><th>Điểm</th><th>Tỷ lệ lớp đúng</th></tr></thead>
           <tbody>{ans.map(a => { const [t, cls, ic] = RES[a.result]; return <tr key={a.question_id}>
             <td>{a.order_index}</td><td className="qcell"><div className="qtext">{a.content}</div><OptList options={a.options} correct={a.correct} chosen={a.chosen} /></td><td>{a.chapter || '—'}</td><td>{a.bloom}</td>
             <td>{a.chosen || '—'}</td><td>{a.correct}</td><td className={cls}>{ic} {t}</td><td>{a.score_earned}/{a.points}</td>
@@ -129,7 +129,7 @@ function PaperReview({ e }) {
           <p className="muted small">Ảnh phiếu đã quét lưu trên hệ thống. Bấm vào ảnh để phóng to. Giảng viên có thể sửa đáp án ở bước "In đề & chấm phiếu".</p>
         </div>}
         <div className="paper-qs">
-          <table className="tbl"><thead><tr><th>Câu</th><th>Nội dung</th><th>SV chọn</th><th>Đáp án đúng</th><th>Kết quả</th></tr></thead>
+          <table className="tbl rv"><thead><tr><th>Câu</th><th>Nội dung</th><th>SV chọn</th><th>Đáp án đúng</th><th>Kết quả</th></tr></thead>
             <tbody>{list.map(q => { const [t, cls, ic] = RES[q.result]; return <tr key={q.no} className={q.result === 'wrong' ? 'row-wrong' : ''}>
               <td><b>{q.no}</b></td>
               <td><div className="qtext">{q.text}</div>
