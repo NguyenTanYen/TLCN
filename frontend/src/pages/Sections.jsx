@@ -10,7 +10,7 @@ export default function Sections() {
   return (
     <>
       <div className="page-h"><div><h1>Lớp học phần</h1><p className="muted">Các lớp học phần bạn phụ trách. Chọn lớp để tạo bài kiểm tra và xem kết quả chuẩn đầu ra.</p></div>
-        {auth.user()?.role === 'admin' && <Link className="btn" to="/import">⬆ Nhập lớp & phân công từ Excel</Link>}</div>
+        {auth.user()?.role === 'admin' && <Link className="btn" to="/import">⬆ Nhập phân công giảng dạy từ Excel</Link>}</div>
       <PageHelp id="sections"><p>Mỗi thẻ là một lớp học phần (một môn trong một học kỳ). Bấm vào lớp để tạo bài kiểm tra, xem điểm và kết quả chuẩn đầu ra của lớp.</p></PageHelp>
       <Loading error={error} loading={loading} />
       <MoodleCourses onImported={reload} />

@@ -21,9 +21,15 @@ def book(**sheets):
     return buf.getvalue()
 
 
-def send(client, headers, data, dry=True):
-    return client.post(f"/api/import/catalog?dry_run={'true' if dry else 'false'}", headers=headers,
+def send(client, headers, data, scope, dry=True):
+    return client.post(f"/api/import/catalog?scope={scope}&dry_run={'true' if dry else 'false'}", headers=headers,
                        files={"file": ("nhap.xlsx", data, XLSX[2])})
+
+
+def seed(client, admin):
+    for scope, data in (("lecturers", book(Giảng_viên=GV)), ("courses", book(Môn_học=MON))):
+        d = send(client, admin, data, scope, dry=False).json()
+        assert d["ok"], d["errors"]
 
 
 def scalar(sql, **p):
@@ -52,96 +58,104 @@ PC = [["Mã môn", "Năm học", "Học kỳ", "Mã GV", "Tất cả GV hướng
       ["ZT102", "2091-2092", 1, None, "x", None]]
 
 
-def full():
-    return book(Giảng_viên=GV, Môn_học=MON, Lớp_học_phần=LOP, Phân_công=PC)
-
-
 def test_only_admin_can_use_import(client, admin, gv):
-    assert client.get("/api/import/template.xlsx", headers=gv).status_code == 403
-    assert send(client, gv, full()).status_code == 403
-    assert client.get("/api/import/template.xlsx", headers=admin).status_code == 200
+    assert client.get("/api/import/template.xlsx?scope=teaching", headers=gv).status_code == 403
+    assert send(client, gv, book(Giảng_viên=GV), "lecturers").status_code == 403
+    assert client.get("/api/import/template.xlsx?scope=teaching", headers=admin).status_code == 200
+    assert client.get("/api/import/template.xlsx?scope=khac", headers=admin).status_code == 422
 
 
-def test_rejects_bad_files(client, admin):
-    assert send(client, admin, b"khong phai excel").status_code == 422
-    assert send(client, admin, book(Khác=[["a", "b"], [1, 2]])).status_code == 422
-    r = send(client, admin, book(Môn_học=[["Mã môn", "Tên"], ["A1", "B"]]))
+def test_rejects_bad_files_and_sheets_of_another_kind(client, admin):
+    assert send(client, admin, b"khong phai excel", "lecturers").status_code == 422
+    assert send(client, admin, book(Khác=[["a", "b"], [1, 2]]), "lecturers").status_code == 422
+    r = send(client, admin, book(Môn_học=[["Mã môn", "Tên"], ["A1", "B"]]), "courses")
     assert r.status_code == 422 and "Số tín chỉ" not in r.json()["detail"]
+    r = send(client, admin, book(Giảng_viên=GV, Môn_học=MON), "lecturers")
+    assert r.status_code == 422 and "mục nhập khác" in r.json()["detail"]
+    assert send(client, admin, book(Giảng_viên=GV), "teaching").status_code == 422
 
 
-def test_preview_changes_nothing_then_apply_creates_everything(client, admin):
-    r = send(client, admin, full())
-    assert r.status_code == 200, r.text
-    d = r.json()
-    assert d["ok"] and d["dry_run"] and not d["applied"], d["errors"]
-    assert d["counts"]["Giảng viên"]["tạo"] == 2 and d["counts"]["Môn học"]["tạo"] == 2
-    assert d["counts"]["Lớp học phần"]["tạo"] == 2 and d["counts"]["Phân công"]["tạo"] == 2
-    assert d["new_semesters"] == ["HKI 91-92", "HKII 91-92"]
+def test_lecturers_and_courses_are_imported_separately(client, admin):
+    d = send(client, admin, book(Giảng_viên=GV), "lecturers").json()
+    assert d["ok"] and d["dry_run"] and d["counts"] == {"Giảng viên": {"tạo": 2, "cập nhật": 0, "giữ nguyên": 0, "lỗi": 0}}
     assert scalar("SELECT COUNT(*) FROM lecturers WHERE lecturer_code LIKE 'ZT%'") == 0
-    assert scalar("SELECT COUNT(*) FROM semesters WHERE academic_year='2091-2092'") == 0
-    d = send(client, admin, full(), dry=False).json()
-    assert d["ok"] and d["applied"] and len(d["new_section_ids"]) == 2
+    seed(client, admin)
     assert scalar("SELECT COUNT(*) FROM lecturers WHERE lecturer_code LIKE 'ZT%'") == 2
     assert scalar("SELECT clo_target_pct FROM courses WHERE course_code='ZT101'") == 80
     assert scalar("SELECT clo_target_pct FROM courses WHERE course_code='ZT102'") == 75
     assert scalar("SELECT managing_unit FROM courses WHERE course_code='ZT101'") == "Khoa Công nghệ Thông tin"
     assert scalar("SELECT COUNT(*) FROM program_courses pc JOIN courses c ON c.id=pc.course_id WHERE c.course_code='ZT101'") == scalar("SELECT COUNT(*) FROM programs")
+
+
+def test_teaching_assignment_needs_lecturers_and_courses_already_in_the_system(client, admin):
+    d = send(client, admin, book(Lớp_học_phần=LOP), "teaching").json()
+    assert d["ok"], d["errors"]
+    assert d["counts"]["Lớp học phần"]["tạo"] == 2
+    assert d["new_semesters"] == ["HKI 91-92", "HKII 91-92"]
+    assert scalar("SELECT COUNT(*) FROM semesters WHERE academic_year='2091-2092'") == 0
+    d = send(client, admin, book(Lớp_học_phần=LOP), "teaching", dry=False).json()
+    assert d["ok"] and d["applied"] and len(d["new_section_ids"]) == 2
     assert scalar("SELECT l.lecturer_code FROM class_sections cs JOIN lecturers l ON l.id=cs.lecturer_id WHERE cs.section_code='ZT102_01'") == "ZT02"
+    assert scalar("SELECT name FROM semesters WHERE academic_year='2091-2092' AND term=2") == "HKII 91-92"
+    unknown = send(client, admin, book(Lớp_học_phần=[LOP[0], ["ZT101_09", "ZT101", "2091-2092", 1, "ZT77", None]]), "teaching").json()
+    assert not unknown["ok"] and "ZT77" in unknown["errors"][0]["message"] and "mục nhập" in unknown["errors"][0]["message"]
+
+
+def test_assessment_assignment_is_a_separate_import(client, admin):
+    d = send(client, admin, book(Phân_công=PC), "assessment", dry=False).json()
+    assert d["ok"] and d["applied"] and d["counts"]["Phân công"]["tạo"] == 2, d["errors"]
     assert scalar("SELECT COUNT(*) FROM assessment_assignments a JOIN courses c ON c.id=a.course_id WHERE c.course_code='ZT102' AND a.all_supervisors=1 AND a.lecturer_id IS NULL") == 1
     assert scalar("SELECT note FROM assessment_assignments a JOIN courses c ON c.id=a.course_id WHERE c.course_code='ZT101'") == "Ghi chú A"
-    assert scalar("SELECT name FROM semesters WHERE academic_year='2091-2092' AND term=2") == "HKII 91-92"
+    bad = send(client, admin, book(Phân_công=[PC[0], ["ZT101", "2091-2092", 1, "ZT01", "x", None], ["ZT101", "2091-2092", 1, None, None, None]]), "assessment").json()
+    msgs = {e["row"]: e["message"] for e in bad["errors"]}
+    assert not bad["ok"] and "cả hai" in msgs[2] and "Thiếu giảng viên" in msgs[3]
 
 
 def test_importing_the_same_file_again_changes_nothing(client, admin):
-    d = send(client, admin, full(), dry=False).json()
-    assert d["ok"] and d["changes"] == 0 and d["new_section_ids"] == []
-    assert all(c["tạo"] == 0 and c["cập nhật"] == 0 for c in d["counts"].values())
+    for scope, data in (("lecturers", book(Giảng_viên=GV)), ("courses", book(Môn_học=MON)),
+                        ("teaching", book(Lớp_học_phần=LOP)), ("assessment", book(Phân_công=PC))):
+        d = send(client, admin, data, scope, dry=False).json()
+        assert d["ok"] and d["changes"] == 0 and d["new_section_ids"] == [], (scope, d)
 
 
 def test_updates_are_reported_and_blank_cells_keep_old_values(client, admin):
-    gv = [GV[0], ["ZT01", "Nguyễn Zeta Mới", None], GV[2]]
-    mon = [MON[0], ["ZT101", "Môn thử một (đổi tên)", None, None], MON[2]]
-    lop = [LOP[0], ["ZT101_01", "ZT101", "2091-2092", 1, "ZT02", None], LOP[2]]
-    d = send(client, admin, book(Giảng_viên=gv, Môn_học=mon, Lớp_học_phần=lop), dry=False).json()
-    assert d["ok"] and d["changes"] == 3, d
+    d = send(client, admin, book(Giảng_viên=[GV[0], ["ZT01", "Nguyễn Zeta Mới", None], GV[2]]), "lecturers", dry=False).json()
+    assert d["ok"] and d["changes"] == 1
     assert scalar("SELECT full_name FROM lecturers WHERE lecturer_code='ZT01'") == "Nguyễn Zeta Mới"
     assert scalar("SELECT department FROM lecturers WHERE lecturer_code='ZT01'") == "Bộ môn Thử"
+    d = send(client, admin, book(Môn_học=[MON[0], ["ZT101", "Môn thử một (đổi tên)", None, None], MON[2]]), "courses", dry=False).json()
+    assert d["ok"] and d["changes"] == 1
     assert scalar("SELECT credits FROM courses WHERE course_code='ZT101'") == 3
     assert scalar("SELECT course_name FROM courses WHERE course_code='ZT101'") == "Môn thử một (đổi tên)"
-    assert d["new_section_ids"] == [] and len(d["lecturer_changed_ids"]) == 1
+    d = send(client, admin, book(Lớp_học_phần=[LOP[0], ["ZT101_01", "ZT101", "2091-2092", 1, "ZT02", None], LOP[2]]), "teaching", dry=False).json()
+    assert d["ok"] and d["changes"] == 1 and d["new_section_ids"] == [] and len(d["lecturer_changed_ids"]) == 1
     assert scalar("SELECT l.lecturer_code FROM class_sections cs JOIN lecturers l ON l.id=cs.lecturer_id WHERE cs.section_code='ZT101_01'") == "ZT02"
 
 
 def test_one_bad_row_saves_nothing_and_reports_every_error_with_row_number(client, admin):
-    before = scalar("SELECT COUNT(*) FROM lecturers")
-    gv = [GV[0], ["ZT03", "Người mới", None]]
+    before = scalar("SELECT COUNT(*) FROM courses")
     mon = [MON[0], ["ZT103", "Thiếu tín chỉ", None, None], ["ZT101", "Dòng lặp", 3, None], ["ZT101", "Dòng lặp 2", 3, None]]
-    lop = [LOP[0], ["ZT103_01", "ZT103", "2091-2092", 1, "ZT03", None], ["ZT101_02", "ZT101", "2091-2092", 7, "ZT03", None],
-           ["ZT101_03", "ZT101", "2091-92", 1, "KHONGCO", None], ["ZT101_04", "ZT101", "2091-2092", 1, "ZT03", "Sai Tên"],
-           ["ZT101_05", "KHONGMON", "2091-2092", 1, "ZT03", None], ["ZT101_06", "ZT101", "2091-2093", 1, "ZT03", None]]
-    pc = [PC[0], ["ZT101", "2091-2092", 1, "ZT03", "x", None], ["ZT101", "2091-2092", 1, None, None, None]]
-    d = send(client, admin, book(Giảng_viên=gv, Môn_học=mon, Lớp_học_phần=lop, Phân_công=pc), dry=False).json()
+    d = send(client, admin, book(Môn_học=mon), "courses", dry=False).json()
+    msgs = {e["row"]: e["message"] for e in d["errors"]}
     assert not d["ok"] and not d["applied"] and d["changes"] == 0
-    msgs = {(e["sheet"], e["row"]): e["message"] for e in d["errors"]}
-    assert "tín chỉ" in msgs[("Môn học", 2)]
-    assert "lặp" in msgs[("Môn học", 4)]
-    assert "Học kỳ" in msgs[("Lớp học phần", 3)]
-    assert "KHONGCO" in msgs[("Lớp học phần", 4)]
-    assert "Sai Tên" in msgs[("Lớp học phần", 5)]
-    assert "KHONGMON" in msgs[("Lớp học phần", 6)]
-    assert "2091-2093" in msgs[("Lớp học phần", 7)]
-    assert "cả hai" in msgs[("Phân công", 2)]
-    assert "Thiếu giảng viên" in msgs[("Phân công", 3)]
-    assert scalar("SELECT COUNT(*) FROM lecturers") == before
-    assert scalar("SELECT COUNT(*) FROM courses WHERE course_code='ZT103'") == 0
+    assert "tín chỉ" in msgs[2] and "lặp" in msgs[4]
+    assert scalar("SELECT COUNT(*) FROM courses") == before
+    lop = [LOP[0], ["ZT101_02", "ZT101", "2091-2092", 7, "ZT02", None], ["ZT101_03", "ZT101", "2091-92", 1, "KHONGCO", None],
+           ["ZT101_04", "ZT101", "2091-2092", 1, "ZT02", "Sai Tên"], ["ZT101_05", "KHONGMON", "2091-2092", 1, "ZT02", None],
+           ["ZT101_06", "ZT101", "2091-2093", 1, "ZT02", None]]
+    d = send(client, admin, book(Lớp_học_phần=lop), "teaching", dry=False).json()
+    msgs = {e["row"]: e["message"] for e in d["errors"]}
+    assert not d["ok"] and not d["applied"] and d["changes"] == 0
+    assert "Học kỳ" in msgs[2] and "KHONGCO" in msgs[3] and "Sai Tên" in msgs[4] and "KHONGMON" in msgs[5] and "2091-2093" in msgs[6]
+    assert scalar("SELECT COUNT(*) FROM class_sections WHERE section_code LIKE 'ZT101_0%' AND section_code <> 'ZT101_01'") == 0
 
 
 def test_lecturer_can_be_given_by_name_and_ambiguous_names_need_a_code(client, admin):
     by_name = book(Lớp_học_phần=[LOP[0], ["ZT102_09", "ZT102", "2091-2092", 1, None, "trần zeta hai"]])
-    d = send(client, admin, by_name).json()
+    d = send(client, admin, by_name, "teaching").json()
     assert d["ok"] and d["rows"][0]["label"].endswith("ZT02 Trần Zeta Hai")
-    send(client, admin, book(Giảng_viên=[GV[0], ["ZT04", "Trần Zeta Hai", None]]), dry=False)
-    d = send(client, admin, by_name).json()
+    send(client, admin, book(Giảng_viên=[GV[0], ["ZT04", "Trần Zeta Hai", None]]), "lecturers", dry=False)
+    d = send(client, admin, by_name, "teaching").json()
     assert not d["ok"] and "ZT02" in d["errors"][0]["message"] and "ZT04" in d["errors"][0]["message"]
 
 
@@ -150,27 +164,59 @@ def test_class_with_exams_cannot_change_course(client, admin):
     with engine.begin() as c:
         c.execute(text("INSERT INTO exams (class_section_id, exam_title, exam_type, status) VALUES (:c, 'Bài thử ZT', 'online', 'Draft')"), {"c": cs})
     try:
-        d = send(client, admin, book(Lớp_học_phần=[LOP[0], ["ZT102_01", "ZT101", "2091-2092", "2", "ZT02", None]])).json()
+        d = send(client, admin, book(Lớp_học_phần=[LOP[0], ["ZT102_01", "ZT101", "2091-2092", "2", "ZT02", None]]), "teaching").json()
         assert not d["ok"] and "bài kiểm tra" in d["errors"][0]["message"]
     finally:
         with engine.begin() as c:
             c.execute(text("DELETE FROM exams WHERE class_section_id=:c"), {"c": cs})
 
 
-def test_template_is_complete_and_round_trips_without_changes(client, admin):
-    r = client.get("/api/import/template.xlsx", headers=admin)
-    assert r.status_code == 200 and "attachment" in r.headers["content-disposition"]
-    wb = load_workbook(io.BytesIO(r.content))
-    assert wb.sheetnames == ["Hướng dẫn", "Giảng viên", "Môn học", "Lớp học phần", "Phân công", "Sinh viên"]
+def test_year_and_term_formats_and_students_never_create_semesters(client, admin):
+    forms = [("2091-2092", 1), ("2091-92", "1"), ("2091/2092", "HKI"), ("2091", "hoc ky 1")]
+    for y, t in forms:
+        d = send(client, admin, book(Lớp_học_phần=[LOP[0], ["ZT101_01", "ZT101", y, t, "ZT02", None]]), "teaching").json()
+        assert d["ok"] and d["rows"][0]["action"] == "giữ nguyên", (y, t, d)
+    for y, t, msg in (("2091-2093", 1, "năm sau"), ("20x1", 1, "không hợp lệ"), ("2091-2092", 4, "Học kỳ"), ("", 1, "Thiếu Năm học")):
+        d = send(client, admin, book(Lớp_học_phần=[LOP[0], ["ZT101_01", "ZT101", y, t, "ZT02", None]]), "teaching").json()
+        assert not d["ok"] and msg in d["errors"][0]["message"], (y, t, d)
+    before = scalar("SELECT COUNT(*) FROM semesters")
+    d = send(client, admin, book(Sinh_viên=[SV[0] + ["Năm học", "Học kỳ"], ["ZT020", "Sinh viên Hai Mươi", "ZT23A", "ZT101_01", "2092-2093", 1]]), "students", dry=False).json()
+    assert not d["ok"] and "Chưa có học kỳ" in d["errors"][0]["message"]
+    assert scalar("SELECT COUNT(*) FROM semesters") == before
+    d = send(client, admin, book(Sinh_viên=[SV[0] + ["Năm học", "Học kỳ"], ["ZT021", "Sinh viên Hai Mốt", "ZT23A", "ZT101_01", "2091-2092", None]]), "students").json()
+    assert not d["ok"] and "Thiếu Học kỳ" in d["errors"][0]["message"]
+
+
+def test_students_can_be_given_a_program_that_contains_the_class_course(client, admin):
+    prog = scalar("SELECT code FROM programs ORDER BY id LIMIT 1")
+    head = SV[0] + ["Năm học", "Học kỳ", "Mã CTĐT"]
+    bad = send(client, admin, book(Sinh_viên=[head, ["ZT931", "Sinh viên Ba Mốt", "ZT23A", "ZT101_01", None, None, "KHONGCO"]]), "students").json()
+    assert not bad["ok"] and "KHONGCO" in bad["errors"][0]["message"]
+    ok = send(client, admin, book(Sinh_viên=[head, ["ZT931", "Sinh viên Ba Mốt", "ZT23A", "ZT101_01", None, None, prog]]), "students", dry=False).json()
+    assert ok["ok"] and ok["applied"], ok["errors"]
+    assert scalar("SELECT p.code FROM students s JOIN programs p ON p.id=s.program_id WHERE s.student_code='ZT931'") == prog
+    again = send(client, admin, book(Sinh_viên=[head, ["ZT931", "Sinh viên Ba Mốt", "ZT23A", "ZT101_01", None, None, prog]]), "students").json()
+    assert again["ok"] and again["changes"] == 0
+
+
+def test_templates_are_per_kind_and_round_trip_without_changes(client, admin):
+    names = {"lecturers": ["Hướng dẫn", "Giảng viên"], "courses": ["Hướng dẫn", "Môn học"],
+             "teaching": ["Hướng dẫn", "Lớp học phần", "Tra cứu GV", "Tra cứu môn", "Tra cứu học kỳ"],
+             "assessment": ["Hướng dẫn", "Phân công", "Tra cứu GV", "Tra cứu môn", "Tra cứu học kỳ"],
+             "students": ["Hướng dẫn", "Sinh viên", "Tra cứu lớp HP", "Tra cứu học kỳ"]}
     n_lec = scalar("SELECT COUNT(*) FROM lecturers")
-    assert wb["Giảng viên"].max_row == n_lec + 1
-    assert "VLOOKUP" in wb["Lớp học phần"]["G2"].value and "VLOOKUP" in wb["Lớp học phần"]["C2"].value
-    assert {dv.type for dv in wb["Lớp học phần"].data_validations.dataValidation} == {"list"}
-    d = send(client, admin, r.content).json()
-    assert d["ok"], d["errors"]
-    assert d["changes"] == 0
-    assert d["counts"]["Giảng viên"]["giữ nguyên"] == n_lec
-    assert d["counts"]["Lớp học phần"] == {"tạo": 0, "cập nhật": 0, "giữ nguyên": 0, "lỗi": 0}
+    for scope, sheets in names.items():
+        r = client.get(f"/api/import/template.xlsx?scope={scope}", headers=admin)
+        assert r.status_code == 200 and "attachment" in r.headers["content-disposition"]
+        wb = load_workbook(io.BytesIO(r.content))
+        assert wb.sheetnames == sheets, scope
+        d = send(client, admin, r.content, scope).json()
+        assert d["ok"], (scope, d["errors"])
+        assert d["changes"] == 0, scope
+        if scope == "lecturers":
+            assert wb["Giảng viên"].max_row == n_lec + 1 and d["counts"]["Giảng viên"]["giữ nguyên"] == n_lec
+        if scope == "teaching":
+            assert "VLOOKUP" in wb["Lớp học phần"]["G2"].value and "Tra cứu GV" in wb["Lớp học phần"]["G2"].value
 
 
 SV = [["MSSV", "Họ và tên", "Lớp sinh hoạt", "Mã lớp HP"], ["ZT001", "Sinh viên Zeta Một", "ZT23A", "ZT101_01"],
@@ -179,29 +225,28 @@ SV = [["MSSV", "Họ và tên", "Lớp sinh hoạt", "Mã lớp HP"], ["ZT001", 
 
 
 def with_students(rows):
-    lop = [LOP[0], LOP[1], ["ZT102_01", "ZT102", "2091-2092", "HKII", "ZT02", None]]
-    return book(Giảng_viên=GV, Môn_học=MON, Lớp_học_phần=lop, Sinh_viên=rows)
+    return book(Sinh_viên=rows)
 
 
-def test_students_sheet_creates_students_and_enrolls_them_in_sections_of_the_same_file(client, admin):
-    d = send(client, admin, with_students(SV)).json()
+def test_students_import_creates_students_and_enrolls_them_in_existing_sections(client, admin):
+    d = send(client, admin, with_students(SV), "students").json()
     assert d["ok"], d["errors"]
     assert d["counts"]["Sinh viên"]["tạo"] == 3 and d["counts"]["Sinh viên"]["cập nhật"] == 1
     assert scalar("SELECT COUNT(*) FROM students WHERE student_code LIKE 'ZT0%'") == 0
-    d = send(client, admin, with_students(SV), dry=False).json()
+    d = send(client, admin, with_students(SV), "students", dry=False).json()
     assert d["applied"], d["errors"]
     assert scalar("SELECT COUNT(*) FROM students WHERE student_code LIKE 'ZT0%'") == 3
-    assert scalar("SELECT COUNT(*) FROM enrollments e JOIN class_sections cs ON cs.id=e.class_section_id WHERE cs.section_code LIKE 'ZT10%'") == 3
-    again = send(client, admin, with_students(SV)).json()
+    assert scalar("SELECT COUNT(*) FROM enrollments e JOIN class_sections cs ON cs.id=e.class_section_id WHERE cs.section_code LIKE 'ZT10%' AND e.student_id IN (SELECT id FROM students WHERE student_code LIKE 'ZT0%')") == 3
+    again = send(client, admin, with_students(SV), "students").json()
     assert again["ok"] and again["changes"] == 0
 
 
 def test_students_sheet_reports_unknown_section_and_updates_names(client, admin):
     bad = with_students([SV[0], ["ZT004", "Sinh viên Bốn", "ZT23A", "ZT999_01"], ["ZT005", "Sinh viên Năm", "ZT23A", "ZT101_01"]])
-    d = send(client, admin, bad).json()
+    d = send(client, admin, bad, "students").json()
     assert not d["ok"] and d["n_errors"] == 1 and "ZT999_01" in d["errors"][0]["message"] and d["errors"][0]["row"] == 2
     renamed = with_students([["MSSV", "Họ và tên", "Lớp sinh hoạt", "Mã lớp HP"], ["ZT001", "Sinh viên Zeta Một (đổi)", "ZT23B", "ZT101_01"]])
-    r = send(client, admin, renamed, dry=False).json()
+    r = send(client, admin, renamed, "students", dry=False).json()
     assert r["ok"] and r["counts"]["Sinh viên"]["cập nhật"] == 1
     assert scalar("SELECT full_name FROM students WHERE student_code='ZT001'") == "Sinh viên Zeta Một (đổi)"
     assert scalar("SELECT class_name FROM students WHERE student_code='ZT001'") == "ZT23B"

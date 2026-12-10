@@ -10,7 +10,7 @@ export const MENUS = {
     ['Bắt đầu', [['/', 'Tổng quan', [], 'Mức hoàn thiện thiết lập và những việc còn thiếu']]],
     ['Đào tạo', [['/programs', 'Chương trình đào tạo', [], 'Khai báo chương trình, chuẩn đầu ra (PLO) và chỉ báo đo (PI)'],
       ['/courses', 'Học phần', [], 'Đề cương, chuẩn đầu ra môn học (CLO) và liên kết CLO với PI'],
-      ['/import', 'Nhập từ Excel', [], 'Nhập hàng loạt giảng viên, môn học, lớp học phần và phân công']]],
+      ['/import', 'Nhập từ Excel', [], 'Nhập riêng từng loại: giảng viên, môn học, phân công giảng dạy, phân công đánh giá PI, sinh viên']]],
     ['Giảng dạy', [['/sections', 'Lớp học phần', ['/exams'], 'Mở lớp, phân công giảng viên, đưa danh sách sinh viên, nối với Moodle'],
       ['/questions', 'Ngân hàng câu hỏi', [], 'Kho câu hỏi dùng chung của các môn']]],
     ['Đánh giá', [['/pi-plans', 'Kế hoạch đo chỉ báo (PI)', [], 'Chọn môn và học kỳ lấy số liệu để đo từng chỉ báo'],

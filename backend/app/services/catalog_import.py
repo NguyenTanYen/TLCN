@@ -70,12 +70,21 @@ SHEETS = {
         ("cls", "Lớp sinh hoạt", STUDENT_CLASS, 16),
         ("section", "Mã lớp HP", ("ma lop hp", "ma lop hoc phan", "ma lop", "section code"), 18),
         ("year", "Năm học", ("nam hoc", "nam"), 12),
-        ("term", "Học kỳ", ("hoc ky", "hk"), 9)]),
+        ("term", "Học kỳ", ("hoc ky", "hk"), 9),
+        ("program", "Mã CTĐT", ("ma ctdt", "ma chuong trinh", "chuong trinh dao tao", "ctdt"), 12)]),
 }
 REQUIRED = {"lecturers": ("code", "name"), "courses": ("code", "name"), "sections": ("code", "course", "year", "term"),
             "assignments": ("course", "year", "term"), "students": ("code",)}
 NEED_LECTURER = ("sections", "assignments")
 ORDER = ("lecturers", "courses", "sections", "assignments", "students")
+SCOPES = {
+    "lecturers": ("Giảng viên", ("lecturers",)),
+    "courses": ("Môn học", ("courses",)),
+    "teaching": ("Phân công giảng dạy", ("sections",)),
+    "assessment": ("Phân công đánh giá PI", ("assignments",)),
+    "students": ("Sinh viên theo lớp", ("students",)),
+}
+LEC_REF, COURSE_REF, SECTION_REF, TERM_REF = "Tra cứu GV", "Tra cứu môn", "Tra cứu lớp HP", "Tra cứu học kỳ"
 ACTIONS = ("tạo", "cập nhật", "giữ nguyên")
 
 COURSE_TEXT = {"course_structure": ("structure", "Cấu trúc", 30), "prerequisites": ("prereq", "Học phần tiên quyết", 255),
@@ -212,18 +221,29 @@ def read_sheet(ws, key: str) -> list[tuple[int, dict]]:
     raise ImportFileError(f"Sheet \"{SHEETS[key][0]}\" không có dòng tiêu đề chứa các cột bắt buộc: {labels}")
 
 
-def read_book(data: bytes) -> dict[str, list[tuple[int, dict]]]:
+def scope_keys(scope: str) -> tuple[str, ...]:
+    if scope not in SCOPES:
+        raise ImportFileError("Loại nhập không hợp lệ: " + ", ".join(SCOPES))
+    return SCOPES[scope][1]
+
+
+def read_book(data: bytes, scope: str) -> dict[str, list[tuple[int, dict]]]:
+    keys = scope_keys(scope)
     try:
         wb = load_workbook(io.BytesIO(data), data_only=True)
     except Exception as ex:
         raise ImportFileError(f"Không đọc được file Excel (.xlsx): {ex}")
+    strange = [SHEETS[k][0] for k in ORDER if k not in keys and sheet_for(wb, k) is not None]
+    if strange:
+        raise ImportFileError(f"File có sheet \"{', '.join(strange)}\" thuộc mục nhập khác – mỗi mục dùng file mẫu riêng, "
+                              f"mục \"{SCOPES[scope][0]}\" chỉ đọc sheet \"{SHEETS[keys[0]][0]}\"")
     out = {}
-    for key in ORDER:
+    for key in keys:
         ws = sheet_for(wb, key)
         if ws is not None:
             out[key] = read_sheet(ws, key)
     if not out:
-        raise ImportFileError("File không có sheet nào đúng tên: " + ", ".join(f'"{SHEETS[k][0]}"' for k in ORDER))
+        raise ImportFileError("File không có sheet đúng tên: " + ", ".join(f'"{SHEETS[k][0]}"' for k in keys))
     return out
 
 
@@ -242,6 +262,7 @@ class Run:
         self.seen: dict[str, set] = {k: set() for k in ORDER}
         self.new_sections: list[int] = []
         self.lecturer_changed: list[int] = []
+        self.pi_scopes: set[tuple[int, int]] = set()
 
     def done(self, key: str, row: int, action: str, label: str, detail: str = ""):
         self.counts[key][action] += 1
@@ -260,14 +281,14 @@ class Run:
         if code:
             l = self.lecs.get(code.upper())
             if not l:
-                raise RowError(f"Mã GV '{code}' chưa có – thêm giảng viên ở sheet \"Giảng viên\" hoặc sửa mã")
+                raise RowError(f"Mã GV '{code}' chưa có – thêm giảng viên ở mục nhập \"Giảng viên\" trước, hoặc sửa mã")
             if name and not name.startswith("⚠") and fold(name) != fold(l.full_name):
                 raise RowError(f"Mã GV {l.lecturer_code} là \"{l.full_name}\", không phải \"{name}\" – xóa cột Họ tên GV hoặc sửa lại cho khớp")
             return l
         if name:
             hit = [l for l in self.lecs.values() if fold(l.full_name) == fold(name)]
             if not hit:
-                raise RowError(f"Không có giảng viên tên \"{name}\" – nhập Mã GV hoặc thêm ở sheet \"Giảng viên\"")
+                raise RowError(f"Không có giảng viên tên \"{name}\" – nhập Mã GV, hoặc thêm giảng viên ở mục nhập \"Giảng viên\" trước")
             if len(hit) > 1:
                 raise RowError(f"Có {len(hit)} giảng viên cùng tên \"{name}\" ({', '.join(l.lecturer_code for l in hit)}) – hãy nhập Mã GV")
             return hit[0]
@@ -278,7 +299,7 @@ class Run:
             raise RowError("Thiếu Mã môn")
         c = self.courses.get(code.upper())
         if not c:
-            raise RowError(f"Mã môn '{code}' chưa có – thêm ở sheet \"Môn học\" hoặc sửa mã")
+            raise RowError(f"Mã môn '{code}' chưa có – thêm môn ở mục nhập \"Môn học\" trước, hoặc sửa mã")
         return c
 
     def semester(self, year: str, term: str) -> tuple[int, str]:
@@ -431,11 +452,14 @@ class Run:
     def section(self, code: str, year: str, term: str) -> ClassSection:
         q = self.db.query(ClassSection).filter(ClassSection.section_code == code)
         if year or term:
-            sid, _ = self.semester(year, term)
+            y, t = year_of(year), term_of(term)
+            sid = self.db.execute(text("SELECT id FROM semesters WHERE academic_year=:y AND term=:t"), {"y": y, "t": t}).scalar()
+            if not sid:
+                raise RowError(f"Chưa có học kỳ {semester_name(y, t)} – sinh viên chỉ ghi danh vào lớp đã có; nhập lớp ở mục \"Phân công giảng dạy\" trước")
             q = q.filter(ClassSection.semester_id == sid)
         hit = q.all()
         if not hit:
-            raise RowError(f"Lớp học phần '{code}' chưa có – thêm ở sheet \"Lớp học phần\" hoặc sửa mã")
+            raise RowError(f"Lớp học phần '{code}' chưa có – thêm lớp ở mục nhập \"Phân công giảng dạy\" trước, hoặc sửa mã")
         if len(hit) > 1:
             raise RowError(f"Mã lớp '{code}' có ở nhiều học kỳ – nhập thêm Năm học và Học kỳ")
         return hit[0]
@@ -463,6 +487,18 @@ class Run:
                     if cls and st.class_name != cls:
                         ch.append(f"lớp SH \"{st.class_name or ''}\" → \"{cls}\""); st.class_name = cls
                 new_student = "sinh viên mới" in ch
+                if v.get("program"):
+                    prog = self.programs.get(v["program"].upper())
+                    if not prog:
+                        raise RowError(f"Mã CTĐT '{v['program']}' chưa có trong hệ thống")
+                    if cs and not self.db.execute(text("SELECT 1 FROM program_courses WHERE program_id=:p AND course_id=:c"),
+                                                  {"p": prog.id, "c": cs.course_id}).scalar():
+                        raise RowError(f"Môn của lớp {cs.section_code} không thuộc CTĐT {prog.code}")
+                    if st.program_id != prog.id:
+                        ch.append(f"CTĐT → {prog.code}"); st.program_id = prog.id
+                        self.pi_scopes.update(self.db.execute(text("SELECT DISTINCT cs.course_id, cs.semester_id FROM enrollments e JOIN class_sections cs ON cs.id=e.class_section_id WHERE e.student_id=:s"), {"s": st.id}).all())
+                        if cs:
+                            self.pi_scopes.add((cs.course_id, cs.semester_id))
                 if cs:
                     en = self.db.get(Enrollment, (cs.id, st.id))
                     if not en:
@@ -514,8 +550,8 @@ def students_template() -> bytes:
     return buf.getvalue()
 
 
-def run_import(db: Session, data: bytes, apply: bool) -> dict:
-    book = read_book(data)
+def run_import(db: Session, data: bytes, apply: bool, scope: str) -> dict:
+    book = read_book(data, scope)
     run = Run(db)
     try:
         for key in ORDER:
@@ -525,12 +561,16 @@ def run_import(db: Session, data: bytes, apply: bool) -> dict:
             db.rollback()
         else:
             db.commit()
+            if run.pi_scopes:
+                from . import results
+                for course_id, semester_id in sorted(run.pi_scopes):
+                    results.recompute_pi_plans(db, course_id=course_id, semester_id=semester_id)
     except SQLAlchemyError as ex:
         db.rollback()
         run.errors.append({"sheet": "", "key": "", "row": None, "message": f"Lỗi cơ sở dữ liệu: {str(getattr(ex, 'orig', ex))[:300]}"})
     ok = not run.errors
     changes = sum(c[a] for c in run.counts.values() for a in ("tạo", "cập nhật"))
-    return {"ok": ok, "applied": ok and apply, "dry_run": not apply, "sheets": [SHEETS[k][0] for k in ORDER if k in book],
+    return {"ok": ok, "applied": ok and apply, "dry_run": not apply, "scope": scope, "sheets": [SHEETS[k][0] for k in ORDER if k in book],
             "counts": {SHEETS[k][0]: run.counts[k] for k in ORDER if k in book}, "changes": changes if ok else 0,
             "errors": run.errors[:500], "n_errors": len(run.errors), "rows": run.rows[:SHOWN_ROWS], "truncated": len(run.rows) > SHOWN_ROWS,
             "new_semesters": run.new_sems if ok else [], "new_section_ids": run.new_sections if ok and apply else [],
@@ -556,103 +596,123 @@ def _style(ws, last: int, ncols: int, auto_cols: tuple[int, ...] = ()):
                 c.fill = AUTO
 
 
-def template_xlsx(db: Session) -> bytes:
+COMMON = [
+    "• Dòng 1 của sheet là tiêu đề, giữ nguyên tên cột. Mỗi dòng dưới là một bản ghi. Dòng trống hoặc dòng bắt đầu bằng # bị bỏ qua.",
+    "• Cách làm: điền file → vào menu \"Nhập từ Excel\", chọn đúng mục → chọn file → xem trước → bấm \"Nhập vào hệ thống\".",
+    "• Nhập lại dòng đã có thì cập nhật (nếu có thay đổi) chứ không tạo trùng.",
+    "• Có dù chỉ một dòng lỗi thì KHÔNG lưu gì cả; sửa theo danh sách lỗi (có số dòng) rồi chọn lại file.",
+]
+GUIDE = {
+    "lecturers": ["NHẬP DANH SÁCH GIẢNG VIÊN", "",
+        "Mỗi dòng một giảng viên: Mã GV (khóa), Họ và tên, Bộ môn. Mã GV nên trùng tên đăng nhập hoặc mã số (idnumber) trên Moodle để giảng viên vào bằng SSO.",
+        "Giảng viên đã có thì cập nhật họ tên/bộ môn nếu khác. Sheet này đã điền sẵn giảng viên hiện có."],
+    "courses": ["NHẬP DANH SÁCH MÔN HỌC", "",
+        "Khóa: Mã môn. Môn mới bắt buộc có Mã môn, Tên môn, Số tín chỉ. Chỉ tiêu đạt CĐR để trống = 75%. Đơn vị quản lý để trống = Khoa Công nghệ Thông tin.",
+        "Mã CTĐT (cách nhau dấu phẩy) để trống = gắn môn mới vào mọi chương trình đào tạo, giống khi thêm tay; môn đã có thì ô trống nghĩa là giữ nguyên.",
+        "Với môn đã có, chỉ các ô có điền mới được cập nhật; ô để trống không xóa dữ liệu cũ."],
+    "teaching": ["PHÂN CÔNG GIẢNG DẠY: GIẢNG VIÊN NÀO DẠY MÔN NÀO, LỚP HỌC PHẦN NÀO", "",
+        "Mỗi dòng một lớp học phần: Mã lớp HP, Mã môn, Năm học, Học kỳ và giảng viên phụ trách. Khóa: (Học kỳ + Mã lớp HP).",
+        "Giảng viên và môn học phải có sẵn trong hệ thống (nhập ở mục \"Giảng viên\", \"Môn học\" trước). Sheet \"Tra cứu GV\" và \"Tra cứu môn\" chỉ để tham khảo, không nhập.",
+        "Chọn giảng viên: nhập Mã GV (cột Họ tên tự hiện) hoặc để trống Mã GV và chọn Họ tên GV; trùng tên thì phải nhập mã.",
+        "Năm học viết dạng 2026-2027 (chấp nhận 2026-27 hoặc 2026/2027; năm sau phải bằng năm trước + 1). Học kỳ chọn 1, 2 hoặc 3 (3 là học kỳ hè); cũng nhận HKI, HKII. Sheet \"Tra cứu học kỳ\" liệt kê các học kỳ đã có. Gõ một học kỳ chưa có thì hệ thống tạo mới kèm ngày mặc định và báo ở bước xem trước: kiểm kỹ để không tạo nhầm học kỳ do gõ sai năm.",
+        "Đổi giảng viên của lớp đã có là cập nhật; lớp đã có bài kiểm tra thì không đổi được môn học."],
+    "assessment": ["PHÂN CÔNG ĐÁNH GIÁ PI: AI CHỊU TRÁCH NHIỆM ĐO PI Ở MÔN NÀO", "",
+        "Mỗi dòng: một môn, một học kỳ, một giảng viên. Khóa: (Học kỳ + Mã môn + Giảng viên). Việc này khác với phân công giảng dạy: nó quyết định ai nhập kết quả đo PI của môn.",
+        "Môn tiểu luận/khóa luận không có giảng viên riêng: để trống Mã GV và đánh dấu x ở cột \"Tất cả GV hướng dẫn\".",
+        "Giảng viên và môn phải có sẵn trong hệ thống. Sheet \"Tra cứu GV\" và \"Tra cứu môn\" chỉ để tham khảo, không nhập."],
+    "students": ["NHẬP SINH VIÊN VÀ GHI DANH VÀO LỚP HỌC PHẦN", "",
+        "Mỗi dòng: một sinh viên (MSSV, Họ và tên, Lớp sinh hoạt) và lớp học phần sinh viên đó học (Mã lớp HP). Sinh viên học nhiều lớp thì viết nhiều dòng.",
+        "Lớp học phần phải có sẵn (nhập ở mục \"Phân công giảng dạy\" trước). Sheet \"Tra cứu lớp HP\" và \"Tra cứu học kỳ\" chỉ để tham khảo. Chỉ cần ghi Năm học + Học kỳ khi cùng một mã lớp có ở nhiều học kỳ; khi đó phải ghi cả hai cột. Học kỳ phải là học kỳ đã có lớp đó (sinh viên không tạo học kỳ mới).",
+        "Mã CTĐT (không bắt buộc): chương trình đào tạo của sinh viên; dùng để tính PI/PLO đúng chương trình. Môn của lớp phải thuộc CTĐT đó; để trống thì giữ nguyên. Để trống Mã lớp HP thì chỉ tạo/cập nhật hồ sơ sinh viên, không ghi danh. Sinh viên đã có thì cập nhật tên/lớp sinh hoạt nếu khác.",
+        "Sau khi nhập, vào trang lớp bấm nút đồng bộ Moodle để ghi danh sinh viên lên khóa học Moodle."],
+}
+
+
+def _ref_sheet(wb, title: str, header: list[str], rows: list, widths: list[int]) -> int:
+    ws = wb.create_sheet(title)
+    _head(ws, header, widths)
+    for r in rows:
+        ws.append(list(r))
+    _style(ws, max(len(rows) + 1, 2), len(header))
+    return max(len(rows) + 1, 400)
+
+
+def _semester_support(wb, ws, db: Session, year_col: str, term_col: str, n: int):
+    sems = db.execute(text("SELECT academic_year, term, name, start_date, end_date FROM semesters ORDER BY academic_year DESC, term DESC")).all()
+    ns = _ref_sheet(wb, TERM_REF, ["Năm học", "Học kỳ", "Tên", "Bắt đầu", "Kết thúc"], sems, [12, 9, 16, 12, 12])
+    years = list(dict.fromkeys(r[0] for r in sems))
+    for r in range(2, n + 1):
+        ws[f"{year_col}{r}"].number_format = "@"
+    if years:
+        dv = DataValidation(type="list", formula1='"' + ",".join(years[:20]) + '"', allow_blank=True, showErrorMessage=False)
+        dv.add(f"{year_col}2:{year_col}{n}")
+        ws.add_data_validation(dv)
+    dv = DataValidation(type="list", formula1='"1,2,3"', allow_blank=True, errorTitle="Học kỳ", error="Nhập 1, 2 hoặc 3 (3 là học kỳ hè)")
+    dv.add(f"{term_col}2:{term_col}{n}")
+    ws.add_data_validation(dv)
+
+
+def template_xlsx(db: Session, scope: str) -> bytes:
+    keys = scope_keys(scope)
+    key = keys[0]
     wb = Workbook()
     g = wb.active
     g.title = "Hướng dẫn"
-    for line in [
-        "NHẬP GIẢNG VIÊN, MÔN HỌC, LỚP HỌC PHẦN, PHÂN CÔNG VÀ SINH VIÊN BẰNG EXCEL",
-        "",
-        "Cách làm: điền các sheet cần thiết → vào menu \"Nhập từ Excel\" → chọn file → xem trước → bấm \"Nhập vào hệ thống\".",
-        "Chỉ cần điền sheet nào bạn muốn nhập; sheet để trống hoặc xóa đi sẽ được bỏ qua. Hệ thống xử lý theo thứ tự: Giảng viên → Môn học → Lớp học phần → Phân công → Sinh viên,",
-        "nên lớp học phần và phân công có thể dùng ngay mã giảng viên/mã môn vừa khai báo trong cùng file.",
-        "",
-        "Quy tắc chung",
-        "• Dòng 1 của mỗi sheet là tiêu đề, giữ nguyên tên cột. Mỗi dòng dưới là một bản ghi. Dòng trống hoặc dòng bắt đầu bằng # bị bỏ qua.",
-        "• Nhập lại một dòng đã có thì hệ thống cập nhật (nếu có thay đổi) chứ không tạo trùng. Khóa: Mã GV; Mã môn; (Học kỳ + Mã lớp HP); (Học kỳ + Mã môn + Giảng viên).",
-        "• Có dù chỉ một dòng lỗi thì KHÔNG lưu gì cả; sửa theo danh sách lỗi (có số dòng) rồi chọn lại file.",
-        "• Ô nền xám (Tên môn, Họ tên GV) tự hiện khi bạn nhập mã – không cần gõ.",
-        "",
-        "Chọn giảng viên",
-        "• Cách 1: nhập Mã GV (hoặc chọn từ danh sách thả xuống) → cột Họ tên GV tự hiện.",
-        "• Cách 2: để trống Mã GV, chọn Họ tên GV từ danh sách thả xuống (ghi đè ô xám). Nếu trùng tên với giảng viên khác, hệ thống yêu cầu nhập mã.",
-        "• Giảng viên mới phải có ở sheet Giảng viên (hoặc đã có trong hệ thống). Mã GV nên trùng tên đăng nhập hoặc mã số (idnumber) trên Moodle để giảng viên vào bằng SSO.",
-        "",
-        "Học kỳ",
-        "• Năm học viết dạng 2026-2027; Học kỳ nhập 1, 2 hoặc 3 (3 là học kỳ hè). Học kỳ chưa có trong hệ thống sẽ được tạo tự động (xem ở bước xem trước).",
-        "",
-        "Môn học",
-        "• Môn mới bắt buộc có Mã môn, Tên môn, Số tín chỉ. Chỉ tiêu đạt CĐR để trống = 75%. Đơn vị quản lý để trống = Khoa Công nghệ Thông tin.",
-        "• Mã CTĐT (cách nhau dấu phẩy) để trống = gắn môn mới vào mọi chương trình đào tạo, giống khi thêm tay; môn đã có thì ô trống nghĩa là giữ nguyên.",
-        "• Với môn đã có, chỉ các ô có điền mới được cập nhật; ô để trống không xóa dữ liệu cũ.",
-        "",
-        "Sinh viên",
-        "• Mỗi dòng: một sinh viên (MSSV, Họ và tên, Lớp sinh hoạt) và lớp học phần sinh viên đó học (Mã lớp HP). Sinh viên học nhiều lớp thì viết nhiều dòng.",
-        "• Mã lớp HP có thể là lớp vừa khai báo ở sheet Lớp học phần trong cùng file. Chỉ cần ghi Năm học + Học kỳ khi cùng một mã lớp có ở nhiều học kỳ.",
-        "• Để trống Mã lớp HP thì chỉ tạo/cập nhật hồ sơ sinh viên, không ghi danh. Sinh viên đã có thì cập nhật tên/lớp sinh hoạt nếu khác.",
-        "• Sau khi nhập, vào trang lớp bấm nút đồng bộ Moodle để ghi danh sinh viên lên khóa học Moodle.",
-        "",
-        "Phân công đánh giá PI",
-        "• Mỗi dòng: một môn, một học kỳ, một giảng viên. Môn tiểu luận/khóa luận không có giảng viên riêng: để trống Mã GV và đánh dấu x ở cột \"Tất cả GV hướng dẫn\".",
-    ]:
+    for line in [*GUIDE[scope], "", "Quy tắc chung", *COMMON]:
         g.append([line])
     g.column_dimensions["A"].width = 150
     g["A1"].font = Font(bold=True, size=13)
-    for row in g.iter_rows(min_row=2, max_col=1):
-        t = row[0].value or ""
-        if t and not t.startswith("•") and len(t) < 30:
-            row[0].font = Font(bold=True)
 
-    lecs = db.execute(text("SELECT lecturer_code, full_name, department FROM lecturers ORDER BY lecturer_code")).all()
-    courses = db.execute(text("""SELECT course_code, course_name, credits, credits_theory, credits_practice, course_structure, prerequisites,
-                                        clo_target_pct, managing_unit, description FROM courses ORDER BY course_code""")).all()
+    title, _, cols = SHEETS[key]
+    ws = wb.create_sheet(title)
+    _head(ws, [c[1] for c in cols], [c[3] for c in cols])
 
-    def make(key: str):
-        title, _, cols = SHEETS[key]
-        ws = wb.create_sheet(title)
-        _head(ws, [c[1] for c in cols], [c[3] for c in cols])
-        return ws, cols
-
-    ws, cols = make("lecturers")
-    for l in lecs:
-        ws.append(list(l))
-    _style(ws, max(len(lecs) + 1, 2), len(cols))
-    nl = max(len(lecs) + 1, 500)
-
-    ws, cols = make("courses")
-    for c in courses:
-        ws.append([c.course_code, c.course_name, c.credits, c.credits_theory, c.credits_practice, c.course_structure, c.prerequisites,
-                   float(c.clo_target_pct) if c.clo_target_pct is not None else None, c.managing_unit, None, c.description])
-    ws.append(["#NEWC101", "# Ví dụ: môn mới (dòng bắt đầu bằng # bị bỏ qua)", 3, 2, 1, "3(2:1:6)", "", 75, "", "", ""])
-    _style(ws, len(courses) + 2, len(cols))
-    nc = max(len(courses) + 2, 1000)
-
-    def with_lookups(key: str, example: list, lec_col: str, lec_name_col: str, course_col: str, course_name_col: str, term_col: str):
-        ws, cols = make(key)
+    if key == "lecturers":
+        rows = db.execute(text("SELECT lecturer_code, full_name, department FROM lecturers ORDER BY lecturer_code")).all()
+        for r in rows:
+            ws.append(list(r))
+        _style(ws, max(len(rows) + 1, 2), len(cols))
+    elif key == "courses":
+        rows = db.execute(text("""SELECT course_code, course_name, credits, credits_theory, credits_practice, course_structure, prerequisites,
+                                         clo_target_pct, managing_unit, description FROM courses ORDER BY course_code""")).all()
+        for c in rows:
+            ws.append([c.course_code, c.course_name, c.credits, c.credits_theory, c.credits_practice, c.course_structure, c.prerequisites,
+                       float(c.clo_target_pct) if c.clo_target_pct is not None else None, c.managing_unit, None, c.description])
+        ws.append(["#NEWC101", "# Ví dụ: môn mới (dòng bắt đầu bằng # bị bỏ qua)", 3, 2, 1, "3(2:1:6)", "", 75, "", "", ""])
+        _style(ws, len(rows) + 2, len(cols))
+    elif key in ("sections", "assignments"):
+        lecs = db.execute(text("SELECT lecturer_code, full_name FROM lecturers ORDER BY lecturer_code")).all()
+        courses = db.execute(text("SELECT course_code, course_name FROM courses ORDER BY course_code")).all()
+        nl = _ref_sheet(wb, LEC_REF, ["Mã GV", "Họ và tên"], lecs, [14, 30])
+        nc = _ref_sheet(wb, COURSE_REF, ["Mã môn", "Tên môn"], courses, [14, 36])
+        if key == "sections":
+            example, lec_col, lec_name, course_col, course_name, term_col = ["#BDES333877_01", "BDES333877", "", "2026-2027", 1, "GV001", ""], "F", "G", "B", "C", "E"
+        else:
+            example, lec_col, lec_name, course_col, course_name, term_col = ["#BDES333877", "", "2026-2027", 1, "GV001", "", "", "Đánh giá theo 7 CĐR"], "E", "F", "A", "B", "D"
         ws.append(example)
         n = 400
         for r in range(2, n + 1):
-            ws[f"{course_name_col}{r}"] = f"=IF({course_col}{r}=\"\",\"\",IFERROR(VLOOKUP({course_col}{r},'Môn học'!$A$2:$B${nc},2,FALSE),\"⚠ chưa có mã môn này\"))"
-            ws[f"{lec_name_col}{r}"] = f"=IF({lec_col}{r}=\"\",\"\",IFERROR(VLOOKUP({lec_col}{r},'Giảng viên'!$A$2:$B${nl},2,FALSE),\"⚠ chưa có mã GV này\"))"
-        _style(ws, n, len(cols), (ord(course_name_col) - 64, ord(lec_name_col) - 64))
-        for col, formula in ((course_col, f"'Môn học'!$A$2:$A${nc}"), (lec_col, f"'Giảng viên'!$A$2:$A${nl}"),
-                                   (lec_name_col, f"'Giảng viên'!$B$2:$B${nl}")):
+            ws[f"{course_name}{r}"] = f"=IF({course_col}{r}=\"\",\"\",IFERROR(VLOOKUP({course_col}{r},'{COURSE_REF}'!$A$2:$B${nc},2,FALSE),\"⚠ chưa có mã môn này\"))"
+            ws[f"{lec_name}{r}"] = f"=IF({lec_col}{r}=\"\",\"\",IFERROR(VLOOKUP({lec_col}{r},'{LEC_REF}'!$A$2:$B${nl},2,FALSE),\"⚠ chưa có mã GV này\"))"
+        _style(ws, n, len(cols), (ord(course_name) - 64, ord(lec_name) - 64))
+        for col, formula in ((course_col, f"'{COURSE_REF}'!$A$2:$A${nc}"), (lec_col, f"'{LEC_REF}'!$A$2:$A${nl}"),
+                             (lec_name, f"'{LEC_REF}'!$B$2:$B${nl}")):
             dv = DataValidation(type="list", formula1=formula, allow_blank=True, showErrorMessage=False)
             dv.add(f"{col}2:{col}{n}")
             ws.add_data_validation(dv)
-        dv = DataValidation(type="list", formula1='"1,2,3"', allow_blank=True, errorTitle="Học kỳ", error="Nhập 1, 2 hoặc 3 (3 là học kỳ hè)")
-        dv.add(f"{term_col}2:{term_col}{n}")
+        year_col = "D" if key == "sections" else "C"
+        _semester_support(wb, ws, db, year_col, term_col, n)
+    else:
+        secs = db.execute(text("""SELECT cs.section_code, c.course_code, s.academic_year, s.term
+                                  FROM class_sections cs JOIN courses c ON c.id=cs.course_id JOIN semesters s ON s.id=cs.semester_id
+                                  ORDER BY s.academic_year DESC, s.term DESC, cs.section_code""")).all()
+        ns = _ref_sheet(wb, SECTION_REF, ["Mã lớp HP", "Mã môn", "Năm học", "Học kỳ"], secs, [18, 14, 12, 9])
+        ws.append(["#23110001", "# Ví dụ: Nguyễn Văn A", "231101A", "BDES333877_01", "2026-2027", 1, "CNTT"])
+        _style(ws, 2, len(cols))
+        dv = DataValidation(type="list", formula1=f"'{SECTION_REF}'!$A$2:$A${ns}", allow_blank=True, showErrorMessage=False)
+        dv.add("D2:D5000")
         ws.add_data_validation(dv)
-        return ws
-
-    with_lookups("sections", ["#BDES333877_01", "BDES333877", "", "2026-2027", 1, "GV001", ""], "F", "G", "B", "C", "E")
-    with_lookups("assignments", ["#BDES333877", "", "2026-2027", 1, "GV001", "", "", "Đánh giá theo 7 CĐR"], "E", "F", "A", "B", "D")
-    ws, cols = make("students")
-    ws.append(["#23110001", "# Ví dụ: Nguyễn Văn A", "231101A", "BDES333877_01", "2026-2027", 1])
-    _style(ws, 2, len(cols))
-    dv = DataValidation(type="list", formula1="'Lớp học phần'!$A$2:$A$400", allow_blank=True, showErrorMessage=False)
-    dv.add("D2:D5000")
-    ws.add_data_validation(dv)
+        _semester_support(wb, ws, db, "E", "F", 2000)
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()

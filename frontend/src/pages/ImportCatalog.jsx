@@ -33,40 +33,54 @@ function Provision({ ids }) {
   </div>
 }
 
+const KINDS = [
+  { id: 'lecturers', title: '1. Giảng viên', help: 'Danh sách giảng viên: mã GV, họ tên, bộ môn. Nhập trước để các bước sau có giảng viên để chọn.', next: [] },
+  { id: 'courses', title: '2. Môn học', help: 'Danh sách môn học (mã môn, tên, tín chỉ, tiên quyết, chỉ tiêu CĐR, CTĐT). Nhập trước để phân công có môn để chọn.', next: [['/courses', 'Xem học phần']] },
+  { id: 'teaching', title: '3. Phân công giảng dạy', help: 'Giảng viên nào dạy môn nào, lớp học phần nào, học kỳ nào. Mỗi dòng là một lớp học phần (mã lớp, mã môn, năm học dạng 2026-2027, học kỳ 1/2/3, giảng viên). Cần có sẵn giảng viên và môn học. Học kỳ chưa có sẽ được tạo mới và báo ở bước xem trước: kiểm kỹ năm học để không tạo nhầm.', next: [['/sections', 'Xem lớp học phần']] },
+  { id: 'assessment', title: '4. Phân công đánh giá PI', help: 'Ai chịu trách nhiệm đo PI ở môn nào trong học kỳ (khác với phân công giảng dạy). Môn khóa luận có thể chọn "Tất cả GV hướng dẫn".', next: [['/pi-plans', 'Xem phân công đo PI']] },
+  { id: 'students', title: '5. Sinh viên theo lớp', help: 'Danh sách sinh viên và lớp học phần họ học. Cần có sẵn lớp học phần (bước 3). Chỉ ghi năm học + học kỳ khi một mã lớp có ở nhiều học kỳ; nhập sinh viên không tạo học kỳ mới.', next: [['/sections', 'Xem lớp học phần']] },
+]
+
 export default function ImportCatalog() {
+  const [kind, setKind] = useState(KINDS[0].id)
   const [file, setFile] = useState(null)
   const [pre, setPre] = useState(null)
   const [done, setDone] = useState(null)
   const [onlyChanged, setOnlyChanged] = useState(true)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const cur = KINDS.find(k => k.id === kind)
 
+  const pick = id => { setKind(id); setFile(null); setPre(null); setDone(null); setErr('') }
   const check = async f => {
     setFile(f); setPre(null); setDone(null); setErr(''); setBusy(true)
-    try { setPre(await api.upload('/api/import/catalog?dry_run=true', f)) }
+    try { setPre(await api.upload(`/api/import/catalog?scope=${kind}&dry_run=true`, f)) }
     catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   const rows = pre ? (onlyChanged ? pre.rows.filter(r => r.action !== 'giữ nguyên') : pre.rows) : []
+  const provision = done ? [...new Set([...done.new_section_ids, ...done.lecturer_changed_ids])] : []
 
   return <>
     <PageHelp id="import-catalog">
-      <p>Nhập hàng loạt <b>giảng viên, môn học, lớp học phần, phân công và danh sách sinh viên</b> từ một file Excel. Tải file mẫu (đã có sẵn dữ liệu hiện tại), điền thêm rồi chọn lại file: hệ thống kiểm tra trước, chỉ ghi vào cơ sở dữ liệu khi bạn bấm "Nhập vào hệ thống".</p>
-      <p>Ở sheet "Lớp học phần" và "Phân công", gõ <b>mã môn</b> hoặc <b>mã giảng viên</b> thì tên tự hiện; có thể chỉ gõ tên giảng viên, mã sẽ được tra giúp. Sheet "Sinh viên" ghi danh sinh viên vào lớp học phần theo mã lớp. Nếu file có lỗi, không dòng nào được ghi.</p>
+      <p>Mỗi loại dữ liệu nhập <b>riêng một file</b>, theo thứ tự: giảng viên → môn học → phân công giảng dạy → phân công đánh giá PI → sinh viên. Chọn mục, tải file mẫu (đã có sẵn dữ liệu hiện tại và sheet tra cứu), điền, chọn lại file: hệ thống kiểm tra trước, chỉ ghi khi bạn bấm "Nhập vào hệ thống".</p>
+      <p>Nếu file có lỗi, không dòng nào được ghi. Nhập lại cùng một file là an toàn: dòng đã có ghi "giữ nguyên". File của mục này không dùng cho mục khác.</p>
     </PageHelp>
 
-    <Card title="1. Chuẩn bị file">
+    <div className="tabs">{KINDS.map(k => <button key={k.id} type="button" className={`tab ${k.id === kind ? 'on' : ''}`} onClick={() => pick(k.id)}>{k.title}</button>)}</div>
+
+    <Card title={`Chuẩn bị file: ${cur.title.replace(/^\d\. /, '')}`}>
+      <p className="small">{cur.help}</p>
       <div className="row gap">
-        <ActionButton className="btn" onRun={() => api.download('/api/import/template.xlsx', 'Mau_nhap_du_lieu.xlsx')}>Tải file Excel mẫu</ActionButton>
+        <ActionButton className="btn" onRun={() => api.download(`/api/import/template.xlsx?scope=${kind}`, `Mau_nhap_${kind}.xlsx`)}>Tải file Excel mẫu</ActionButton>
         <FileButton label="Chọn file đã điền (.xlsx)" accept=".xlsx" onPick={check} disabled={busy} />
         {file && <span className="muted small">{file.name}</span>}
       </div>
-      <p className="muted small">Nhập lại cùng một file nhiều lần là an toàn: dòng đã có sẽ ghi "giữ nguyên".</p>
     </Card>
 
     {busy && <div className="alert">Đang kiểm tra file…</div>}
     {err && <div className="alert red">{err}</div>}
 
-    {pre && <Card title="2. Kết quả kiểm tra">
+    {pre && <Card title="Kết quả kiểm tra">
       <Counts counts={pre.counts} />
       {pre.n_errors > 0 ? <>
         <div className="alert red mt">File có {pre.n_errors} lỗi nên chưa thể nhập. Sửa trong Excel rồi chọn lại file.</div>
@@ -81,17 +95,16 @@ export default function ImportCatalog() {
             {!rows.length && <tr><td colSpan="5" className="muted">Không có dòng nào thay đổi.</td></tr>}</tbody></table></div>
         {(rows.length > SHOWN || pre.truncated) && <p className="muted small">Chỉ hiển thị {SHOWN} dòng đầu; toàn bộ dòng vẫn được xử lý.</p>}
         {!done && <div className="mt"><ActionButton className="btn primary" disabled={!pre.changes} okMsg="Đã nhập dữ liệu" confirm={`Ghi ${pre.changes} thay đổi vào hệ thống?`}
-          onRun={async () => { setDone(await api.upload('/api/import/catalog?dry_run=false', file)) }}>Nhập vào hệ thống ({pre.changes} thay đổi)</ActionButton>
+          onRun={async () => { setDone(await api.upload(`/api/import/catalog?scope=${kind}&dry_run=false`, file)) }}>Nhập vào hệ thống ({pre.changes} thay đổi)</ActionButton>
           {!pre.changes && <span className="muted small"> Không có gì mới để nhập.</span>}</div>}
       </>}
     </Card>}
 
-    {done && <Card title="3. Đã nhập xong">
+    {done && <Card title="Đã nhập xong">
       <div className="alert green">Đã ghi {done.changes} thay đổi.</div>
-      <p><Link to="/sections">Xem lớp học phần</Link> · <Link to="/courses">Xem học phần</Link> · <Link to="/pi-plans">Xem phân công đo PI</Link></p>
-      {pre.counts['Sinh viên'] && <p className="muted small">Sinh viên mới được ghi danh vào hệ thống; để ghi danh lên Moodle, vào từng lớp và bấm nút đồng bộ Moodle.</p>}
-      {[...new Set([...done.new_section_ids, ...done.lecturer_changed_ids])].length > 0 &&
-        <Provision ids={[...new Set([...done.new_section_ids, ...done.lecturer_changed_ids])]} />}
+      {cur.next.length > 0 && <p>{cur.next.map(([to, label]) => <Link key={to} to={to}>{label}</Link>)}</p>}
+      {kind === 'students' && <p className="muted small">Sinh viên mới được ghi danh vào hệ thống; để ghi danh lên Moodle, vào từng lớp và bấm nút đồng bộ Moodle.</p>}
+      {kind === 'teaching' && provision.length > 0 && <Provision ids={provision} />}
     </Card>}
   </>
 }
