@@ -1,27 +1,32 @@
 {
- "started_at": "2026-12-06 20:09:13",
+ "started_at": "2026-12-10 02:07:52",
  "model": "qwen2.5:7b-instruct",
  "gold": "eval\\rag_gold_dwh.json",
  "trang gán nhãn": {
   "tóm tắt": {
    "câu trong môn": 19,
    "câu ngoài môn": 0,
-   "trong môn: có lời giải thích hợp lệ": 1.0,
-   "trong môn: trích đúng trang gán nhãn": 1.0,
+   "trong môn: có lời giải thích hợp lệ": 0.632,
+   "trong môn: trích đúng trang gán nhãn": 0.632,
    "trong môn: từ chối": 0.0,
-   "trong môn: bị loại do thiếu trích dẫn hợp lệ": 0.0,
+   "trong môn: bị loại do thiếu trích dẫn hợp lệ": 0.368,
+   "trong môn: chỉ chép lại đáp án": 0.368,
+   "ngoài môn: chỉ chép lại đáp án": null,
+   "lẫn chữ Hán/Nhật": 0.0,
    "ngoài môn: từ chối": null,
    "ngoài môn: vẫn viết lời giải thích": null,
-   "giây mỗi câu (trung vị)": 37.1
+   "giây mỗi câu (trung vị)": 41.0
   },
   "chi tiết": [
    {
     "id": "S09",
     "type": "lexical",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 2,
-    "trích đúng trang": true,
-    "giây": 41.0,
+    "trích đúng trang": false,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 49.9,
     "văn bản": "Các dimension tạo các trục phân tích; một cell tại tổ hợp member xác định chứa measure, còn granularity cho biết mức chi tiết của các level đang dùng. [Nguồn 1] [Nguồn 2]"
    },
    {
@@ -30,34 +35,42 @@
     "kết quả": "giải thích",
     "số nguồn": 3,
     "trích đúng trang": true,
-    "giây": 41.7,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 51.2,
     "văn bản": "Roll-up và Drill-down thay đổi level trong hierarchy. [Nguồn 1] Roll-up là phép toán biến đổi các số đo chi tiết thành các số đo đã được tổng hợp khi di chuyển lên các cấp cao hơn trong một hệ phân cấp, còn Drill-down cho phép đi từ mức tổng hợp xuống mức chi tiết hơn trong phân cấp. [Nguồn 2] Pivot chủ yếu hoán đổi các trục hiển thị mà không thay đổi level trong hierarchy. [Nguồn 3]"
    },
    {
     "id": "S26",
     "type": "lexical",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 2,
-    "trích đúng trang": true,
-    "giây": 21.6,
+    "trích đúng trang": false,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 23.7,
     "văn bản": "OLTP ưu tiên ghi nhận giao dịch và quyết định ngắn hạn; OLAP ưu tiên đọc, tổng hợp dữ liệu đã biến đổi để hỗ trợ quyết định trung và dài hạn. [Nguồn 1]"
    },
    {
     "id": "S28",
     "type": "lexical",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 2,
-    "trích đúng trang": true,
-    "giây": 22.7,
+    "trích đúng trang": false,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 32.0,
     "văn bản": "Back-end thực hiện ETL và staging [Nguồn 2]. Tầng kho chứa EDW, data mart và metadata [Nguồn 2]. Tầng OLAP cung cấp cách nhìn đa chiều [Nguồn 2]. Front-end gồm công cụ OLAP, báo cáo, thống kê và khai phá dữ liệu [ nguồn 2]."
    },
    {
     "id": "S34",
     "type": "lexical",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 3,
-    "trích đúng trang": true,
-    "giây": 24.1,
+    "trích đúng trang": false,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 28.6,
     "văn bản": "Hướng chủ đề quy định dữ liệu được tổ chức quanh các thực thể nghiệp vụ [Nguồn 2]. Tích hợp quy định dữ liệu từ nhiều nguồn phải được hòa giải và chuẩn hóa thống nhất [Nguồn 2]."
    },
    {
@@ -66,16 +79,20 @@
     "kết quả": "giải thích",
     "số nguồn": 1,
     "trích đúng trang": true,
-    "giây": 15.5,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 18.7,
     "văn bản": "Top-down kiến trúc ưu tiên việc tích hợp doanh nghiệp và có phạm vi lớn hơn [Nguồn 1]. Bottom-up triển khai các data mart nhỏ hơn, nhưng nguy cơ tích hợp giữa các mart độc lập là thấp hơn [Nguồn 1]."
    },
    {
     "id": "S45",
     "type": "lexical",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 2,
-    "trích đúng trang": true,
-    "giây": 29.0,
+    "trích đúng trang": false,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 34.7,
     "văn bản": "A đáp án đúng vì Kimball nhấn mạnh kho dữ liệu là bản sao của dữ liệu giao dịch được tổ chức chuyên biệt cho truy vấn và phân tích, trong khi Inmon nhấn mạnh tập dữ liệu hướng chủ đề, tích hợp, biến đổi theo thời gian và không biến động. [Nguồn 1]"
    },
    {
@@ -84,7 +101,9 @@
     "kết quả": "giải thích",
     "số nguồn": 2,
     "trích đúng trang": true,
-    "giây": 33.5,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 46.2,
     "văn bản": "Distributive measures như SUM và COUNT có thể tính toán theo kiểu phân tán, kết quả áp dụng trên toàn bộ tập dữ liệu giống với kết quả khi áp dụng hàm đó các tập con. [Nguồn 1]\n\nAverage là algebraic vì nó được tính từ SUM và COUNT, tức là một hàm vô hướng của các độ đo phân phối. [Nguồn 1]\n\nMedian là holistic vì không thể suy ra chính xác chỉ từ các tổng hợp con hữu hạn. [Nguồn 2]"
    },
    {
@@ -93,7 +112,9 @@
     "kết quả": "giải thích",
     "số nguồn": 3,
     "trích đúng trang": true,
-    "giây": 37.3,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 50.3,
     "văn bản": "C. Kho dữ liệu lưu các trạng thái lịch sử theo thời điểm và được bổ sung theo chu kỳ, trong khi dữ liệu đã lưu không bị sửa hoặc xóa theo cách xử lý giao dịch hằng ngày. [Nguồn 2]\n\nCâu này đúng vì kho dữ liệu time-variant lưu trữ các trạng thái lịch sử theo thời điểm, đồng thời nonvolatile nghĩa là dữ liệu đã lưu không bao giờ được cập nhật hay xóa. [Nguồn 2]"
    },
    {
@@ -102,7 +123,9 @@
     "kết quả": "giải thích",
     "số nguồn": 3,
     "trích đúng trang": true,
-    "giây": 45.6,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 63.6,
     "văn bản": "Khả năng cộng của một độ đo phải được xem xét theo từng dimension riêng lẻ. Tồn kho có thể cộng theo cửa hàng tại cùng thời điểm nhưng không cộng qua thời gian, vì nó là một độ đo bán cộng được (semi-additive measure) [Nguồn 1]. Giá sản phẩm không nên SUM theo bất kỳ chiều nào, do đó là một độ đo không cộng được (non-additive measure) [Nguồn 2]."
    },
    {
@@ -111,7 +134,9 @@
     "kết quả": "giải thích",
     "số nguồn": 3,
     "trích đúng trang": true,
-    "giây": 49.1,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 53.3,
     "văn bản": "Hướng điều chỉnh A hợp lý nhất vì nó xây dựng một kho tích hợp vật lý sử dụng ETL cho dữ liệu lịch sử và báo cáo quản trị. Điều này giúp giảm bớt áp lực xử lý đơn hàng do truy vấn ad hoc gây ra, đồng thời vẫn đảm bảo tính chính xác của dữ liệu lịch sử và báo cáo cần xu hướng dài hạn [Nguồn 1]. Đồng thời, việc giữ EII cho nhu cầu dữ liệu hiện thời được kiểm soát giúp duy trì tính thực tế của dữ liệu mà không làm chậm quá trình xử lý đơn hàng [Nguồn 3]."
    },
    {
@@ -120,25 +145,31 @@
     "kết quả": "giải thích",
     "số nguồn": 3,
     "trích đúng trang": true,
-    "giây": 50.3,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 53.2,
     "văn bản": "Phương án A đáng tin cậy nhất vì nó đề xuất chuẩn hóa trường, blocking để tạo nhóm ứng viên, chấm điểm nhiều thuộc tính, review vùng không chắc chắn và duy trì mapping đến một surrogate key master. Đây là quy trình tiêu chuẩn trong việc xử lý dữ liệu khách hàng, giúp đảm bảo chất lượng hồ sơ khách hàng thông qua các bước như đánh giá độ chính xác của dữ liệu, xác định ưu tiên cho các cột có thể xung đột, và duy trì mối liên kết với khóa chủ chốt. [Nguồn 1] [Nguồn 2]"
    },
    {
     "id": "E06",
     "type": "crosslingual",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 2,
-    "trích đúng trang": true,
-    "giây": 26.2,
+    "trích đúng trang": false,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 25.0,
     "văn bản": "Fact phải tra business key sang surrogate key của các dimension; nếu dimension chưa sẵn sàng, sẽ tạo lookup NotFound hoặc khóa không đúng phiên bản. [ nguồn 1 ]"
    },
    {
     "id": "E11",
     "type": "crosslingual",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 3,
-    "trích đúng trang": true,
-    "giây": 29.9,
+    "trích đúng trang": false,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 31.6,
     "văn bản": "ETL tạo kho tích hợp vật lý, kiểm soát lịch sử và chất lượng [Nguồn 3]. EII hợp nhất kết quả truy vấn ảo theo thời điểm và có thể gây tải lên hệ thống nguồn [Nguồn 1]."
    },
    {
@@ -147,7 +178,9 @@
     "kết quả": "giải thích",
     "số nguồn": 2,
     "trích đúng trang": true,
-    "giây": 36.1,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 40.9,
     "văn bản": "Đáp án đúng là A vì khi lookup CustomerID sang CustomerKey không tìm thấy kết quả, cần định tuyến sang reject hoặc áp dụng unknown/inferred member theo chính sách. Điều này giúp đảm bảo chất lượng dữ liệu và tuân thủ referential integrity trong quá trình ETL [Nguồn 1]. Đồng thời, việc ghi audit và nguyên nhân sẽ hỗ trợ việc xử lý sau này [Nguồn 2]."
    },
    {
@@ -156,7 +189,9 @@
     "kết quả": "giải thích",
     "số nguồn": 3,
     "trích đúng trang": true,
-    "giây": 37.1,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 41.0,
     "văn bản": "Đổi giới tính 1/2 thành Male/Female là quá trình chuyển đổi từ định dạng cũ sang định dạng mới, nên được coi là decoding. [Nguồn 3] Thống nhất kiểu và độ dài trường là việc điều chỉnh dữ liệu để phù hợp với tiêu chuẩn, do đó được coi là format revision. [Nguồn 1]"
    },
    {
@@ -165,7 +200,9 @@
     "kết quả": "giải thích",
     "số nguồn": 3,
     "trích đúng trang": true,
-    "giây": 39.6,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 46.2,
     "văn bản": "Khi chỉ cần so sánh giá trị hiện tại với một giá trị trước đã xác định, không cần toàn bộ chuỗi lịch sử, SCD Type 3 phù hợp hơn Type 2. Vì SCD Type 3 không tạo ra các dòng mới trong bảng chiều, mà thay đổi trực tiếp vào cột thuộc tính hiện tại, cho phép giữ lại cả giá trị cũ và mới trong cùng một dòng [Nguồn 3]."
    },
    {
@@ -174,7 +211,9 @@
     "kết quả": "giải thích",
     "số nguồn": 2,
     "trích đúng trang": true,
-    "giây": 38.8,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 45.3,
     "văn bản": "Đáp án A an toàn nhất vì nó sử dụng watermark và cutoff để trích xuất dữ liệu đã thay đổi kể từ lần trích xuất trước. Cách này đảm bảo rằng chỉ những bản ghi mới hoặc đã được cập nhật sau khi commit sẽ được xử lý, đồng thời sử dụng soft delete giúp quản lý hiệu quả các bản ghi đã xóa mà không cần xóa vật lý [Nguồn 1]."
    },
    {
@@ -183,7 +222,9 @@
     "kết quả": "giải thích",
     "số nguồn": 3,
     "trích đúng trang": true,
-    "giây": 48.2,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 37.6,
     "văn bản": "Cấu trúc D phù hợp nhất vì nó cho phép lưu trữ lịch sử chính xác của thay đổi thông qua việc tạo một hàng mới với khóa surrogate, khoảng hiệu lực và chỉ dấu hiện tại. Điều này giúp phân tích doanh thu theo phân khúc khách hàng được thực hiện chính xác theo thời gian [Nguồn 3]."
    }
   ]
@@ -192,76 +233,93 @@
   "tóm tắt": {
    "câu trong môn": 19,
    "câu ngoài môn": 7,
-   "trong môn: có lời giải thích hợp lệ": 0.947,
-   "trong môn: trích đúng trang gán nhãn": 0.474,
+   "trong môn: có lời giải thích hợp lệ": 0.474,
+   "trong môn: trích đúng trang gán nhãn": 0.158,
    "trong môn: từ chối": 0.0,
-   "trong môn: bị loại do thiếu trích dẫn hợp lệ": 0.053,
+   "trong môn: bị loại do thiếu trích dẫn hợp lệ": 0.526,
+   "trong môn: chỉ chép lại đáp án": 0.474,
+   "ngoài môn: chỉ chép lại đáp án": 1.0,
+   "lẫn chữ Hán/Nhật": 0.038,
    "ngoài môn: từ chối": 0.0,
-   "ngoài môn: vẫn viết lời giải thích": 1.0,
-   "giây mỗi câu (trung vị)": 33.5
+   "ngoài môn: vẫn viết lời giải thích": 0.0,
+   "giây mỗi câu (trung vị)": 27.9
   },
   "chi tiết": [
    {
     "id": "S09",
     "type": "lexical",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 3,
     "trích đúng trang": false,
-    "giây": 22.6,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 26.3,
     "văn bản": "A. Các dimension tạo các trục phân tích; một cell tại tổ hợp member xác định chứa measure, còn granularity cho biết mức chi tiết của các level đang dùng. [Nguồn 3]"
    },
    {
     "id": "S21",
     "type": "lexical",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 3,
-    "trích đúng trang": true,
-    "giây": 22.6,
+    "trích đúng trang": false,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 27.5,
     "văn bản": "Roll-up và Drill-down thay đổi level trong hierarchy [Nguồn 3]. Pivot chủ yếu hoán đổi các trục hiển thị [Nguồn 3]."
    },
    {
     "id": "S26",
     "type": "lexical",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 3,
-    "trích đúng trang": true,
-    "giây": 22.7,
+    "trích đúng trang": false,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 26.6,
     "văn bản": "OLTP ưu tiên ghi nhận giao dịch và quyết định ngắn hạn [Nguồn 1]. OLAP ưu tiên đọc, tổng hợp dữ liệu đã biến đổi để hỗ trợ quyết định trung và dài hạn [Nguồn 1]."
    },
    {
     "id": "S28",
     "type": "lexical",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 3,
-    "trích đúng trang": true,
-    "giây": 22.9,
+    "trích đúng trang": false,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 26.6,
     "văn bản": "Back-end thực hiện ETL và staging [Nguồn 1]. Tầng kho chứa EDW, data mart và metadata [Nguồn 1]. Tầng OLAP cung cấp cách nhìn đa chiều [ nguồn 2]. Front-end gồm công cụ OLAP, báo cáo, thống kê và khai phá dữ liệu [ nguồn 3]."
    },
    {
     "id": "S34",
     "type": "lexical",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 3,
-    "trích đúng trang": true,
-    "giây": 20.3,
+    "trích đúng trang": false,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 27.7,
     "văn bản": "Hướng chủ đề quy định dữ liệu được tổ chức quanh các thực thể nghiệp vụ, như khách hàng hoặc sản phẩm [Nguồn 2]. Tích hợp quy định dữ liệu từ nhiều nguồn phải được hòa giải và chuẩn hóa thống nhất để đảm bảo đồng bộ [Nguồn 1]."
    },
    {
     "id": "S41",
     "type": "lexical",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 3,
-    "trích đúng trang": true,
-    "giây": 19.9,
+    "trích đúng trang": false,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 21.5,
     "văn bản": "B. Top-down ưu tiên kho doanh nghiệp tích hợp và phạm vi lớn [Nguồn 2]. Bottom-up triển khai data mart nhỏ hơn nhưng có nguy cơ tích hợp thấp nếu các mart độc lập [Nguồn 2]."
    },
    {
     "id": "S45",
     "type": "lexical",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 3,
-    "trích đúng trang": true,
-    "giây": 18.4,
+    "trích đúng trang": false,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 21.5,
     "văn bản": "Kimball nhấn mạnh bản sao dữ liệu giao dịch được tổ chức chuyên biệt cho truy vấn và phân tích [Nguồn 1]. Inmon nhấn mạnh tập dữ liệu hướng chủ đề, tích hợp, biến đổi theo thời gian và không biến động [Nguồn 1]."
    },
    {
@@ -270,16 +328,20 @@
     "kết quả": "giải thích",
     "số nguồn": 3,
     "trích đúng trang": true,
-    "giây": 29.5,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 35.4,
     "văn bản": "Distributive measures như SUM và COUNT có thể tổng hợp từng phần rồi tổng hợp tiếp. [Nguồn 1] D Average là algebraic vì tính từ SUM và COUNT. [Nguồn 2] Median là holistic vì không suy ra chính xác chỉ từ các tổng hợp con hữu hạn. [Nguồn 1]"
    },
    {
     "id": "S57",
     "type": "lexical",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 3,
     "trích đúng trang": false,
-    "giây": 26.4,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 33.3,
     "văn bản": "C. Kho dữ liệu lưu các trạng thái lịch sử theo thời điểm và được bổ sung theo chu kỳ, trong khi dữ liệu đã lưu không bị sửa hoặc xóa theo cách xử lý giao dịch hằng ngày. [Nguồn 2]"
    },
    {
@@ -288,7 +350,9 @@
     "kết quả": "giải thích",
     "số nguồn": 3,
     "trích đúng trang": true,
-    "giây": 41.5,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 45.0,
     "văn bản": "Khả năng cộng của một độ đo phụ thuộc vào từng chiều cụ thể. Tồn kho có thể cộng theo cửa hàng tại cùng thời điểm nhưng không cộng qua thời gian, do đó đáp án B sai [Nguồn 1]. Giá sản phẩm không nên SUM theo bất kỳ chiều nào, vì nó là non-additive measure, đồng nghĩa với việc không thể tổng hợp trên bất kỳ chiều nào. Do đó, đáp án A và D cũng sai [Nguồn 1][Sources 2-3]."
    },
    {
@@ -297,7 +361,9 @@
     "kết quả": "giải thích",
     "số nguồn": 3,
     "trích đúng trang": false,
-    "giây": 35.2,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 39.4,
     "văn bản": "Hướng điều chỉnh A hợp lý nhất vì nó giải quyết vấn đề hiệu suất của truy vấn ad hoc mà không ảnh hưởng đến yêu cầu về báo cáo lịch sử. Xây dựng kho tích hợp vật lý bằng ETL cho dữ liệu lịch sử và báo cáo quản trị giúp tối ưu hóa việc xử lý các truy vấn định kỳ, trong khi giữ EII cho nhu cầu dữ liệu hiện thời được kiểm soát [Nguồn 1], [Nguồn 3]."
    },
    {
@@ -306,7 +372,9 @@
     "kết quả": "giải thích",
     "số nguồn": 3,
     "trích đúng trang": false,
-    "giây": 36.6,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 35.8,
     "văn bản": "Chuẩn hóa trường giúp đảm bảo thông tin khách hàng nhất quán và chính xác. Blocking tạo nhóm ứng viên để giảm thiểu sự lặp lại. Chấm điểm nhiều thuộc tính đánh giá độ tin cậy của các hồ sơ. Review vùng không chắc chắn giúp loại bỏ sai sót. Duy trì mapping đến một surrogate key master quản lý duy nhất cho mỗi khách hàng [Nguồn 3]."
    },
    {
@@ -315,16 +383,20 @@
     "kết quả": "giải thích",
     "số nguồn": 3,
     "trích đúng trang": false,
-    "giây": 33.8,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 34.8,
     "văn bản": "Fact phải tra business key sang surrogate key của các dimension để đảm bảo tính chính xác trong phân tích. Nếu dimension chưa sẵn sàng, việc tra cứu sẽ tạo ra lookup NotFound hoặc khóa không đúng phiên bản [ nguồn 3]."
    },
    {
     "id": "E11",
     "type": "crosslingual",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 3,
     "trích đúng trang": false,
-    "giây": 22.2,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 26.6,
     "văn bản": "ETL tạo kho tích hợp vật lý, kiểm soát lịch sử và chất lượng [Nguồn 2]. EII hợp nhất kết quả truy vấn ảo theo thời điểm và có thể gây tải lên hệ thống nguồn [Nguồn 1]."
    },
    {
@@ -333,7 +405,9 @@
     "kết quả": "giải thích",
     "số nguồn": 3,
     "trích đúng trang": false,
-    "giây": 36.3,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 42.2,
     "văn bản": "Đáp án đúng là A. Định tuyến sang reject hoặc áp dụng unknown/inferred member theo chính sách, đồng thời ghi audit và nguyên nhân để xử lý sau.\n\nKhi lookup CustomerID sang CustomerKey không tìm thấy kết quả, việc định tuyến sang reject hoặc áp dụng unknown/inferred member theo chính sách giúp duy trì tính nhất quán của dữ liệu. Đồng thời, ghi audit và nguyên nhân sẽ hỗ trợ trong quá trình phân tích và cải thiện hệ thống [Nguồn 1]."
    },
    {
@@ -342,7 +416,9 @@
     "kết quả": "giải thích",
     "số nguồn": 3,
     "trích đúng trang": false,
-    "giây": 29.3,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 33.6,
     "văn bản": "Đổi giới tính 1/2 thành Male/Female là quá trình chuyển đổi từ một định dạng văn bản đơn giản sang định dạng tiêu chuẩn, do đó được coi là decoding. [Nguồn 3] \n\nThống nhất kiểu và độ dài trường là việc điều chỉnh dữ liệu để đảm bảo đồng nhất về mặt định dạng, thuộc format revision. [Nguồn 3]"
    },
    {
@@ -351,7 +427,9 @@
     "kết quả": "bị loại",
     "số nguồn": 3,
     "trích đúng trang": false,
-    "giây": 46.4,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": true,
+    "giây": 52.3,
     "văn bản": "D. Khi chỉ cần so sánh giá trị hiện tại với một giá trị trước đã xác định, không cần toàn bộ chuỗi lịch史记：当需要比较当前值与之前某个特定版本的值时，SCD Type 3 是更合适的选择。因为 SCDE 解决方案仅保留有限的历史状态，不会增加额外的行数，因此在进行前后值对比时更为高效和简单。[来源3]\n\n[每句解释结束]"
    },
    {
@@ -360,7 +438,9 @@
     "kết quả": "giải thích",
     "số nguồn": 3,
     "trích đúng trang": false,
-    "giây": 43.4,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 40.5,
     "văn bản": "Đáp án A an toàn nhất vì nó đề xuất việc đọc khoảng dữ liệu lớn hơn watermark trước đến cutoff cố định của batch. Sau khi dữ liệu và audit đã commit, mới cập nhật watermark. Cách này giúp tránh xung đột trong quá trình trích xuất và đảm bảo tính nhất quán của dữ liệu [Nguồn 1]. Sử dụng soft delete hoặc tombstone để nhận biết xóa cũng là một cách hiệu quả để quản lý trạng thái của bản ghi mà không làm thay đổi watermark, từ đó duy trì tính toàn vẹn của hệ thống [Nguồn 3]."
    },
    {
@@ -369,70 +449,86 @@
     "kết quả": "giải thích",
     "số nguồn": 3,
     "trích đúng trang": true,
-    "giây": 50.5,
+    "chép lại đáp án": false,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 43.2,
     "văn bản": "Đáp án D phù hợp nhất vì nó cho phép lưu trữ lịch sử thay đổi phân khúc khách hàng một cách đầy đủ. Mỗi thay đổi tạo ra một dòng mới trong dimension với surrogate key, khoảng hiệu lực và chỉ dấu current; fact lookup phiên bản theo ngày sự kiện [Nguồn 2]. Điều này giúp duy trì tính toàn vẹn của dữ liệu và cho phép phân tích \"as was\" tại thời điểm bán hàng [Nguồn 3]."
    },
    {
     "id": "N03",
     "type": "negative",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 3,
     "trích đúng trang": false,
-    "giây": 31.4,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 23.1,
     "văn bản": "D. Các đường dẫn thay thế không loại trừ lẫn nhau; cùng một member lá có thể được phân tích theo nhiều cách gom nhóm khác nhau. [Nguồn 3]"
    },
    {
     "id": "N08",
     "type": "negative",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 3,
     "trích đúng trang": false,
-    "giây": 33.3,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 19.7,
     "văn bản": "D. Có nhiều đường dẫn loại trừ lẫn nhau, thường chia sẻ level lá, và mỗi member tại mức thể hiện chỉ thuộc một đường dẫn phù hợp với loại của nó. [Nguồn 3]"
    },
    {
     "id": "N11",
     "type": "negative",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 3,
     "trích đúng trang": false,
-    "giây": 36.8,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 29.5,
     "văn bản": "B. Mỗi measure phải được xác định duy nhất bởi tập level lá liên kết; Date và Account xác định Balance, nhưng có thể đa xác định một tập Client cùng sở hữu. [Nguồn 1]"
    },
    {
     "id": "N29",
     "type": "negative",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 3,
     "trích đúng trang": false,
-    "giây": 40.7,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 27.1,
     "văn bản": "B. Một đường dẫn lược đồ duy nhất, mọi level bắt buộc, các nhánh thể hiện có cùng độ dài, mỗi parent có ít nhất một child và mỗi child chỉ có một parent. [Nguồn 3]"
    },
    {
     "id": "N36",
     "type": "negative",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 3,
     "trích đúng trang": false,
-    "giây": 45.3,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 24.5,
     "văn bản": "Parallel independent hierarchies không chia sẻ level; parallel dependent hierarchies chia sẻ ít nhất một level chung nhưng phục vụ các tiêu chí phân tích khác nhau. [Nguồn 3]"
    },
    {
     "id": "N42",
     "type": "negative",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 3,
     "trích đúng trang": false,
-    "giây": 35.8,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 28.2,
     "văn bản": "Nonstrict hierarchy có ít nhất một quan hệ nhiều-nhiều và tính nonstrict độc lập với việc hierarchy là balanced, generalized hay loại khác [Nguồn 2]."
    },
    {
     "id": "N55",
     "type": "negative",
-    "kết quả": "giải thích",
+    "kết quả": "bị loại",
     "số nguồn": 3,
     "trích đúng trang": false,
-    "giây": 47.2,
+    "chép lại đáp án": true,
+    "lẫn chữ Hán/Nhật": false,
+    "giây": 23.6,
     "văn bản": "B. Unbalanced hierarchy vẫn có một đường dẫn lược đồ nhưng có ít nhất một level không bắt buộc, nên có thể xuất hiện parent không có child và các nhánh dài khác nhau. [Nguồn 2]"
    }
   ]

@@ -65,7 +65,18 @@ def student_profile(cs_id: int, student_id: int, u: User = Depends(require("admi
                 JOIN question_bank q ON q.id=r.question_id JOIN bloom_levels b ON b.id=q.bloom_level_id
                 LEFT JOIN item_statistics st ON st.exam_id=:e AND st.question_id=q.id
                 WHERE r.attempt_id=:a ORDER BY COALESCE(vq.position, eq.order_index)""", e=ex["id"], a=att["id"])
+            opts = rows(db, """
+                SELECT o.question_id, o.id AS option_id,
+                       COALESCE(vo.displayed_label, o.opt_label) AS label, o.content AS text
+                FROM question_options o
+                LEFT JOIN exam_version_options vo ON vo.version_id=:v AND vo.question_id=o.question_id AND vo.option_id=o.id
+                WHERE o.question_id IN (SELECT question_id FROM item_level_results WHERE attempt_id=:a)
+                ORDER BY o.question_id, COALESCE(vo.displayed_label, o.opt_label)""", a=att["id"], v=att["version_id"])
+            by_q: dict = {}
+            for o in opts:
+                by_q.setdefault(o["question_id"], []).append({"label": o["label"], "text": o["text"]})
             for a in answers:
+                a["options"] = by_q.get(a["question_id"], [])
                 a["result"] = "blank" if a["response_status"] == "blank" or not a["chosen"] else ("correct" if a["is_correct"] else "wrong")
                 a["is_correct"] = bool(a["is_correct"])
         exams.append({**ex, "max_score": float(ex["max_score"]), "publish_flag": bool(ex["publish_flag"]),

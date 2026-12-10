@@ -99,7 +99,7 @@ function ExamBlock({ e }) {
         <button key={k} className={`chip ${filter === k ? 'on' : ''}`} onClick={() => setFilter(k)}>{l}</button>)}>
         <table className="tbl"><thead><tr><th>#</th><th>Câu hỏi</th><th>Chương</th><th>Mức độ</th><th>SV chọn</th><th>Đáp án</th><th>Kết quả</th><th>Điểm</th><th>Tỷ lệ lớp đúng</th></tr></thead>
           <tbody>{ans.map(a => { const [t, cls, ic] = RES[a.result]; return <tr key={a.question_id}>
-            <td>{a.order_index}</td><td className="clip" title={a.content}>{a.content}</td><td>{a.chapter || '—'}</td><td>{a.bloom}</td>
+            <td>{a.order_index}</td><td className="qcell"><div className="qtext">{a.content}</div><OptList options={a.options} correct={a.correct} chosen={a.chosen} /></td><td>{a.chapter || '—'}</td><td>{a.bloom}</td>
             <td>{a.chosen || '—'}</td><td>{a.correct}</td><td className={cls}>{ic} {t}</td><td>{a.score_earned}/{a.points}</td>
             <td>{a.p_value === null ? '—' : `${Math.round(a.p_value * 100)}%`}</td></tr> })}</tbody></table>
         {e.source === 'scan' && e.version && <p className="muted small mt">Số câu và nhãn A, B, C, D theo đề mã {e.version} của sinh viên này.</p>}
@@ -107,6 +107,12 @@ function ExamBlock({ e }) {
       </details>
     </>
   )
+}
+
+function OptList({ options, correct, chosen }) {
+  if (!options?.length) return null
+  return <ul className="opts">{options.map(o => <li key={o.label} className={o.label === correct ? 'ans-ok' : o.label === chosen ? 'ans-bad' : ''}>
+    {o.label}. {o.text}{o.label === correct ? ' ✓' : ''}{o.label === chosen ? ' (SV chọn)' : ''}</li>)}</ul>
 }
 
 function PaperReview({ e }) {
@@ -126,9 +132,8 @@ function PaperReview({ e }) {
           <table className="tbl"><thead><tr><th>Câu</th><th>Nội dung</th><th>SV chọn</th><th>Đáp án đúng</th><th>Kết quả</th></tr></thead>
             <tbody>{list.map(q => { const [t, cls, ic] = RES[q.result]; return <tr key={q.no} className={q.result === 'wrong' ? 'row-wrong' : ''}>
               <td><b>{q.no}</b></td>
-              <td><div className="clip" title={q.text}>{q.text}</div>
-                {q.result !== 'correct' && <ul className="opts">{q.options.map(o => <li key={o.label} className={o.label === q.correct ? 'ans-ok' : o.label === q.chosen ? 'ans-bad' : ''}>
-                  {o.label}. {o.text}{o.label === q.correct ? ' ✓' : o.label === q.chosen ? ' (SV chọn)' : ''}</li>)}</ul>}</td>
+              <td><div className="qtext">{q.text}</div>
+                <OptList options={q.options} correct={q.correct} chosen={q.chosen} /></td>
               <td>{q.chosen || '—'}</td><td>{q.correct}</td><td className={cls}>{ic} {t}</td></tr> })}</tbody></table>
           <p className="muted small mt">Nhãn A, B, C, D theo đúng thứ tự phương án in trên đề mã {e.version}.</p>
         </div>

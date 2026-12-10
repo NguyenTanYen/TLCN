@@ -483,3 +483,7 @@ body { background: var(--bg); }
 .lightbox img { max-width: 100%; max-height: 100%; background: #fff; }
 @media (max-width: 900px) { .paper-review { grid-template-columns: 1fr; } }
 .confirm-inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 360px; }
+
+.qtext { white-space: normal; overflow-wrap: anywhere; }
+.qcell { min-width: 320px; }
+.qcell .opts { margin: 4px 0 0; padding-left: 0; list-style: none; font-size: 12.5px; }

@@ -4,7 +4,7 @@
    "tệp": "bai_giang.docx",
    "byte": 39731,
    "trang": 3,
-   "giây": 15.7,
+   "giây": 19.3,
    "đoạn": 13,
    "cảnh báo phông": null,
    "trùng nội dung với PDF gốc": 0.814
@@ -41,7 +41,7 @@
    "dưới 80": 0,
    "có đường dẫn mục": 1.0,
    "đọc (giây)": 0.05,
-   "chia đoạn (giây)": 0.016
+   "chia đoạn (giây)": 0.0
   },
   {
    "tệp": "Beerepoot_2023.pdf",
@@ -55,8 +55,8 @@
    "trên 800": 1,
    "dưới 80": 4,
    "có đường dẫn mục": 0.992,
-   "đọc (giây)": 1.56,
-   "chia đoạn (giây)": 0.016
+   "đọc (giây)": 1.59,
+   "chia đoạn (giây)": 0.015
   },
   {
    "tệp": "Hall_2020_ABET.pdf",
@@ -71,7 +71,7 @@
    "dưới 80": 3,
    "có đường dẫn mục": 0.979,
    "đọc (giây)": 0.22,
-   "chia đoạn (giây)": 0.015
+   "chia đoạn (giây)": 0.0
   },
   {
    "tệp": "Han_2024_proctoring.pdf",
@@ -85,7 +85,7 @@
    "trên 800": 1,
    "dưới 80": 7,
    "có đường dẫn mục": 0.994,
-   "đọc (giây)": 0.61,
+   "đọc (giây)": 0.69,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -101,8 +101,8 @@
    "trên 800": 0,
    "dưới 80": 14,
    "có đường dẫn mục": 0.982,
-   "đọc (giây)": 1.23,
-   "chia đoạn (giây)": 0.016
+   "đọc (giây)": 1.05,
+   "chia đoạn (giây)": 0.0
   },
   {
    "tệp": "Malhotra_2026_proctoring.pdf",
@@ -116,8 +116,8 @@
    "trên 800": 3,
    "dưới 80": 4,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 3.75,
-   "chia đoạn (giây)": 0.031
+   "đọc (giây)": 4.06,
+   "chia đoạn (giây)": 0.015
   },
   {
    "tệp": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
@@ -130,8 +130,8 @@
    "trên 800": 0,
    "dưới 80": 2,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 11.61,
-   "chia đoạn (giây)": 0.016
+   "đọc (giây)": 12.14,
+   "chia đoạn (giây)": 0.0
   },
   {
    "tệp": "Pham_2025a_PLO_Platform.pdf",
@@ -145,7 +145,7 @@
    "trên 800": 1,
    "dưới 80": 6,
    "có đường dẫn mục": 0.0,
-   "đọc (giây)": 1.39,
+   "đọc (giây)": 1.5,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -176,7 +176,7 @@
    "trên 800": 0,
    "dưới 80": 27,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 4.06,
+   "đọc (giây)": 3.88,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -192,8 +192,8 @@
    "trên 800": 0,
    "dưới 80": 25,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 4.5,
-   "chia đoạn (giây)": 0.0
+   "đọc (giây)": 4.94,
+   "chia đoạn (giây)": 0.015
   },
   {
    "tệp": "Quaigrain_2017.pdf",
@@ -208,7 +208,7 @@
    "trên 800": 1,
    "dưới 80": 8,
    "có đường dẫn mục": 0.988,
-   "đọc (giây)": 2.45,
+   "đọc (giây)": 3.31,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -224,7 +224,7 @@
    "trên 800": 0,
    "dưới 80": 6,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 1.12,
+   "đọc (giây)": 1.26,
    "chia đoạn (giây)": 0.0
   }
  ],
@@ -232,93 +232,93 @@
   {
    "tệp": "bai_giang_tom_tat_hqtcsdl.pdf",
    "trang": 14,
-   "tỷ lệ trang liên quan": 0.857,
-   "mức": "ok",
-   "số thuật ngữ đặc trưng của môn": 111
+   "tỷ lệ trang liên quan": 0.0,
+   "mức": "off",
+   "số thuật ngữ đặc trưng của môn": 0
   },
   {
    "tệp": "Beerepoot_2023.pdf",
    "trang": 9,
    "tỷ lệ trang liên quan": 0.0,
    "mức": "off",
-   "số thuật ngữ đặc trưng của môn": 111
+   "số thuật ngữ đặc trưng của môn": 0
   },
   {
    "tệp": "Hall_2020_ABET.pdf",
    "trang": 8,
    "tỷ lệ trang liên quan": 0.0,
    "mức": "off",
-   "số thuật ngữ đặc trưng của môn": 111
+   "số thuật ngữ đặc trưng của môn": 0
   },
   {
    "tệp": "Han_2024_proctoring.pdf",
    "trang": 21,
    "tỷ lệ trang liên quan": 0.0,
    "mức": "off",
-   "số thuật ngữ đặc trưng của môn": 111
+   "số thuật ngữ đặc trưng của môn": 0
   },
   {
    "tệp": "LeThiBichHang_2022_IRT_Moodle.pdf",
    "trang": 7,
    "tỷ lệ trang liên quan": 0.0,
    "mức": "off",
-   "số thuật ngữ đặc trưng của môn": 111
+   "số thuật ngữ đặc trưng của môn": 0
   },
   {
    "tệp": "Malhotra_2026_proctoring.pdf",
    "trang": 58,
    "tỷ lệ trang liên quan": 0.0,
    "mức": "off",
-   "số thuật ngữ đặc trưng của môn": 111
+   "số thuật ngữ đặc trưng của môn": 0
   },
   {
    "tệp": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
    "trang": 8,
    "tỷ lệ trang liên quan": 0.0,
    "mức": "off",
-   "số thuật ngữ đặc trưng của môn": 111
+   "số thuật ngữ đặc trưng của môn": 0
   },
   {
    "tệp": "Pham_2025a_PLO_Platform.pdf",
    "trang": 8,
    "tỷ lệ trang liên quan": 0.0,
    "mức": "off",
-   "số thuật ngữ đặc trưng của môn": 111
+   "số thuật ngữ đặc trưng của môn": 0
   },
   {
    "tệp": "Pham_2025b_EVALLOS.pdf",
    "trang": 11,
-   "tỷ lệ trang liên quan": 0.091,
+   "tỷ lệ trang liên quan": 0.0,
    "mức": "off",
-   "số thuật ngữ đặc trưng của môn": 111
+   "số thuật ngữ đặc trưng của môn": 0
   },
   {
    "tệp": "QD3050_CTDT_KTDL_2026.pdf",
    "trang": 41,
    "tỷ lệ trang liên quan": 0.0,
    "mức": "off",
-   "số thuật ngữ đặc trưng của môn": 111
+   "số thuật ngữ đặc trưng của môn": 0
   },
   {
    "tệp": "QD3052_CTDT_CNTT_2026.pdf",
    "trang": 47,
    "tỷ lệ trang liên quan": 0.0,
    "mức": "off",
-   "số thuật ngữ đặc trưng của môn": 111
+   "số thuật ngữ đặc trưng của môn": 0
   },
   {
    "tệp": "Quaigrain_2017.pdf",
    "trang": 12,
    "tỷ lệ trang liên quan": 0.0,
    "mức": "off",
-   "số thuật ngữ đặc trưng của môn": 111
+   "số thuật ngữ đặc trưng của môn": 0
   },
   {
    "tệp": "VoThiKimAnh_bai_tap_du_an.pdf",
    "trang": 12,
    "tỷ lệ trang liên quan": 0.0,
    "mức": "off",
-   "số thuật ngữ đặc trưng của môn": 111
+   "số thuật ngữ đặc trưng của môn": 0
   }
  ],
  "G6-G7. truy hồi từ khóa và cổng từ khóa": {
@@ -397,17 +397,17 @@
  "G5-G6. tìm vectơ vét cạn": [
   {
    "số vectơ": 1600,
-   "ms mỗi truy vấn": 0.261,
+   "ms mỗi truy vấn": 0.252,
    "MB (float16)": 1.2
   },
   {
    "số vectơ": 10000,
-   "ms mỗi truy vấn": 1.63,
+   "ms mỗi truy vấn": 1.365,
    "MB (float16)": 7.7
   },
   {
    "số vectơ": 100000,
-   "ms mỗi truy vấn": 19.741,
+   "ms mỗi truy vấn": 13.957,
    "MB (float16)": 76.8
   }
  ]
