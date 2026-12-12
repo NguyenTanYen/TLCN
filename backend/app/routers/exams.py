@@ -72,7 +72,18 @@ def list_exams(cs_id: int, u: User = Depends(require("admin", "lecturer")), db: 
     from ..services.timing import alerts_for_exams
     exams = db.query(Exam).filter_by(class_section_id=cs_id).order_by(Exam.id).all()
     alerts = alerts_for_exams(db, [e.id for e in exams if e.exam_type == "online"])
-    return [{**exam_dict(db, e), "timing_alerts": alerts.get(e.id)} for e in exams]
+    states = {}
+    changed = False
+    for e in exams:
+        st = moodle.quiz_state(db, e.moodle_quiz_id) if e.exam_type == "online" and e.moodle_quiz_id else None
+        states[e.id] = st
+        if st and st["exists"] and st["name"] and st["name"] != e.exam_title:
+            e.exam_title = st["name"][:255]
+            changed = True
+    if changed:
+        db.commit()
+    return [{**exam_dict(db, e), "timing_alerts": alerts.get(e.id),
+             "moodle_missing": bool(states[e.id] and not states[e.id]["exists"])} for e in exams]
 
 
 def _pool(db: Session, course_id: int, outline_ids: list[int]):
@@ -227,7 +238,12 @@ def create_exam(body: ExamIn, u: User = Depends(lecturer_only), db: Session = De
 def get_exam(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
     from ..services.timing import alerts_for_exams
     e = get_exam_for(db, u, exam_id, allow_template=True)
-    return {**exam_dict(db, e), "timing_alerts": alerts_for_exams(db, [e.id]).get(e.id) if e.exam_type == "online" else None}
+    st = moodle.quiz_state(db, e.moodle_quiz_id) if e.exam_type == "online" and e.moodle_quiz_id else None
+    if st and st["exists"] and st["name"] and st["name"] != e.exam_title:
+        e.exam_title = st["name"][:255]
+        db.commit()
+    return {**exam_dict(db, e), "timing_alerts": alerts_for_exams(db, [e.id]).get(e.id) if e.exam_type == "online" else None,
+            "moodle_missing": bool(st and not st["exists"])}
 
 
 @router.delete("/exams/{exam_id}")

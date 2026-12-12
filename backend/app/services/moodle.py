@@ -49,6 +49,27 @@ def _has_table(name: str) -> bool:
     return bool(n)
 
 
+def quiz_state(db: Session, quiz_id: int | None) -> dict | None:
+    if not quiz_id:
+        return None
+    try:
+        row = db.execute(text(f"SELECT q.name FROM {_t('quiz')} q WHERE q.id=:i"), {"i": quiz_id}).first()
+        if row is None:
+            return {"exists": False, "name": None}
+        n_cm = n_del = 0
+        try:
+            r = db.execute(text(f"""SELECT COUNT(*), COALESCE(SUM(cm.deletioninprogress), 0) FROM {_t('course_modules')} cm
+                                    JOIN {_t('modules')} m ON m.id = cm.module AND m.name = 'quiz'
+                                    WHERE cm.instance = :i"""), {"i": quiz_id}).one()
+            n_cm, n_del = int(r[0]), int(r[1])
+        except Exception:
+            db.rollback()
+        return {"exists": not (n_cm > 0 and n_del >= n_cm), "name": (row[0] or "").strip()}
+    except Exception:
+        db.rollback()
+        return None
+
+
 def moodle_available() -> bool:
     return _has_table("quiz_attempts")
 

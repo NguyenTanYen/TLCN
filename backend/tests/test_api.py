@@ -394,3 +394,24 @@ def test_change_password(client):
     db = SessionLocal()
     db.query(User).filter_by(username="gv.doimk").delete()
     db.commit(); db.close()
+
+
+def test_quiz_ten_va_quiz_bi_xoa_tren_moodle(client, gv):
+    r = client.post("/api/exams", headers=gv, json={"class_section_id": 1, "exam_title": "Tên cũ trong hệ thống", "exam_type": "online",
+                                                    "items": [{"question_id": 1, "points": 1}]})
+    assert r.status_code == 201, r.text
+    eid = r.json()["id"]
+    name = "Tên Quiz đặt trên Moodle"
+    with engine.begin() as c:
+        c.execute(text(f"INSERT INTO {M}.mdl_quiz (id, course, name, intro, grade, sumgrades, timelimit, overduehandling) "
+                       "VALUES (9901, 50, :n, '', 10, 10, 0, 'autosubmit')"), {"n": name})
+        c.execute(text("UPDATE exams SET moodle_quiz_id=9901 WHERE id=:e"), {"e": eid})
+    got = [e for e in client.get("/api/class-sections/1/exams", headers=gv).json() if e["id"] == eid][0]
+    assert got["exam_title"] == name and got["moodle_missing"] is False
+    with engine.begin() as c:
+        c.execute(text(f"DELETE FROM {M}.mdl_quiz WHERE id=9901"))
+    got = [e for e in client.get("/api/class-sections/1/exams", headers=gv).json() if e["id"] == eid][0]
+    assert got["moodle_missing"] is True
+    assert client.get(f"/api/exams/{eid}", headers=gv).json()["moodle_missing"] is True
+    assert client.post(f"/api/exams/{eid}/sync", headers=gv).status_code == 409
+    assert client.delete(f"/api/exams/{eid}", headers=gv).status_code == 200

@@ -37,8 +37,18 @@ def sync_moodle(exam_id: int, analyze: bool = True, u: User = Depends(require("a
                 raise HTTPException(409, "Moodle chưa chấm phiếu nào – hãy tải ảnh phiếu đã quét lên Moodle"
                                          + (f" ({out['scans']['errorpages']} phiếu cần sửa trên Moodle)" if out["scans"]["errorpages"] else ""))
     if e.exam_type == "online":
+        st = moodle.quiz_state(db, e.moodle_quiz_id)
+        if st is not None and not st["exists"]:
+            raise HTTPException(409, "Quiz này đã bị xóa trên Moodle nên không đồng bộ được. "
+                                     "Bài chưa có kết quả thi thì xóa bài trong hệ thống; bài đã có kết quả được giữ nguyên để bảo toàn dữ liệu, "
+                                     "hoặc liên kết lại sang một Quiz khác của khóa học")
         gm = db.execute(text(f"SELECT grademethod FROM `{moodle.settings.moodle_db_name}`.`{moodle.settings.moodle_prefix}quiz` WHERE id=:q"),
                         {"q": e.moodle_quiz_id}).scalar()
+        qname = (st or {}).get("name") or ""
+        if qname and qname != e.exam_title:
+            out["renamed_from"] = e.exam_title
+            e.exam_title = qname[:255]
+            db.commit()
         if gm == 2:
             out["warnings"] = ["Quiz đang tính điểm TRUNG BÌNH các lượt: hệ thống phân tích lượt cuối của mỗi SV, "
                                "điểm có thể khác sổ điểm Moodle – nên đặt Quiz 1 lượt hoặc cách tính khác"]
