@@ -42,6 +42,12 @@ def sync_moodle(exam_id: int, analyze: bool = True, u: User = Depends(require("a
             raise HTTPException(409, "Quiz này đã bị xóa trên Moodle nên không đồng bộ được. "
                                      "Bài chưa có kết quả thi thì xóa bài trong hệ thống; bài đã có kết quả được giữ nguyên để bảo toàn dữ liệu, "
                                      "hoặc liên kết lại sang một Quiz khác của khóa học")
+        n_mdl = db.execute(text(f"SELECT COUNT(*) FROM `{moodle.settings.moodle_db_name}`.`{moodle.settings.moodle_prefix}quiz_attempts` WHERE quiz=:q AND state='finished'"),
+                           {"q": e.moodle_quiz_id}).scalar()
+        n_hand = db.execute(text("SELECT COUNT(*) FROM exam_attempts WHERE exam_id=:e AND source<>'moodle'"), {"e": exam_id}).scalar()
+        if not n_mdl and n_hand:
+            raise HTTPException(409, "Quiz trên Moodle chưa có lượt làm bài nào, còn bài này đang giữ điểm nhập tay/nhập tệp. "
+                                     "Không đồng bộ để tránh ghi đè mất điểm; hãy giữ nguyên hoặc bỏ liên kết Quiz")
         gm = db.execute(text(f"SELECT grademethod FROM `{moodle.settings.moodle_db_name}`.`{moodle.settings.moodle_prefix}quiz` WHERE id=:q"),
                         {"q": e.moodle_quiz_id}).scalar()
         qname = (st or {}).get("name") or ""

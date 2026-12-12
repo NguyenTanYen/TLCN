@@ -415,3 +415,25 @@ def test_quiz_ten_va_quiz_bi_xoa_tren_moodle(client, gv):
     assert client.get(f"/api/exams/{eid}", headers=gv).json()["moodle_missing"] is True
     assert client.post(f"/api/exams/{eid}/sync", headers=gv).status_code == 409
     assert client.delete(f"/api/exams/{eid}", headers=gv).status_code == 200
+
+
+def test_dong_bo_khong_ghi_de_diem_nhap_tay(client, gv):
+    r = client.post("/api/exams", headers=gv, json={"class_section_id": 1, "exam_title": "Bài giữ điểm nhập tay", "exam_type": "online",
+                                                    "items": [{"question_id": 1, "points": 1}]})
+    assert r.status_code == 201, r.text
+    eid = r.json()["id"]
+    sid = q("SELECT student_id FROM enrollments WHERE class_section_id=1 LIMIT 1")[0][0]
+    with engine.begin() as c:
+        c.execute(text(f"INSERT INTO {M}.mdl_quiz (id, course, name, intro, grade, sumgrades, timelimit, overduehandling) "
+                       "VALUES (9902, 50, 'Quiz rỗng', '', 10, 10, 0, 'autosubmit')"))
+        c.execute(text("UPDATE exams SET moodle_quiz_id=9902 WHERE id=:e"), {"e": eid})
+        c.execute(text("INSERT INTO exam_attempts (exam_id, student_id, source, status, total_score) VALUES (:e, :s, 'manual', 'finished', 7)"),
+                  {"e": eid, "s": sid})
+    try:
+        assert client.post(f"/api/exams/{eid}/sync", headers=gv).status_code == 409
+        assert q("SELECT total_score FROM exam_attempts WHERE exam_id=:e", e=eid)[0][0] == 7
+    finally:
+        with engine.begin() as c:
+            c.execute(text("DELETE FROM exam_attempts WHERE exam_id=:e"), {"e": eid})
+            c.execute(text(f"DELETE FROM {M}.mdl_quiz WHERE id=9902"))
+        client.delete(f"/api/exams/{eid}", headers=gv)

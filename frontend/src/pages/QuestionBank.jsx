@@ -55,7 +55,7 @@ export default function QuestionBank() {
         <button className="btn sm" onClick={() => setFlt({ ...flt, untagged: !flt.untagged })}>{flt.untagged ? 'Hiện tất cả' : 'Chỉ xem câu chưa gán'}</button>
         {!isAdmin && <button className="btn sm primary" onClick={() => setDlg('tag')}>Gán từ file</button>}</div>}
       <Card>
-        <div className="row gap wrap">
+        <div className="row gap wrap qb-filter">
           <Field label="Môn học"><CourseSelect courses={myCourses} value={courseId || ''} onChange={v => { setCourseId(Number(v)); setFlt(x => ({ ...x, plo_id: '', pi_id: '', clo_id: '', outline_id: '' })) }} /></Field>
           <Field label="CLO"><select value={flt.clo_id} onChange={e => pick('clo_id', e.target.value)}><option value="">Tất cả</option>
             {course?.clos.map(c => <option key={c.id} value={c.id}>{c.clo_code}</option>)}</select></Field>
