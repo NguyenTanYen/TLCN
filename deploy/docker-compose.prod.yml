@@ -17,7 +17,7 @@ services:
     build: ../docker/moodle
     restart: unless-stopped
     environment:
-      APACHE_DOCUMENT_ROOT: /var/www/html      # image moodlehq cần biến này; ENTRYPOINT riêng của ta không tự đặt
+      APACHE_DOCUMENT_ROOT: /var/www/html
       MOODLE_URL: https://lms.${IP_CONG_KHAI}.sslip.io
       MOODLE_DB_HOST: db
       MOODLE_DB_USER: moodle
@@ -38,11 +38,13 @@ services:
       MOODLE_PREFIX: mdl_
       MOODLE_URL: https://lms.${IP_CONG_KHAI}.sslip.io
       JWT_SECRET: ${JWT_SECRET}
-      DEMO_DATA: "1"
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      DEMO_DATA: ${DEMO_DATA:-0}
+      APP_ENV: production
     depends_on:
       db: {condition: service_healthy}
 
-  demo:                     # chạy một lần: docker compose ... --profile demo run --rm demo
+  demo:
     profiles: ["demo"]
     build: {context: .., dockerfile: deploy/Dockerfile.demo}
     environment:
@@ -59,7 +61,7 @@ services:
       db: {condition: service_healthy}
       moodle: {condition: service_started}
 
-  nginx:                    # web server + reverse proxy (HTTP/HTTPS)
+  nginx:
     image: nginx:1.27-alpine
     restart: unless-stopped
     ports: ["80:80", "443:443"]
@@ -69,7 +71,7 @@ services:
       - letsencrypt:/etc/letsencrypt:ro
     depends_on: [app, moodle]
 
-  certbot:                  # chỉ chạy khi cấp / gia hạn chứng chỉ (bat_https.sh)
+  certbot:
     image: certbot/certbot
     profiles: ["tools"]
     entrypoint: ["certbot"]

@@ -199,6 +199,12 @@ def test_quet_la_cham_luon_phieu_sai_cho_gv_xu_ly(client, gv, gv_other):
     fin = client.post(f"/api/exams/{eid}/scan/finish", headers=gv, json={}).json()
     assert fin["saved"] == 3 and fin["review"] == 0 and fin["absent"] > 0 and fin["analysis"]["n_students"] == 3
     assert client.get(f"/api/exams/{eid}", headers=gv).json()["status"] == "Analyzed"
+    assert client.post(f"/api/exams/{eid}/scan/save", headers=gv, files=files[:1]).json()["saved"] == 1
+    assert client.get(f"/api/exams/{eid}", headers=gv).json()["status"] == "Analyzed"
+    last = client.get(f"/api/exams/{eid}/scan/sheets", headers=gv).json()["sheets"]
+    drop = next(s for s in last if s["status"] == "saved")
+    assert client.delete(f"/api/exams/{eid}/scan/sheets/{drop['id']}", headers=gv).status_code == 200
+    assert client.get(f"/api/exams/{eid}", headers=gv).json()["status"] == "Analyzed"
     with engine.begin() as c:
         c.execute(text("DELETE FROM exam_attempts WHERE exam_id=:e"), {"e": eid})
         c.execute(text("DELETE FROM exams WHERE id=:e"), {"e": eid})

@@ -13,6 +13,7 @@ from ..deps import check_course_access, check_section_access, get_exam_for, requ
 from ..http_utils import attachment
 from ..models import Exam, Student, User
 from ..services import combine, manual, results
+from ..services.uploads import read_limited
 
 router = APIRouter(prefix="/api", tags=["Nhập điểm thủ công & gộp bài KT"])
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -174,10 +175,7 @@ def grades_template(exam_id: int, u: User = Depends(require("admin", "lecturer")
 
 
 async def _read(file: UploadFile) -> bytes:
-    data = await file.read()
-    if len(data) > 10 * 1024 * 1024:
-        raise HTTPException(413, "File quá lớn (tối đa 10 MB)")
-    return data
+    return await read_limited(file, 10 * 1024 * 1024, "File quá lớn (tối đa 10 MB)")
 
 
 def _resolve_students(db: Session, cs_id: int, parsed: dict, enroll_missing: bool, apply: bool):

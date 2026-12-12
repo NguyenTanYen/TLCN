@@ -2,7 +2,7 @@
 chcp 65001 >nul
 set PYTHONUTF8=1
 cd /d "%~dp0.."
-echo Kiem thu se dung lai CSDL assessment_db. Sau khi xong chay scripts\tao_du_lieu_demo.bat de co lai du lieu demo.
+echo Kiem thu chay tren CSDL rieng assessment_test, khong dong cham vao CSDL assessment_db dang dung.
 pause
 ".venv\Scripts\python.exe" "tools\kiem_thu\chay_kiem_thu_toan_bo.py" --omr
 if errorlevel 1 (echo Co ca kiem thu khong dat.) else (echo Tat ca ca kiem thu dat.)

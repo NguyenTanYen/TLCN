@@ -61,7 +61,7 @@ def call(function: str, params: dict | None = None, timeout: float = 60) -> dict
     if isinstance(data, dict) and data.get("exception"):
         msg = data.get("message") or data.get("errorcode")
         if data.get("debuginfo"):
-            msg += f" ({data['debuginfo']})"
+            log.warning("Moodle debuginfo: %s", data["debuginfo"])
         raise MoodleWSError(f"Moodle báo lỗi: {msg}")
     return data
 
@@ -136,7 +136,7 @@ def download(url: str) -> tuple[bytes, str]:
         raise MoodleWSError(f"Lỗi kết nối LMS: {ex}") from ex
     ctype = r.headers.get("content-type", "application/octet-stream")
     if r.status_code != 200 or "json" in ctype:
-        raise MoodleWSError(f"Moodle không trả tệp (HTTP {r.status_code}): {r.text[:200]}")
+        raise MoodleWSError(f"Moodle không trả tệp (HTTP {r.status_code})")
     return r.content, ctype
 
 
@@ -154,7 +154,7 @@ def stream(url: str, chunk: int = 1 << 20) -> Iterator[Iterator[bytes]]:
                 ctype = r.headers.get("content-type", "application/octet-stream")
                 if r.status_code != 200 or "json" in ctype:
                     r.read()
-                    raise MoodleWSError(f"Moodle không trả tệp (HTTP {r.status_code}): {r.text[:200]}")
+                    raise MoodleWSError(f"Moodle không trả tệp (HTTP {r.status_code})")
                 yield r.iter_bytes(chunk)
     except httpx.HTTPError as ex:
         raise MoodleWSError(f"Lỗi kết nối LMS: {ex}") from ex

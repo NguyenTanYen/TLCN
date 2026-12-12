@@ -21,11 +21,6 @@ def template(scope: str = Query(...), db: Session = Depends(get_db), _=Depends(r
     return Response(data, media_type=XLSX, headers=attachment(f"Mau_nhap_{scope}.xlsx"))
 
 
-@router.get("/scopes")
-def scopes(_=Depends(require("admin"))):
-    return [{"scope": k, "title": v[0]} for k, v in imp.SCOPES.items()]
-
-
 @router.post("/catalog")
 async def import_catalog(scope: str = Query(...), file: UploadFile = File(...), dry_run: bool = Query(True), db: Session = Depends(get_db), _=Depends(require("admin"))):
     raw = await file.read(MAX_BYTES + 1)

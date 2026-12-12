@@ -7,6 +7,7 @@ import shutil
 import signal
 import subprocess
 import tempfile
+import time
 import zipfile
 from pathlib import Path
 
@@ -21,6 +22,7 @@ import pymupdf
 TIMEOUT_S = 150
 MAX_UNZIPPED = 600 * 1024 * 1024
 MAX_PAGES = 2000
+LOCK_WAIT_S = 600
 LOCK = Path(tempfile.gettempdir()) / "tlcn_soffice.lock"
 SUBSTITUTE = {"Calibri": "Liberation Sans", "Calibri Light": "Liberation Sans", "Cambria": "Liberation Serif",
               "Segoe UI": "Liberation Sans", "Tahoma": "Liberation Sans", "Verdana": "Liberation Sans"}
@@ -96,13 +98,21 @@ def pdf_name(name: str) -> str:
 
 
 @contextlib.contextmanager
-def _exclusive(path: Path):
+def _exclusive(path: Path, wait: float = LOCK_WAIT_S):
     with open(path, "a+") as lock:
-        if fcntl:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-        else:
-            lock.seek(0)
-            msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+        deadline = time.monotonic() + wait
+        while True:
+            try:
+                if fcntl:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                else:
+                    lock.seek(0)
+                    msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                break
+            except OSError:
+                if time.monotonic() >= deadline:
+                    raise ConvertError("Hệ thống đang đổi tệp khác quá lâu, hãy thử lại sau ít phút") from None
+                time.sleep(0.5)
         try:
             yield
         finally:

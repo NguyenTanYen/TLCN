@@ -1,7 +1,8 @@
+import contextlib
 import io
 import re
 import zipfile
-from typing import Literal, Optional
+from typing import Iterator, Literal, Optional
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -11,7 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from ..config import settings
-from ..database import get_db
+from ..database import engine, get_db
 from ..http_utils import attachment
 from ..deps import check_moodle_course, check_section_access, get_exam_for, require, lecturer_only
 from ..models import User
@@ -20,6 +21,19 @@ from ..services import lms
 from . import remedial
 
 router = APIRouter(prefix="/api", tags=["Tích hợp Moodle (Web Service)"])
+
+
+@contextlib.contextmanager
+def _exam_lock(exam_id: int, kind: str) -> Iterator[None]:
+    name = f"tlcn_{kind}_{exam_id}"
+    with engine.connect() as conn:
+        got = conn.execute(text("SELECT GET_LOCK(:n, 0)"), {"n": name}).scalar()
+        if got != 1:
+            raise HTTPException(409, "Hệ thống đang tạo liên kết Moodle cho bài này, hãy chờ vài giây rồi tải lại trang")
+        try:
+            yield
+        finally:
+            conn.execute(text("SELECT RELEASE_LOCK(:n)"), {"n": name})
 
 
 class CreateQuizIn(QuizTimesIn):
@@ -58,6 +72,12 @@ def set_moodle_course(cs_id: int, body: MoodleCourseIn, u: User = Depends(requir
 @router.post("/exams/{exam_id}/moodle/create-quiz")
 def create_quiz(exam_id: int, body: CreateQuizIn, u: User = Depends(lecturer_only),
                 db: Session = Depends(get_db)):
+    with _exam_lock(exam_id, "quiz"):
+        db.rollback()
+        return _create_quiz(exam_id, body, u, db)
+
+
+def _create_quiz(exam_id: int, body: CreateQuizIn, u: User, db: Session):
     e = get_exam_for(db, u, exam_id)
     if e.exam_type != "online":
         raise HTTPException(422, "Chỉ bài KT trực tuyến mới tạo Quiz trên Moodle")
@@ -122,6 +142,12 @@ def _oq_view(exam_id: int, oq: dict) -> dict:
 @router.post("/exams/{exam_id}/moodle/create-offlinequiz")
 def create_offlinequiz(exam_id: int, body: CreateOfflineQuizIn, u: User = Depends(lecturer_only),
                        db: Session = Depends(get_db)):
+    with _exam_lock(exam_id, "offlinequiz"):
+        db.rollback()
+        return _create_offlinequiz(exam_id, body, u, db)
+
+
+def _create_offlinequiz(exam_id: int, body: CreateOfflineQuizIn, u: User, db: Session):
     e = get_exam_for(db, u, exam_id)
     if e.exam_type != "paper":
         raise HTTPException(422, "Chỉ bài thi giấy mới tạo Offline Quiz")

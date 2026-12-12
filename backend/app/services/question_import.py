@@ -202,6 +202,8 @@ def _strip_html(s: str) -> str:
 
 
 def _from_moodle_xml(data: bytes) -> list[dict]:
+    if re.search(rb"<!ENTITY", data, re.I):
+        raise ImportError_("File XML không hợp lệ: không chấp nhận khai báo thực thể (ENTITY)")
     try:
         root = ET.fromstring(data)
     except ET.ParseError as ex:

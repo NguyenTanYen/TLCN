@@ -21,8 +21,13 @@ $user = $DB->get_record('user', ['username' => core_text::strtolower($claims['su
 if (!$user || isguestuser($user) || $user->auth === 'nologin') {
     throw new \moodle_exception('ssonouser', 'local_clo', '', s($claims['sub']));
 }
-if (is_siteadmin($user) && $claims['role'] !== 'admin') {
-    throw new \moodle_exception('ssoadmin', 'local_clo');
+if (is_siteadmin($user)) {
+    if ($claims['role'] !== 'admin') {
+        throw new \moodle_exception('ssoadmin', 'local_clo');
+    }
+} else if (!get_user_capability_course('local/clo:launch', $user->id, false, 'id', '', 1)
+        && !has_capability('local/clo:launch', context_system::instance(), $user)) {
+    throw new \moodle_exception('ssonotteacher', 'local_clo', '', s($claims['sub']));
 }
 if ($USER && !empty($USER->id) && (int)$USER->id !== (int)$user->id) {
     require_logout();

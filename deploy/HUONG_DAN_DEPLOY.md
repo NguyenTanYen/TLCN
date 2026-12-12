@@ -42,13 +42,13 @@ Lưu ý khi tự làm tay: Moodle chạy trong Docker cần biến `APACHE_DOCUM
 Khi Bộ môn tạo lớp (hoặc đổi giảng viên) trong hệ thống, hệ thống tự gọi plugin để **tạo khóa học Moodle mang mã lớp, tạo tài khoản và ghi danh giảng viên + sinh viên**. Sinh viên thêm vào lớp sau đó: bấm **Đồng bộ GV/SV lên Moodle** ở trang lớp. Tài khoản Moodle mới có mật khẩu ban đầu `MOODLE_NEW_USER_PASSWORD` (mặc định `Sv@123456` – đổi khi triển khai thật).
 
 ## 6. Nạp dữ liệu demo
-- Hệ thống: tự có dữ liệu minh họa ngay lần đầu (`DEMO_DATA=1`).
+- Hệ thống: mặc định **không** nạp dữ liệu minh họa. Muốn có bản demo, đặt `DEMO_DATA=1` trong `.env` trước lần chạy đầu tiên (chỉ áp dụng khi CSDL còn trống). Triển khai thật: để `DEMO_DATA=0` và đặt `ADMIN_PASSWORD` (từ 12 ký tự, tài khoản `admin`) để tạo quản trị viên đầu tiên.
 - Moodle (khóa DBMS330284_01, 40 sinh viên, Quiz có bài làm; bài thi giấy 2 mã đề được hệ thống chấm bằng 39 ảnh phiếu quét):
 ```
 docker compose -f docker-compose.prod.yml -f docker-compose.override.yml --env-file .env --profile demo run --rm --build demo
 ```
 Chạy lại lệnh trên (hoặc `bash dat_lai_du_lieu_demo.sh`, có sao lưu CSDL trước) sẽ đặt lại toàn bộ dữ liệu demo về bộ minh họa ban đầu; mọi dữ liệu thử đã thêm vào khóa học DBMS330284_01 và hệ thống sẽ mất.
-Tài khoản: gv.son / Gv@123456 · admin / Admin@123 (hệ thống) · sinh viên 22130001… / Sv@123456 (Moodle).
+Tài khoản demo (chỉ có khi `DEMO_DATA=1`): gv.son / Gv@123456 · admin / Admin@123 (hệ thống) · sinh viên 22130001… / Sv@123456 (Moodle). Không dùng trên máy chủ thật.
 
 ## 7. Vận hành
 - Xem lỗi: `docker compose -f docker-compose.prod.yml logs --tail=100 app` (hoặc `moodle`, `nginx`, `db`).

@@ -500,6 +500,23 @@ def cham_bai_giay_tren_he_thong(exam_id: int | None = None, picks: dict | None =
     return out
 
 
+def _tao_admin_tu_moi_truong() -> None:
+    import os
+    mat_khau = os.getenv("ADMIN_PASSWORD", "")
+    if len(mat_khau) < 12:
+        return
+    db = SessionLocal()
+    try:
+        if db.query(User).filter_by(role="admin").count():
+            return
+        db.add(User(username=os.getenv("ADMIN_USERNAME", "admin"), password_hash=hash_password(mat_khau),
+                    full_name=os.getenv("ADMIN_FULL_NAME", "Quản trị hệ thống"), role="admin"))
+        db.commit()
+        print("Đã tạo tài khoản quản trị từ biến môi trường.")
+    finally:
+        db.close()
+
+
 def bootstrap() -> None:
     import os, time
     for _ in range(60):
@@ -512,8 +529,9 @@ def bootstrap() -> None:
     fresh = cur.fetchone()[0] == 0; conn.close()
     if fresh:
         init_db()
-        if os.getenv("DEMO_DATA", "1") == "1":
+        if os.getenv("DEMO_DATA", "0") == "1":
             seed_demo()
+    _tao_admin_tu_moi_truong()
     if moodle.moodle_available():
         print("Cài cầu nối Moodle:", moodle.install_bridge(), "câu lệnh")
     else:

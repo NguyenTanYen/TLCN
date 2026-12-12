@@ -6,8 +6,9 @@ import uuid
 from urllib.parse import quote
 
 import jwt
-from fastapi import APIRouter, Body, Depends, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
+from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -32,11 +33,34 @@ def _token(u: User) -> dict:
     return {"access_token": create_token(u.id, u.role), "token_type": "bearer", "user": user_info(u)}
 
 
+_login_fails: dict[str, list[float]] = {}
+LOGIN_MAX_FAILS = 10
+LOGIN_WINDOW_S = 900
+
+
+def _login_recent(key: str) -> list[float]:
+    now = time.time()
+    hits = [t for t in _login_fails.get(key, []) if now - t < LOGIN_WINDOW_S]
+    if hits:
+        _login_fails[key] = hits
+    else:
+        _login_fails.pop(key, None)
+    return hits
+
+
 @router.post("/login")
-def login(body: LoginIn, db: Session = Depends(get_db)):
-    u = db.query(User).filter_by(username=body.username.strip()).first()
+def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
+    username = body.username.strip()
+    key = f"{request.client.host if request.client else '-'}|{username.lower()}"
+    if len(_login_recent(key)) >= LOGIN_MAX_FAILS:
+        raise HTTPException(429, "Đăng nhập sai quá nhiều lần, hãy thử lại sau 15 phút")
+    u = db.query(User).filter_by(username=username).first()
     if not u or not u.is_active or not verify_password(body.password, u.password_hash):
+        if len(_login_fails) > 10000:
+            _login_fails.clear()
+        _login_fails.setdefault(key, []).append(time.time())
         raise HTTPException(401, "Sai tên đăng nhập hoặc mật khẩu")
+    _login_fails.pop(key, None)
     if u.role == "student":
         raise HTTPException(403, STUDENT_MSG)
     return _token(u)
@@ -45,6 +69,22 @@ def login(body: LoginIn, db: Session = Depends(get_db)):
 @router.get("/me")
 def me(u: User = Depends(current_user)):
     return user_info(u)
+
+
+class ChangePasswordIn(BaseModel):
+    old_password: str = Field(min_length=1, max_length=200)
+    new_password: str = Field(min_length=8, max_length=200)
+
+
+@router.post("/change-password")
+def change_password(body: ChangePasswordIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    if not verify_password(body.old_password, u.password_hash):
+        raise HTTPException(403, "Mật khẩu hiện tại không đúng")
+    if body.new_password == body.old_password:
+        raise HTTPException(422, "Mật khẩu mới phải khác mật khẩu hiện tại")
+    u.password_hash = hash_password(body.new_password)
+    db.commit()
+    return {"ok": True}
 
 
 _used_jti: dict[str, int] = {}

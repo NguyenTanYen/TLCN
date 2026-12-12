@@ -2,6 +2,7 @@ import io
 import json
 import zipfile
 from dataclasses import asdict, fields
+from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -15,6 +16,8 @@ from ..deps import get_exam_for, require, lecturer_only
 from ..http_utils import attachment
 from ..models import Exam, User
 from ..services import omr, paper, results
+from ..services.uploads import read_limited
+from starlette.concurrency import run_in_threadpool
 
 router = APIRouter(prefix="/api", tags=["Đề thi giấy & chấm phiếu trên hệ thống"])
 PDF, DOCX = "application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -230,19 +233,24 @@ async def _read_files(db: Session, e: Exam, files: list[UploadFile]) -> tuple[li
     o = _sheet_opts(db, e)
     roster = {r[0]: r[1] for r in db.execute(text("""SELECT s.student_code, s.full_name FROM enrollments en JOIN students s ON s.id=en.student_id
                                                      WHERE en.class_section_id=:cs"""), {"cs": e.class_section_id})}
-    out = []
+    blobs = []
     total = 0
     for f in files[:200]:
-        data = await f.read()
+        data = await read_limited(f, 80 * 1024 * 1024 - total, "Tổng dung lượng ảnh tối đa 80 MB mỗi lần")
         total += len(data)
-        if total > 80 * 1024 * 1024:
-            raise HTTPException(413, "Tổng dung lượng ảnh tối đa 80 MB mỗi lần")
+        blobs.append((f.filename or "", data))
+    return await run_in_threadpool(_read_sheets, blobs, vs, roster, o), vs
+
+
+def _read_sheets(blobs: list, vs: dict, roster: dict, o) -> list:
+    out = []
+    for filename, data in blobs:
         try:
-            pages = omr.load_pages(data, f.filename or "")
+            pages = omr.load_pages(data, filename)
         except omr.OMRError as ex:
-            out.append({"source_name": f.filename, "error": str(ex)}); continue
+            out.append({"source_name": filename, "error": str(ex)}); continue
         for k, g in enumerate(pages):
-            name = f.filename + (f" – trang {k + 1}" if len(pages) > 1 else "")
+            name = filename + (f" – trang {k + 1}" if len(pages) > 1 else "")
             try:
                 r = omr.read_sheet(g, o)
             except (omr.OMRError, paper.PaperError) as ex:
@@ -260,7 +268,7 @@ async def _read_files(db: Session, e: Exam, files: list[UploadFile]) -> tuple[li
                 r["raw_max"] = round(sum(pts.values()), 2)
             r["answers"] = {str(k2): v2 for k2, v2 in r["answers"].items()}
             out.append(r)
-    return out, vs
+    return out
 
 
 @router.post("/exams/{exam_id}/scan")
@@ -271,6 +279,15 @@ async def scan(exam_id: int, files: list[UploadFile] = File(...), u: User = Depe
         raise HTTPException(409, "Bài dùng Moodle Offline Quiz – tải phiếu lên Moodle để chấm")
     out, vs = await _read_files(db, e, files)
     return {"sheets": out, "n_questions": _sheet_opts(db, e).n_questions, "versions": list(vs)}
+
+
+def _mark_synced(db: Session, e: Exam) -> None:
+    was_analyzed = e.status == "Analyzed"
+    e.status = "Synced"
+    e.last_synced_at = datetime.now()
+    db.commit()
+    if was_analyzed:
+        results.analyze_exam(db, e.id)
 
 
 def _roster_ids(db: Session, e: Exam) -> dict:
@@ -362,10 +379,8 @@ def _sheet_row(r, roster: dict) -> dict:
 @router.post("/exams/{exam_id}/scan/probe")
 async def scan_probe(exam_id: int, file: UploadFile = File(...), u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
     _paper(db, u, exam_id)
-    data = await file.read()
-    if len(data) > 2 * 1024 * 1024:
-        raise HTTPException(413, "Ảnh dò phiếu tối đa 2 MB")
-    return omr.probe(data)
+    data = await read_limited(file, 2 * 1024 * 1024, "Ảnh dò phiếu tối đa 2 MB")
+    return await run_in_threadpool(omr.probe, data)
 
 
 @router.post("/exams/{exam_id}/scan/save")
@@ -374,6 +389,10 @@ async def scan_save(exam_id: int, files: list[UploadFile] = File(...), u: User =
     if e.moodle_offlinequiz_id:
         raise HTTPException(409, "Bài dùng Moodle Offline Quiz – tải phiếu lên Moodle để chấm")
     out, vs = await _read_files(db, e, files)
+    return await run_in_threadpool(_save_sheets, db, e, exam_id, out, vs)
+
+
+def _save_sheets(db: Session, e: Exam, exam_id: int, out: list, vs: dict) -> dict:
     roster, vid = _roster_ids(db, e), {v.version_code: v.id for v in e.versions}
     res = []
     for r in out:
@@ -387,9 +406,9 @@ async def scan_save(exam_id: int, files: list[UploadFile] = File(...), u: User =
         row = db.execute(text("SELECT * FROM scan_sheets WHERE id=:i"), {"i": sid}).mappings().first()
         res.append(_sheet_row(row, roster))
     if any(x.get("status") == "saved" for x in res):
-        from datetime import datetime
-        e.status = "Synced"; e.last_synced_at = datetime.now()
-    db.commit()
+        _mark_synced(db, e)
+    else:
+        db.commit()
     return {"sheets": res, "saved": sum(1 for x in res if x.get("status") == "saved"),
             "review": sum(1 for x in res if x.get("status") == "review"), "errors": sum(1 for x in res if x.get("error"))}
 
@@ -440,15 +459,15 @@ def scan_sheet_fix(exam_id: int, sheet_id: int, body: SheetPatch, u: User = Depe
     vs = {v["version_code"]: v for v in paper.versions_data(db, e)}
     out = _apply_sheet(db, e, sheet_id, vs, _roster_ids(db, e), {v.version_code: v.id for v in e.versions})
     if out["status"] == "saved":
-        from datetime import datetime
-        e.status = "Synced"; e.last_synced_at = datetime.now()
-    db.commit()
+        _mark_synced(db, e)
+    else:
+        db.commit()
     return out
 
 
 @router.delete("/exams/{exam_id}/scan/sheets/{sheet_id}")
 def scan_sheet_drop(exam_id: int, sheet_id: int, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
-    _paper(db, u, exam_id)
+    e = _paper(db, u, exam_id)
     r = db.execute(text("SELECT attempt_id FROM scan_sheets WHERE id=:i AND exam_id=:e"), {"i": sheet_id, "e": exam_id}).first()
     if not r:
         raise HTTPException(404, "Không có phiếu này")
@@ -456,6 +475,8 @@ def scan_sheet_drop(exam_id: int, sheet_id: int, u: User = Depends(lecturer_only
         db.execute(text("DELETE FROM exam_attempts WHERE id=:a"), {"a": r[0]})
     db.execute(text("DELETE FROM scan_sheets WHERE id=:i"), {"i": sheet_id})
     db.commit()
+    if r[0] and e.status == "Analyzed":
+        results.analyze_exam(db, exam_id)
     return {"deleted": sheet_id}
 
 
@@ -467,6 +488,7 @@ class FinishIn(BaseModel):
 @router.post("/exams/{exam_id}/scan/finish")
 def scan_finish(exam_id: int, body: FinishIn = FinishIn(), u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
     e = _paper(db, u, exam_id)
+    was_analyzed = e.status == "Analyzed"
     roster = _roster_ids(db, e)
     n_abs = 0
     if body.mark_absent:
@@ -478,11 +500,10 @@ def scan_finish(exam_id: int, body: FinishIn = FinishIn(), u: User = Depends(lec
     n_review = db.execute(text("SELECT COUNT(*) FROM scan_sheets WHERE exam_id=:e AND status='review'"), {"e": exam_id}).scalar()
     db.execute(text("INSERT INTO sync_runs (exam_id, kind, status, finished_at, n_attempts, n_absent, message) VALUES (:e,'scan','success',NOW(),:n,:a,:m)"),
                {"e": exam_id, "n": n_saved, "a": n_abs, "m": f"Hoàn tất chấm phiếu: {n_saved} phiếu đã chấm, {n_review} phiếu còn chờ xử lý"})
-    from datetime import datetime
     e.status = "Synced"; e.last_synced_at = datetime.now()
     db.commit()
     res = {"saved": n_saved, "review": n_review, "absent": n_abs}
-    if body.analyze and n_saved:
+    if (body.analyze and n_saved) or was_analyzed:
         res["analysis"] = results.analyze_exam(db, exam_id)
     return res
 
@@ -490,6 +511,7 @@ def scan_finish(exam_id: int, body: FinishIn = FinishIn(), u: User = Depends(lec
 @router.post("/exams/{exam_id}/scan/commit")
 def scan_commit(exam_id: int, body: CommitIn, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
     e = _paper(db, u, exam_id)
+    was_analyzed = e.status == "Analyzed"
     vs = {v["version_code"]: v for v in paper.versions_data(db, e)}
     vid = {v.version_code: v.id for v in e.versions}
     roster = {r[0]: r[1] for r in db.execute(text("""SELECT s.student_code, s.id FROM enrollments en JOIN students s ON s.id=en.student_id
@@ -530,12 +552,11 @@ def scan_commit(exam_id: int, body: CommitIn, u: User = Depends(lecturer_only), 
                            {"e": exam_id, "s": sid})
                 n_abs += 1
     e.status = "Synced"
-    from datetime import datetime
     e.last_synced_at = datetime.now()
     db.execute(text("UPDATE sync_runs SET status='success', finished_at=NOW(), n_attempts=:n, n_absent=:a, message=:m WHERE id=:r"),
                {"n": len(seen), "a": n_abs, "r": run, "m": f"Chấm {len(body.sheets)} phiếu trên hệ thống ({len(seen)} SV)"})
     db.commit()
     res = {"saved": len(seen), "absent": n_abs, "duplicates": len(body.sheets) - len(seen)}
-    if body.analyze and seen:
+    if (body.analyze and seen) or was_analyzed:
         res["analysis"] = results.analyze_exam(db, exam_id)
     return res

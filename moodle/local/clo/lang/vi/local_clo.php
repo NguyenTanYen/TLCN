@@ -67,6 +67,7 @@ $string['ssobad'] = 'Vé đăng nhập từ hệ thống phân tích không hợ
 $string['ssoexpired'] = 'Vé đăng nhập đã hết hạn – hãy bấm lại nút mở Moodle trong hệ thống.';
 $string['ssoused'] = 'Vé đăng nhập đã được sử dụng – hãy bấm lại nút mở Moodle trong hệ thống.';
 $string['ssonouser'] = 'Tài khoản “{$a}” chưa có (hoặc đang bị khóa) trên Moodle.';
+$string['ssonotteacher'] = 'Tài khoản “{$a}” không phải giảng viên của khóa học nào trên Moodle nên không đăng nhập được từ hệ thống phân tích.';
 $string['ssoadmin'] = 'Tài khoản quản trị Moodle chỉ đăng nhập được từ tài khoản quản trị của hệ thống phân tích.';
 $string['chapterunknown'] = 'Nội dung chưa gắn chương';
 $string['radar_help'] = 'Mỗi trục là một chuẩn đầu ra (CLO) của môn, thang 0–100%. Càng xa tâm là mức đạt càng cao. Đường xanh dương là bài của bạn, đường cam là ngưỡng đạt, đường xám là trung bình lớp.';

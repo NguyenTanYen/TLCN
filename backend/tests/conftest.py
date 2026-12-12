@@ -1,20 +1,33 @@
 import contextlib, io, os
+from urllib.parse import urlsplit, urlunsplit
 
+TEST_DB_NAME = "assessment_test"
 os.environ["MOODLE_DB_NAME"] = "moodle_sim"
 os.environ["DEMO_MODE"] = "false"
 os.environ["RAG_VLM_MODEL"] = ""
 os.environ["RAG_LLM_MODEL"] = ""
 _env = os.path.join(os.path.dirname(__file__), "..", "cau_hinh.env")
-if "DATABASE_URL" not in os.environ and os.path.exists(_env):
-    for _line in open(_env, encoding="utf-8"):
-        if _line.startswith("DATABASE_ADMIN_URL="):
-            os.environ["DATABASE_URL"] = _line.split("=", 1)[1].strip()
+_base = os.environ.get("TEST_DATABASE_URL") or os.environ.get("DATABASE_URL", "")
+if not _base and os.path.exists(_env):
+    _lines = [_l.strip() for _l in open(_env, encoding="utf-8")]
+    for _key in ("DATABASE_ADMIN_URL=", "DATABASE_URL="):
+        _hit = [_l.split("=", 1)[1].strip() for _l in _lines if _l.startswith(_key) and _l.split("=", 1)[1].strip()]
+        if _hit:
+            _base = _hit[0]
+            break
+if not _base:
+    _base = "mysql+pymysql://root:@127.0.0.1:3306/" + TEST_DB_NAME + "?charset=utf8mb4"
+_parts = urlsplit(_base)
+os.environ["DATABASE_URL"] = urlunsplit(_parts._replace(path="/" + TEST_DB_NAME))
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app import cli
+from app.config import settings
 from app.main import app
+
+assert settings.app_db_name == TEST_DB_NAME, "Kiểm thử chỉ được chạy trên CSDL riêng " + TEST_DB_NAME
 
 
 @pytest.fixture(scope="session", autouse=True)

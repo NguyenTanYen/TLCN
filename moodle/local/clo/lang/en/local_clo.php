@@ -68,6 +68,7 @@ $string['ssobad'] = 'Invalid sign-in ticket from the analytics system.';
 $string['ssoexpired'] = 'The sign-in ticket has expired - use the open Moodle button in the system again.';
 $string['ssoused'] = 'The sign-in ticket was already used - use the open Moodle button in the system again.';
 $string['ssonouser'] = 'Account "{$a}" does not exist (or is suspended) on Moodle.';
+$string['ssonotteacher'] = 'Account "{$a}" does not teach any course on Moodle, so it cannot sign in from the analytics system.';
 $string['ssoadmin'] = 'Moodle site administrators can only sign in from an administrator account of the analytics system.';
 $string['radar_help'] = 'Each axis is a course learning outcome (CLO). The further from the centre, the higher your attainment (0–100%). The dark blue area is you, the grey dotted line is the class average.';
 $string['question_no'] = 'Question {$a}';

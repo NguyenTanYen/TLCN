@@ -1,0 +1,11 @@
+backend/.jwt_secret
+backend/cau_hinh.env
+**/node_modules
+.git
+**/__pycache__
+**/tests
+.venv
+**/.venv
+**/.env
+*.pem
+**/*.log

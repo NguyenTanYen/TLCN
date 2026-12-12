@@ -11,7 +11,7 @@ from .results import clo_thresholds
 
 def combined(db: Session, exam_ids: list[int], mode: str = "merge") -> dict:
     q = text("""SELECT e.id, e.exam_title, e.assessment_type, e.exam_type, e.status, e.max_score, e.class_section_id,
-                       cs.section_code, cs.course_id, cs.semester_id, s.name AS semester,
+                       cs.section_code, cs.course_id, cs.semester_id, s.name AS semester, s.academic_year, s.term,
                        (SELECT SUM(points) FROM exam_questions WHERE exam_id=e.id) AS raw_max
                 FROM exams e JOIN class_sections cs ON cs.id=e.class_section_id JOIN semesters s ON s.id=cs.semester_id
                 WHERE e.id IN :ids ORDER BY e.id""").bindparams(bindparam("ids", expanding=True))
@@ -24,7 +24,12 @@ def combined(db: Session, exam_ids: list[int], mode: str = "merge") -> dict:
         bad = ", ".join(e["exam_title"] for e in exams if e["status"] != "Analyzed")
         raise ValueError(f"Bài chưa phân tích (cần đồng bộ/nhập điểm và phân tích trước): {bad}")
     course_id = exams[0]["course_id"]
-    thr, tgt, _ = clo_thresholds(db, exams[0]["class_section_id"])
+    latest = max(exams, key=lambda x: (str(x["academic_year"]), int(x["term"]), x["id"]))
+    thr, tgt, _ = clo_thresholds(db, latest["class_section_id"])
+    thr_by_sem = {}
+    for x in exams:
+        if x["semester_id"] not in thr_by_sem:
+            thr_by_sem[x["semester_id"]] = clo_thresholds(db, x["class_section_id"])[0]
     clos = [dict(r) for r in db.execute(text("SELECT id, clo_code, description FROM clos WHERE course_id=:c ORDER BY clo_code"),
                                         {"c": course_id}).mappings()]
     q = text("""SELECT a.exam_id, a.student_id, s.student_code, s.full_name, r.clo_id, r.score_earned, r.score_max, r.is_achieved
@@ -62,6 +67,7 @@ def combined(db: Session, exam_ids: list[int], mode: str = "merge") -> dict:
         pct = round(100 * ok / n, 2) if n else None
         t = tgt.get(cid, settings.default_clo_target)
         clo_stats[cid] = {"clo_id": cid, "clo_code": c["clo_code"], "description": c["description"], "threshold": th, "target": t,
+                          "threshold_mixed": len({m.get(cid) for m in thr_by_sem.values()}) > 1,
                           "n_evaluated": n, "n_achieved": ok, "achieved_pct": pct, "is_achieved": None if pct is None else pct + 1e-9 >= t,
                           "by_exam": [{"exam_id": e["id"], "n": per_exam[(e["id"], cid)][0], "ok": per_exam[(e["id"], cid)][1]} for e in exams]}
     out_students = []

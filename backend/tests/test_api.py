@@ -373,3 +373,24 @@ def test_plo_narrative(client, admin):
     r = client.put(f"/api/reports/plo-results/{plo_id}/2024-2025", headers=admin,
                    json={"analysis": "a", "improvement_actions": "b", "improvement_results": "c", "evidence_tools": "d"})
     assert r.status_code == 200
+
+
+def test_change_password(client):
+    from app.database import SessionLocal
+    from app.models import User
+    from app.security import hash_password
+    db = SessionLocal()
+    db.add(User(username="gv.doimk", password_hash=hash_password("Matkhau@111"), full_name="Giảng viên thử", role="lecturer"))
+    db.commit(); db.close()
+    r = client.post("/api/auth/login", json={"username": "gv.doimk", "password": "Matkhau@111"})
+    h = {"Authorization": "Bearer " + r.json()["access_token"]}
+    assert client.post("/api/auth/change-password", headers=h, json={"old_password": "sai", "new_password": "Matkhau@222"}).status_code == 403
+    assert client.post("/api/auth/change-password", headers=h, json={"old_password": "Matkhau@111", "new_password": "ngan"}).status_code == 422
+    assert client.post("/api/auth/change-password", headers=h, json={"old_password": "Matkhau@111", "new_password": "Matkhau@111"}).status_code == 422
+    assert client.post("/api/auth/change-password", json={"old_password": "a", "new_password": "Matkhau@222"}).status_code == 401
+    assert client.post("/api/auth/change-password", headers=h, json={"old_password": "Matkhau@111", "new_password": "Matkhau@222"}).status_code == 200
+    assert client.post("/api/auth/login", json={"username": "gv.doimk", "password": "Matkhau@111"}).status_code == 401
+    assert client.post("/api/auth/login", json={"username": "gv.doimk", "password": "Matkhau@222"}).status_code == 200
+    db = SessionLocal()
+    db.query(User).filter_by(username="gv.doimk").delete()
+    db.commit(); db.close()
