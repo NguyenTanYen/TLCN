@@ -98,7 +98,7 @@ function CreateExam({ cs, course, type, onClose }) {
       {step === 0 && <>
         {!cs && <div className="alert blue small">Đề được lưu ở môn học. Khi xuất (tạo Quiz trên Moodle, in đề, chấm phiếu) bạn chọn giao cho một hoặc nhiều lớp học phần – mỗi lớp nhận một bài riêng để chấm và phân tích.</div>}
         <p className="muted small">Hình thức: <b>{TYPE_VI[f.exam_type]}</b></p>
-        <div className="grid3">
+        <div className="grid3 exam-info">
           <Field label="Tên bài kiểm tra"><input value={f.exam_title} onChange={e => setF({ ...f, exam_title: e.target.value })} placeholder="VD: Thi cuối kỳ" /></Field>
           <Field label="Loại đánh giá của bài" hint="Bài cuối kỳ hay bài quá trình theo kế hoạch đánh giá CLO"><select value={f.assessment_type} onChange={e => setF({ ...f, assessment_type: e.target.value })}>
             <option value="process">Quá trình</option><option value="final">Cuối kỳ</option></select></Field>
