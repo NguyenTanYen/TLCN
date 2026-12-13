@@ -46,6 +46,26 @@ def test_share_counts_pages_with_enough_distinct_terms():
     assert relevance.share_of([], terms) is None
 
 
+def test_running_header_terms_do_not_count_as_topic_evidence():
+    terms = frozenset({"email", "website", "index", "deadlock"})
+    pages = [{"email", "website", "index", f"x{i}"} for i in range(10)]
+    assert relevance.share_of(pages, terms) == 0.0
+    pages[0].add("deadlock")
+    assert relevance.share_of(pages, terms) == 0.0
+
+
+def test_short_documents_keep_every_term():
+    terms = frozenset({"email", "website", "index", "deadlock"})
+    pages = [{"email", "website", "index", "deadlock"} for _ in range(relevance.BOILER_MIN_PAGES - 1)]
+    assert relevance.share_of(pages, terms) == 1.0
+    assert relevance.strip_boilerplate(pages) is pages
+
+
+def test_terms_on_a_minority_of_pages_survive_the_filter():
+    pages = [{"commit", "rollback", "deadlock", "trigger"} if i < 3 else {"x%d" % i} for i in range(10)]
+    assert relevance.strip_boilerplate(pages)[0] == pages[0]
+
+
 def test_upload_of_unrelated_file_gets_a_warning(db, cs):
     etl = ["Data warehouse lưu dữ liệu lịch sử phục vụ phân tích, khác với hệ thống tác nghiệp.",
            "Bảng fact và dimension trong mô hình hình sao, staging area, quy trình extract transform load."] * 6

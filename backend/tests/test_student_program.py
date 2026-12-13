@@ -37,7 +37,7 @@ def test_pi_results_follow_student_program(client, admin):
         assert {PROGRAM, OTHER} <= progs
         students = client.get(f"/api/class-sections/{CS}/students", headers=admin).json()
         ids = [s["id"] for s in students]
-        assert all(s["program_id"] is None for s in students)
+        assert all(s["program_id"] == PROGRAM for s in students)
         base = _n_eval()
         assert base > 1
         assert _assign(client, admin, OTHER) == len(ids)
@@ -46,12 +46,14 @@ def test_pi_results_follow_student_program(client, admin):
         assert _n_eval() == base
         half = ids[: len(ids) // 2]
         _assign(client, admin, None)
+        assert _n_eval() == 0
+        _assign(client, admin, PROGRAM)
         assert _assign(client, admin, OTHER, half) == len(half)
         assert 0 < _n_eval() < base
         listed = client.get(f"/api/class-sections/{CS}/students", headers=admin).json()
         assert {s["program_code"] for s in listed if s["id"] in half} == {_q("SELECT code FROM programs WHERE id=:o", o=OTHER)[0][0]}
     finally:
-        _q("UPDATE students SET program_id=NULL")
+        _q("UPDATE students SET program_id=:p WHERE class_name IN ('22133A', '22133B')", p=PROGRAM)
         from app.services import results
         from app.database import SessionLocal
         db = SessionLocal()
@@ -66,3 +68,4 @@ def test_assign_program_rejects_foreign_program_and_students(client, admin):
     assert r.status_code == 422
     r = client.put(f"/api/class-sections/{CS}/students/program", headers=admin, json={"program_id": None, "student_ids": [99999999]})
     assert r.status_code == 422
+

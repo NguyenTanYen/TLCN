@@ -295,22 +295,22 @@ MIN_SHINGLES: số shingle N=5 của 1 trang / 1 slide:
 slide chương2: median 228.5 min 176 max 313 n<60: 0 / 36
 === e3_ocr.py
 10 trang
-100 0 0.694 0.542 1.33 s/trang
-100 30 0.772 0.521 1.33 s/trang
-100 50 0.828 0.478 1.33 s/trang
-100 70 0.888 0.418 1.33 s/trang
-150 0 0.908 0.807 1.92 s/trang
-150 30 0.927 0.799 1.92 s/trang
-150 50 0.945 0.782 1.92 s/trang
-150 70 0.963 0.752 1.92 s/trang
-200 0 0.934 0.884 2.19 s/trang
-200 30 0.952 0.877 2.19 s/trang
-200 50 0.959 0.866 2.19 s/trang
-200 70 0.971 0.847 2.19 s/trang
-300 0 0.938 0.914 3.24 s/trang
-300 30 0.952 0.909 3.24 s/trang
-300 50 0.964 0.901 3.24 s/trang
-300 70 0.973 0.886 3.24 s/trang
+100 0 0.694 0.542 1.26 s/trang
+100 30 0.772 0.521 1.26 s/trang
+100 50 0.828 0.478 1.26 s/trang
+100 70 0.888 0.418 1.26 s/trang
+150 0 0.908 0.807 1.7 s/trang
+150 30 0.927 0.799 1.7 s/trang
+150 50 0.945 0.782 1.7 s/trang
+150 70 0.963 0.752 1.7 s/trang
+200 0 0.934 0.884 2.04 s/trang
+200 30 0.952 0.877 2.04 s/trang
+200 50 0.959 0.866 2.04 s/trang
+200 70 0.971 0.847 2.04 s/trang
+300 0 0.938 0.914 2.68 s/trang
+300 30 0.952 0.909 2.68 s/trang
+300 50 0.964 0.901 2.68 s/trang
+300 70 0.973 0.886 2.68 s/trang
 === e5_bm25_chunk.py
 Consider using the pymupdf_layout package for a greatly improved page layout analysis.
 115 truy vấn tổng hợp

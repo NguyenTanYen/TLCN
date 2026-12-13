@@ -56,6 +56,18 @@ $functions = [
         'type'        => 'write',
         'capabilities' => 'local/clo:manage, moodle/user:update',
     ],
+    'local_clo_ensure_users' => [
+        'classname'   => 'local_clo\external\ensure_users',
+        'description' => 'Tạo tài khoản Moodle cho giảng viên nếu chưa có (theo tên đăng nhập), dùng lại tài khoản đã có.',
+        'type'        => 'write',
+        'capabilities' => 'local/clo:manage, moodle/user:create',
+    ],
+    'local_clo_delete_course' => [
+        'classname'   => 'local_clo\external\delete_course',
+        'description' => 'Xóa khóa học Moodle của lớp học phần khi lớp bị xóa trên hệ thống (chỉ xóa khi mã khóa học trùng mã lớp).',
+        'type'        => 'write',
+        'capabilities' => 'local/clo:manage, moodle/course:delete',
+    ],
     'local_clo_add_resource' => [
         'classname'   => 'local_clo\external\add_resource',
         'description' => 'Đẩy học liệu (PDF, PPTX, DOCX…) từ hệ thống phân tích lên khóa học thành hoạt động Tệp (mod_resource).',
@@ -67,7 +79,7 @@ $functions = [
 $services = [
     'Hệ thống phân tích CĐR' => [
         'functions' => ['local_clo_create_quiz', 'local_clo_create_offlinequiz', 'local_clo_get_offlinequiz', 'local_clo_process_scans',
-                        'local_clo_sync_questions', 'local_clo_restrict_users', 'local_clo_push_results', 'local_clo_add_resource', 'local_clo_provision_course', 'local_clo_set_user_suspended',
+                        'local_clo_sync_questions', 'local_clo_restrict_users', 'local_clo_push_results', 'local_clo_add_resource', 'local_clo_provision_course', 'local_clo_set_user_suspended', 'local_clo_ensure_users', 'local_clo_delete_course',
                         'core_webservice_get_site_info', 'core_course_get_contents'],
         'shortname' => 'local_clo',
         'restrictedusers' => 0,

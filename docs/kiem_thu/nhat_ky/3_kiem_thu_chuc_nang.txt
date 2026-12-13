@@ -1,79 +1,29 @@
 Đang chạy: D:\3. TLCN\HeThong\.venv\Scripts\python.exe -m pytest -q -p ghi_api --junitxml=D:\3. TLCN\HeThong\docs\kiem_thu\junit.xml tests (khoảng 1–2 phút)…
-........................................................................ [ 16%]
-........................................................................ [ 32%]
-.F..........F........................................................... [ 48%]
-...........................s............................................ [ 64%]
-...........................................................s............ [ 80%]
-........................................................................ [ 96%]
-.........F....                                                           [100%]
+........................................................................ [ 15%]
+...............................F........................................ [ 31%]
+........................................................................ [ 47%]
+...................................s.................................... [ 63%]
+...................................................................s.... [ 79%]
+........................................................................ [ 95%]
+......................                                                   [100%]
 ================================== FAILURES ===================================
-_________________________ test_dbms_demo_is_untouched _________________________
+________ test_moodle_sync_sends_the_lecturer_account_as_course_teacher ________
 
-seeded = ('Đã tạo dữ liệu minh họa môn Kho dữ liệu: lớp DAWH430784_01 (40 SV), 13 CĐR, 200 câu hỏi trong ngân hàng, bài #28 (đi..., 'Lớp DAWH430784_01 đã có dữ liệu minh họa, bỏ qua.\n', <sqlalchemy.orm.session.Session object at 0x000001C1B74A3C50>)
+client = <starlette.testclient.TestClient object at 0x0000026FF2FEBD10>
+admin = {'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwicm9sZSI6ImFkbWluIiwiZXhwIjoxNzk3MjIwMjI2fQ.vYqlu7Tl3QZTbQG0qu-UgJwqqFuzeIPBo-iK9WPzibQ'}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000026FF080A890>
 
-    def test_dbms_demo_is_untouched(seeded):
-        db = seeded[2]
-        cs = scalar(db, "SELECT id FROM class_sections WHERE section_code='DBMS330284_01'")
->       assert scalar(db, "SELECT COUNT(*) FROM enrollments WHERE class_section_id=:c", c=cs) == 40
-E       AssertionError: assert 41 == 40
-E        +  where 41 = scalar(<sqlalchemy.orm.session.Session object at 0x000001C1B74A3C50>, 'SELECT COUNT(*) FROM enrollments WHERE class_section_id=:c', c=1)
+    def test_moodle_sync_sends_the_lecturer_account_as_course_teacher(client, admin, monkeypatch):
+        lid = q("SELECT id FROM lecturers WHERE lecturer_code='ZU07'")[0][0]
+        r = client.post(f"/api/lecturer-accounts/{lid}/moodle-sync", headers=admin)
+>       assert r.status_code == 200 and r.json()["skipped"] and r.json()["n_ok"] == 0
+E       assert (200 == 200 and False)
+E        +  where 200 = <Response [200 OK]>.status_code
 
-tests\test_kho_du_lieu.py:124: AssertionError
-_________ test_demo_bai_giay_cham_tren_he_thong_va_sinh_vien_xem_lai __________
-
-client = <starlette.testclient.TestClient object at 0x000001C17E4A0510>
-gv = {'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyIiwicm9sZSI6ImxlY3R1cmVyIiwiZXhwIjoxNzk3MjAyODU0fQ.4_DifFvfbiACakgt_ugsIjNS6zdh-ZxF8ks0tuj2ffI'}
-
-    def test_demo_bai_giay_cham_tren_he_thong_va_sinh_vien_xem_lai(client, gv):
-        from app import cli
-        from app.database import SessionLocal
-        from app.services import lms, results
-    
-        base = {r[0]: float(r[1]) for r in _q("""SELECT s.student_code, a.total_score FROM exam_attempts a JOIN students s ON s.id=a.student_id
-                                                  WHERE a.exam_id=1 AND a.status='finished'""")}
-        qids = [r[0] for r in _q("SELECT question_id FROM exam_questions WHERE exam_id=1 ORDER BY order_index")]
-        r = client.post("/api/exams", headers=gv, json={"class_section_id": 1, "exam_title": "Bài giấy chấm trên hệ thống (demo)", "exam_type": "paper",
-                                                        "assessment_type": "process", "max_score": 10,
-                                                        "items": [{"question_id": q, "points": 1} for q in qids]})
-        assert r.status_code == 201, r.text
-        eid = r.json()["id"]
-        rep = cli.cham_bai_giay_tren_he_thong(eid)
->       assert rep["ma_de"] == ["01", "02"] and rep["phieu_quet"] == 39 and rep["phieu_da_cham"] == 39 and rep["sv_vang"] == 2
-E       AssertionError: assert (['01', '02'] == ['01', '02']
-E         
-E         Use -v to get more diff and 39 == 39 and 39 == 39 and 3 == 2)
-
-tests\test_paper.py:229: AssertionError
-______________________ test_sync_analyze_runs_and_bridge ______________________
-
-client = <starlette.testclient.TestClient object at 0x000001C17E4A0510>
-gv = {'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyIiwicm9sZSI6ImxlY3R1cmVyIiwiZXhwIjoxNzk3MjAyODU0fQ.4_DifFvfbiACakgt_ugsIjNS6zdh-ZxF8ks0tuj2ffI'}
-admin = {'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwicm9sZSI6ImFkbWluIiwiZXhwIjoxNzk3MjAyOTE0fQ.yUlt2YeuzhVXAa2UXq_kR3xhW8xzsIgy-kk326ihSKg'}
-
-    def test_sync_analyze_runs_and_bridge(client, gv, admin):
-        r = client.post("/api/exams/2/analyze", headers=gv)
-        assert r.status_code == 200, r.text
-        runs = client.get("/api/exams/2/sync-runs", headers=gv).json()
-        assert runs and runs[0]["status"] == "success"
-        st = client.get("/api/system/moodle-status", headers=gv).json()
-        assert st["moodle_available"] and st["bridge_installed"]
-        assert client.post("/api/system/install-bridge", headers=gv).status_code == 403
-        r = client.post("/api/system/install-bridge", headers=admin)
-        assert r.status_code == 200 and r.json()["statements"] > 0, r.text
-        ev = client.get("/api/class-sections/1/clo-results/1/evidence", headers=gv).json()
->       assert {r["exam_id"] for r in ev["evidence"]} == {1, 2}
-E       assert {1, 2, 32} == {1, 2}
-E         
-E         Extra items in the left set:
-E         32
-E         Use -v to get more diff
-
-tests\test_z_toan_bo_chuc_nang.py:178: AssertionError
+tests\test_giang_vien_tai_khoan.py:179: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/test_kho_du_lieu.py::test_dbms_demo_is_untouched - AssertionErro...
-FAILED tests/test_paper.py::test_demo_bai_giay_cham_tren_he_thong_va_sinh_vien_xem_lai
-FAILED tests/test_z_toan_bo_chuc_nang.py::test_sync_analyze_runs_and_bridge
-3 failed, 441 passed, 2 skipped in 413.02s (0:06:53)
+FAILED tests/test_giang_vien_tai_khoan.py::test_moodle_sync_sends_the_lecturer_account_as_course_teacher
+1 failed, 451 passed, 2 skipped in 439.16s (0:07:19)
 
-Ca kiểm thử: 441/446 đạt · Độ phủ API: 164/164 endpoint
+Ca kiểm thử: 451/454 đạt · Độ phủ API: 170/170 endpoint
 Bảng kết quả: D:\3. TLCN\HeThong\docs\kiem_thu\KET_QUA_KIEM_THU.xlsx

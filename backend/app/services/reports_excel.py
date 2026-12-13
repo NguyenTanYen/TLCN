@@ -665,14 +665,16 @@ def build_bm3(db: Session, program_id: int, academic_year: str) -> bytes:
     return render_bm3(bm2_data(db, program_id, academic_year))
 
 
-def assignments_data(db: Session, semester_id: int) -> dict:
+def assignments_data(db: Session, semester_id: int, program_id: int | None = None) -> dict:
     sem = dict(db.execute(text("SELECT * FROM semesters WHERE id = :s"), {"s": semester_id}).mappings().one())
-    prog = db.execute(text("SELECT name FROM programs ORDER BY id LIMIT 1")).scalar()
+    prog = db.execute(text("SELECT name FROM programs WHERE id = :p" if program_id else "SELECT name FROM programs ORDER BY id LIMIT 1"),
+                      {"p": program_id} if program_id else {}).scalar()
     rows = [dict(r) for r in db.execute(text("""
         SELECT c.course_code, c.course_name, IF(a.all_supervisors = 1, :all, l.full_name) AS lecturer, a.all_supervisors, a.note
         FROM assessment_assignments a JOIN courses c ON c.id = a.course_id LEFT JOIN lecturers l ON l.id = a.lecturer_id
-        WHERE a.semester_id = :s ORDER BY c.course_code, a.all_supervisors DESC, l.full_name"""),
-        {"s": semester_id, "all": ALL_SUPERVISORS}).mappings()]
+        WHERE a.semester_id = :s AND (:p IS NULL OR EXISTS (SELECT 1 FROM program_courses pc WHERE pc.course_id = a.course_id AND pc.program_id = :p))
+        ORDER BY c.course_code, a.all_supervisors DESC, l.full_name"""),
+        {"s": semester_id, "all": ALL_SUPERVISORS, "p": program_id}).mappings()]
     return {"sem": sem, "program": prog, "rows": rows}
 
 
@@ -708,5 +710,5 @@ def render_assignments(d: dict) -> bytes:
     return _save(wb)
 
 
-def build_assignments(db: Session, semester_id: int) -> bytes:
-    return render_assignments(assignments_data(db, semester_id))
+def build_assignments(db: Session, semester_id: int, program_id: int | None = None) -> bytes:
+    return render_assignments(assignments_data(db, semester_id, program_id))

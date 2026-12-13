@@ -187,11 +187,13 @@ def _student_counts(evidence: pd.DataFrame, clo_ids: list[int], students: set[in
     return int(len(g)), int((g.earned + 1e-9 >= g.need).sum())
 
 
-def _program_students(db: Session, program_id: int, cache: dict[int, set[int]]) -> set[int]:
-    if program_id not in cache:
-        cache[program_id] = {r[0] for r in db.execute(text("SELECT id FROM students WHERE program_id IS NULL OR program_id = :p"),
-                                                      {"p": program_id})}
-    return cache[program_id]
+def _program_students(db: Session, program_id: int, course_id: int, cache: dict[tuple[int, int], set[int]]) -> set[int]:
+    key = (program_id, course_id)
+    if key not in cache:
+        n_programs = db.execute(text("SELECT COUNT(DISTINCT program_id) FROM program_courses WHERE course_id = :c"), {"c": course_id}).scalar() or 0
+        sql = "SELECT id FROM students WHERE program_id = :p" if n_programs > 1 else "SELECT id FROM students WHERE program_id IS NULL OR program_id = :p"
+        cache[key] = {r[0] for r in db.execute(text(sql), {"p": program_id})}
+    return cache[key]
 
 
 def recompute_pi_plans(db: Session, course_id: int | None = None, semester_id: int | None = None) -> None:
@@ -202,7 +204,7 @@ def recompute_pi_plans(db: Session, course_id: int | None = None, semester_id: i
                 c=course_id, s=semester_id)
     years = set()
     evidence: dict[tuple[int, int], pd.DataFrame] = {}
-    members: dict[int, set[int]] = {}
+    members: dict[tuple[int, int], set[int]] = {}
     for p in plans.itertuples():
         clo_ids = [r[0] for r in db.execute(text("SELECT clo_id FROM pi_plan_clos WHERE plan_id=:p"), {"p": p.id})]
         if not clo_ids:
@@ -216,7 +218,7 @@ def recompute_pi_plans(db: Session, course_id: int | None = None, semester_id: i
         key = (int(p.course_id), int(p.semester_id))
         if key not in evidence:
             evidence[key] = _pi_evidence(db, *key)
-        counts = [_student_counts(evidence[key], clo_ids, _program_students(db, int(p.program_id), members))] if clo_ids else []
+        counts = [_student_counts(evidence[key], clo_ids, _program_students(db, int(p.program_id), int(p.course_id), members))] if clo_ids else []
         db.execute(text("DELETE FROM pi_results WHERE plan_id = :p"), {"p": p.id})
         agg = analysis.aggregate(counts, float(p.target_pct))
         if agg.n_evaluated:

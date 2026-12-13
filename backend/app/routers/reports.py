@@ -45,11 +45,13 @@ def bm2_docx(pid: int, academic_year: str, _=Depends(require("admin")), db: Sess
 
 
 @router.get("/semesters/{sem_id}/assignments.xlsx")
-def assignments_xlsx(sem_id: int, _=Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
+def assignments_xlsx(sem_id: int, program_id: int | None = None, _=Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
     name = db.execute(text("SELECT name FROM semesters WHERE id=:s"), {"s": sem_id}).scalar()
     if not name:
         raise HTTPException(404, "Không tìm thấy học kỳ")
-    return Response(reports_excel.build_assignments(db, sem_id), media_type=XLSX,
+    if program_id is not None and not db.execute(text("SELECT 1 FROM programs WHERE id=:p"), {"p": program_id}).scalar():
+        raise HTTPException(404, "Không tìm thấy chương trình đào tạo")
+    return Response(reports_excel.build_assignments(db, sem_id, program_id), media_type=XLSX,
                     headers=attachment(f"Phân công đánh giá PIs {name}.xlsx"))
 
 

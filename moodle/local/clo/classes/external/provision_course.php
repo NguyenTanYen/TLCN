@@ -11,7 +11,7 @@ use core_external\external_value;
 
 class provision_course extends external_api {
 
-    private static function person_structure(): external_single_structure {
+    public static function person_structure(): external_single_structure {
         return new external_single_structure([
             'username' => new external_value(PARAM_RAW, 'Tên đăng nhập (MSSV / mã GV)'),
             'firstname' => new external_value(PARAM_TEXT, 'Tên'),
@@ -37,7 +37,7 @@ class provision_course extends external_api {
         ]);
     }
 
-    private static function ensure_user(array $p, string $password, int &$created, bool $force = false): int {
+    public static function ensure_user(array $p, string $password, int &$created, bool $force = false): int {
         global $DB, $CFG;
         require_once($CFG->dirroot . '/user/lib.php');
         $username = \core_text::strtolower(trim($p['username']));

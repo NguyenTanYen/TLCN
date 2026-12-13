@@ -62,7 +62,7 @@ NEW_COLUMNS = [
 NEW_TABLES = ("question_moodle_links", "course_syllabi", "syllabus_references", "syllabus_assessments", "syllabus_assessment_clos", "outline_clos",
               "scan_sheets", "improvement_actions", "rubrics", "rubric_criteria", "rubric_levels", "exam_rubrics",
               "exam_rubric_items", "rubric_grades", "section_materials", "material_pages", "material_passages",
-              "material_explanations", "material_page_reviews")
+              "material_explanations", "material_page_reviews", "lecturer_programs")
 
 NEW_CHECKS = [
     ("question_bank", "ck_qb_type", "question_type IN ('multichoice','manual')", "manual"),
@@ -104,6 +104,12 @@ def _upgrade_new_tables(c, done: list) -> None:
         if not c.execute(text("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=:t"), {"t": t}).scalar():
             c.execute(text(_ddl(t)))
             done.append(f"bảng {t}")
+            if t == "lecturer_programs":
+                n = c.execute(text("""INSERT IGNORE INTO lecturer_programs (lecturer_id, program_id)
+                                      SELECT DISTINCT pap.lecturer_id, plo.program_id FROM pi_assessment_plans pap
+                                      JOIN performance_indicators pi ON pi.id = pap.pi_id JOIN plos plo ON plo.id = pi.plo_id
+                                      WHERE pap.lecturer_id IS NOT NULL""")).rowcount
+                done.append(f"lecturer_programs: gắn {n} giảng viên vào CTĐT theo kế hoạch đo PI hiện có")
     cur = _check_clause(c, "section_materials", "ck_sm_status")
     if cur is not None and "rejected" not in cur:
         c.execute(text("ALTER TABLE section_materials DROP CONSTRAINT ck_sm_status"))
@@ -300,6 +306,16 @@ def upgrade_schema() -> list[str]:
         need_attt = not c.execute(text("SELECT 1 FROM programs WHERE code = 'ATTT-2026'")).scalar()
     if need_attt and load_ctdt_2026("05_ctdt_attt_2026.sql"):
         done.append("nạp CTĐT An toàn thông tin 2026")
+    with engine.begin() as c:
+        need_vn = bool(c.execute(text("SELECT 1 FROM programs WHERE code = 'CNTT-2026'")).scalar()) and \
+            not c.execute(text("SELECT 1 FROM programs WHERE code = 'CNTT-VN-2026'")).scalar()
+    if need_vn and load_ctdt_2026("07_ctdt_cntt_viet_nhat_2026.sql"):
+        done.append("nạp CTĐT Công nghệ thông tin (hệ Việt – Nhật) 2026")
+    with engine.begin() as c:
+        need_clo = bool(c.execute(text("SELECT 1 FROM courses WHERE course_code = 'INPR130285'")).scalar()) and \
+            not c.execute(text("SELECT 1 FROM clos k JOIN courses co ON co.id = k.course_id WHERE co.course_code = 'INPR130285'")).scalar()
+    if need_clo and load_ctdt_2026("08_clo_tu_de_cuong.sql"):
+        done.append("nạp CLO và ánh xạ CLO–PI theo đề cương chi tiết")
     with engine.begin() as c:
         need_fix = c.execute(text("""SELECT 1 FROM courses co WHERE co.course_code='IOTS431780'
                                   AND EXISTS (SELECT 1 FROM programs WHERE code='ATTT-2026')

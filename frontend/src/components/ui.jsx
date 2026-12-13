@@ -141,7 +141,7 @@ export function Combo({ items, value, onChange, code, text, placeholder, allowEm
   }, [open])
   const words = fold(q).split(/\s+/).filter(Boolean)
   const exact = fold(q).trim()
-  const list = (items || []).filter(x => { const t = fold(label(x)); return words.every(w => t.includes(w)) })
+  const list = (items || []).filter(x => { const t = fold(`${label(x)} ${x.department || ''}`); return words.every(w => t.includes(w)) })
     .sort((x, y) => (fold(y[code]) === exact) - (fold(x[code]) === exact)).slice(0, 200)
   const rows = allowEmpty ? [null, ...list] : list
   const pick = x => { onChange(x ? String(x.id) : ''); setOpen(false); setQ('') }
@@ -164,7 +164,7 @@ export function Combo({ items, value, onChange, code, text, placeholder, allowEm
       {rows.map((x, i) => <li key={x ? x.id : '_'} role="option" aria-selected={x ? String(x.id) === String(value) : !value}
         className={`${i === hi ? 'hi' : ''} ${x && String(x.id) === String(value) ? 'sel' : ''}`}
         onMouseEnter={() => setHi(i)} onMouseDown={e => { e.preventDefault(); pick(x) }}>
-        {x ? <><b>{x[code]}</b> – {x[text]}</> : <span className="muted">{placeholder}</span>}</li>)}
+        {x ? <><b>{x[code]}</b> – {x[text]}{x.department && <span className="muted small"> · {x.department}</span>}</> : <span className="muted">{placeholder}</span>}</li>)}
       {!list.length && <li className="muted empty">Không có {noun} khớp "{q}"</li>}
     </ul>}
   </div>

@@ -10,7 +10,7 @@ export default function PiPlans() {
   const { sems, years, year, setYear, latestSemesterId } = useDefaultYear()
   const pg = useProgram()
   const plans = useApi(year && pg.pid ? `/api/pi-plans?academic_year=${year}&program_id=${pg.pid}` : null)
-  const assigns = useApi('/api/assignments')
+  const assigns = useApi(pg.pid ? `/api/assignments?program_id=${pg.pid}` : null)
   const [form, setForm] = useState(null)
   const [aForm, setAForm] = useState(false)
   return (
@@ -30,13 +30,14 @@ export default function PiPlans() {
       </Card>
       <Card title="Phân công đánh giá PI theo học kỳ" actions={<><Link className="btn sm" to="/import">⬆ Nhập Excel</Link> <button className="btn sm primary" onClick={() => setAForm(true)}>+ Phân công</button></>}>
         <div className="row gap wrap mb">{[...new Map((assigns.data || []).map(a => [a.semester_id, a.semester])).entries()].map(([sid, name]) =>
-          <ActionButton key={sid} className="btn sm" onRun={() => api.download(`/api/reports/semesters/${sid}/assignments.xlsx`, `Phan_cong_danh_gia_PIs_${name}.xlsx`)}>⬇ Xuất bảng phân công {name} (.xlsx)</ActionButton>)}</div>
-        <table className="tbl"><thead><tr><th>Học kỳ</th><th>Môn học</th><th>GV phụ trách</th><th>Ghi chú</th><th className="act">Thao tác</th></tr></thead>
+          <ActionButton key={sid} className="btn sm" onRun={() => api.download(`/api/reports/semesters/${sid}/assignments.xlsx?program_id=${pg.pid}`, `Phan_cong_danh_gia_PIs_${name}.xlsx`)}>⬇ Xuất bảng phân công {name} (.xlsx)</ActionButton>)}</div>
+        <table className="tbl"><thead><tr><th>Học kỳ</th><th>Môn học</th><th>CTĐT có môn này</th><th>GV phụ trách</th><th>Ghi chú</th><th className="act">Thao tác</th></tr></thead>
           <tbody>{assigns.data?.map(a => <tr key={a.id}><td className="nowrap">{a.semester}</td><td>{a.course_code} – {a.course_name}</td>
+            <td className="small">{a.programs || <span className="muted">—</span>}{a.programs?.includes(',') && <div className="muted">Môn dùng chung: một phân công cho mọi CTĐT</div>}</td>
             <td>{a.all_supervisors ? <span className="pill blue">{a.lecturer}</span> : a.lecturer}</td><td>{a.note}</td>
             <td className="act"><ActionButton className="btn sm ghost" okMsg="Đã xóa" title="Xóa phân công" confirm={`Xóa phân công ${a.course_code} – ${a.lecturer}?`}
               onRun={async () => { await api.del(`/api/assignments/${a.id}`); assigns.reload() }}>✕</ActionButton></td></tr>)}</tbody></table>
-        <p className="muted small">Môn tiểu luận chuyên ngành, khóa luận tốt nghiệp… không có GV phụ trách riêng: chọn "Tất cả thầy/cô có hướng dẫn".</p>
+        <p className="muted small">Phân công theo môn và học kỳ, không theo CTĐT: kết quả đo của một môn được dùng cho mọi CTĐT có môn đó (PI/PLO của từng CTĐT chỉ tính sinh viên thuộc CTĐT ấy), nên môn nằm ở nhiều CTĐT chỉ cần một phân công. Bảng chỉ hiện môn thuộc CTĐT đang chọn ở trên. Môn tiểu luận chuyên ngành, khóa luận tốt nghiệp… không có GV phụ trách riêng: chọn "Tất cả thầy/cô có hướng dẫn".</p>
       </Card>
       {aForm && <AssignForm sems={sems || []} defSem={latestSemesterId} onClose={() => setAForm(false)} onSaved={() => { setAForm(false); assigns.reload() }} />}
       {form && <PlanForm plan={form} sems={sems || []} defSem={latestSemesterId} pid={pg.pid} onClose={() => setForm(null)} onSaved={() => { setForm(null); plans.reload() }} />}

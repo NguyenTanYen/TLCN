@@ -254,7 +254,7 @@ def _ktdl_id(client, admin):
 def test_program_structure(client, admin):
     kid = _ktdl_id(client, admin)
     codes = [p["code"] for p in client.get("/api/programs", headers=admin).json()]
-    assert sorted(codes) == ["ATTT-2026", "CNTT-2026", "KTDL-2026"]
+    assert sorted(codes) == ["ATTT-2026", "CNTT-2026", "CNTT-VN-2026", "KTDL-2026"]
     p = client.get(f"/api/programs/{kid}", headers=admin).json()
     assert len(p["plos"]) == 7
     plans = client.get(f"/api/pi-plans?program_id={kid}&academic_year=2024-2025", headers=admin).json()
@@ -366,6 +366,16 @@ def test_assignments_xlsx(client, gv):
     n = q("SELECT COUNT(*) FROM assessment_assignments WHERE semester_id=:s", s=sem)[0][0]
     assert sum(1 for v in gv_col if v) == n
     assert client.get("/api/reports/semesters/999999/assignments.xlsx", headers=gv).status_code == 404
+    only = client.get(f"/api/reports/semesters/{sem}/assignments.xlsx?program_id=3", headers=gv)
+    ws3 = load_workbook(io.BytesIO(only.content)).active
+    assert only.status_code == 200 and "An toàn" in str(ws3["A2"].value)
+    n3 = q("""SELECT COUNT(*) FROM assessment_assignments a WHERE a.semester_id=:s AND EXISTS
+              (SELECT 1 FROM program_courses pc WHERE pc.course_id=a.course_id AND pc.program_id=3)""", s=sem)[0][0]
+    assert sum(1 for i in range(6, ws3.max_row + 1) if ws3.cell(i, 4).value) == n3
+    assert client.get(f"/api/reports/semesters/{sem}/assignments.xlsx?program_id=999", headers=gv).status_code == 404
+    rows_all = client.get("/api/assignments", headers=gv).json()
+    assert all("programs" in r for r in rows_all)
+    assert len(client.get("/api/assignments?program_id=3", headers=gv).json()) <= len(rows_all)
 
 
 def test_plo_narrative(client, admin):

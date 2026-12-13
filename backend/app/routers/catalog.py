@@ -34,8 +34,16 @@ def bloom(db: Session = Depends(get_db), _=Depends(current_user)):
 
 
 @router.get("/lecturers")
-def lecturers(db: Session = Depends(get_db), _=Depends(current_user)):
-    return rows(db, "SELECT id, lecturer_code, full_name, department FROM lecturers ORDER BY full_name")
+def lecturers(program_id: int | None = None, include: int | None = None, db: Session = Depends(get_db), _=Depends(current_user)):
+    sql = "SELECT l.id, l.lecturer_code, l.full_name, l.department FROM lecturers l ORDER BY l.department IS NULL, l.department, l.full_name"
+    if program_id is not None:
+        mine = rows(db, """SELECT l.id, l.lecturer_code, l.full_name, l.department FROM lecturers l
+                           JOIN lecturer_programs lp ON lp.lecturer_id = l.id WHERE lp.program_id = :p ORDER BY l.full_name""", p=program_id)
+        if mine:
+            if include and include not in {m["id"] for m in mine}:
+                mine += rows(db, "SELECT id, lecturer_code, full_name, department FROM lecturers WHERE id = :i", i=include)
+            return mine
+    return rows(db, sql)
 
 
 @router.put("/plos/{plo_id}")
@@ -134,13 +142,16 @@ ALL_SUPERVISORS = "Tất cả thầy/cô có hướng dẫn"
 
 
 @router.get("/assignments")
-def assignments(semester_id: int | None = None, db: Session = Depends(get_db), _=Depends(current_user)):
+def assignments(semester_id: int | None = None, program_id: int | None = None, db: Session = Depends(get_db), _=Depends(current_user)):
     return rows(db, f"""SELECT a.id, a.semester_id, a.course_id, a.lecturer_id, a.all_supervisors, a.note,
                        s.name AS semester, c.course_code, c.course_name,
+                       (SELECT GROUP_CONCAT(p.code ORDER BY p.code SEPARATOR ', ') FROM program_courses pc JOIN programs p ON p.id=pc.program_id
+                        WHERE pc.course_id=a.course_id) AS programs,
                        IF(a.all_supervisors=1, '{ALL_SUPERVISORS}', l.full_name) AS lecturer
                        FROM assessment_assignments a JOIN semesters s ON s.id=a.semester_id JOIN courses c ON c.id=a.course_id
                        LEFT JOIN lecturers l ON l.id=a.lecturer_id WHERE (:s IS NULL OR a.semester_id=:s)
-                       ORDER BY s.academic_year DESC, s.term DESC, c.course_code, a.all_supervisors DESC, l.full_name""", s=semester_id)
+                       AND (:p IS NULL OR EXISTS (SELECT 1 FROM program_courses pc WHERE pc.course_id=a.course_id AND pc.program_id=:p))
+                       ORDER BY s.academic_year DESC, s.term DESC, c.course_code, a.all_supervisors DESC, l.full_name""", s=semester_id, p=program_id)
 
 
 @router.post("/assignments", status_code=201)

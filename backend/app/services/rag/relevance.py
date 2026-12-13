@@ -15,6 +15,8 @@ MAX_DF = 0.15
 PAGE_HITS = 4
 OK_SHARE = 0.5
 OFF_SHARE = 0.3
+BOILER_SHARE = 0.8
+BOILER_MIN_PAGES = 8
 MAX_PAGES = 400
 GENERIC = frozenset(
     "where while after allow system master output instead public simple default return check model error message "
@@ -45,8 +47,20 @@ def fingerprint(db: Session, course_id: int) -> frozenset[str]:
     return frozenset(t for t, c in df.items() if specific(t) and c / len(docs) <= MAX_DF)
 
 
+def strip_boilerplate(pages: list[set[str]]) -> list[set[str]]:
+    n = len(pages)
+    if n < BOILER_MIN_PAGES:
+        return pages
+    seen: dict[str, int] = defaultdict(int)
+    for p in pages:
+        for t in p:
+            seen[t] += 1
+    bad = {t for t, c in seen.items() if c / n > BOILER_SHARE}
+    return [p - bad for p in pages] if bad else pages
+
+
 def share_of(pages: list[set[str]], terms: frozenset[str]) -> float | None:
-    sample = pages[:MAX_PAGES]
+    sample = strip_boilerplate(pages[:MAX_PAGES])
     return sum(len(p & terms) >= PAGE_HITS for p in sample) / len(sample) if sample else None
 
 

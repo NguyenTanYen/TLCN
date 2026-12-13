@@ -29,3 +29,13 @@ Script tìm PDF theo một đoạn tên tệp, nên giữ nguyên các tên sau 
 | `e8_goi_y_trang.py` | MIN_TERMS, LEX_RATIO, DEPTH, PAGES của cổng từ khoá | `e8_goi_y_trang.json` |
 
 Không đo được ở đây: ngưỡng cosine MiniLM (cần mô hình) và OMR trên ảnh chụp thật. Xem `docs/HANG_SO_VA_BANG_CHUNG.md`.
+
+## Chạy nhanh trên tài liệu môn Kho dữ liệu
+
+Cần ba thư mục cùng cấp với thư mục `HeThong`: `tai_lieu_kho_du_lieu` (pdf và pptx của môn), `nguon_tham_khao` (tài liệu ngoài môn) và `CTĐT` (các QĐ ban hành CTĐT).
+
+```
+python tools/kiem_thu/do_hang_so/chay_kho_du_lieu.py
+```
+
+Script tự cài `python-pptx` nếu thiếu, đo trên 249 câu hỏi (200 câu gốc và câu G4), in tóm tắt, ghi kết quả vào `docs/kiem_thu/hang_so_kho_du_lieu/e1_chon_nguong.json` rồi chạy `tests/test_rag_relevance.py` và `tests/test_hang_so.py` để kiểm tra bằng chứng. Cột `truoc_sau_loc_tieu_de` trong tệp kết quả cho thấy tỷ lệ trang liên quan của từng tài liệu trước và sau khi bỏ thuật ngữ lặp ở đầu trang.

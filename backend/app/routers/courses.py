@@ -297,13 +297,32 @@ def update_section(cs_id: int, body: SectionIn, db: Session = Depends(get_db), u
 
 @router.delete("/class-sections/{cs_id}")
 def delete_section(cs_id: int, db: Session = Depends(get_db), u: User = Depends(require("admin"))):
-    check_section_access(db, u, cs_id)
+    from ..services import lms
+    cs = check_section_access(db, u, cs_id)
     if db.execute(text("SELECT COUNT(*) FROM exams WHERE class_section_id=:c"), {"c": cs_id}).scalar():
         raise HTTPException(409, "Lớp HP đã có bài kiểm tra – không xóa được")
+    moodle = None
+    mid = cs.moodle_course_id
+    if mid:
+        if db.execute(text("SELECT COUNT(*) FROM class_sections WHERE moodle_course_id=:m AND id<>:c"), {"m": mid, "c": cs_id}).scalar():
+            moodle = {"status": "kept", "message": "Khóa học Moodle còn gắn với lớp khác nên được giữ nguyên"}
+        elif not lms.configured():
+            moodle = {"status": "skipped", "message": "Chưa cấu hình kết nối Moodle – khóa học trên Moodle chưa bị xóa"}
+        else:
+            try:
+                r = lms.delete_course(mid, cs.section_code)
+            except lms.MoodleWSError as ex:
+                raise HTTPException(502, f"Không xóa được khóa học trên Moodle nên chưa xóa lớp: {ex}")
+            if r.get("deleted"):
+                moodle = {"status": "ok", "message": "Đã xóa khóa học trên Moodle"}
+            elif r.get("reason") == "missing":
+                moodle = {"status": "ok", "message": "Khóa học không còn trên Moodle"}
+            else:
+                moodle = {"status": "kept", "message": "Khóa học Moodle không do hệ thống tạo (mã khác mã lớp) nên được giữ nguyên"}
     db.execute(text("DELETE FROM enrollments WHERE class_section_id=:c"), {"c": cs_id})
     db.execute(text("DELETE FROM class_sections WHERE id=:c"), {"c": cs_id})
     db.commit()
-    return {"deleted": cs_id}
+    return {"deleted": cs_id, "moodle": moodle}
 
 
 class NewSemesterIn(BaseModel):

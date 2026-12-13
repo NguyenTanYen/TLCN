@@ -6,7 +6,7 @@ Consider using the pymupdf_layout package for a greatly improved page layout ana
    "tệp": "bai_giang.docx",
    "byte": 39731,
    "trang": 3,
-   "giây": 17.2,
+   "giây": 10.8,
    "đoạn": 13,
    "cảnh báo phông": null,
    "trùng nội dung với PDF gốc": 0.814
@@ -15,7 +15,7 @@ Consider using the pymupdf_layout package for a greatly improved page layout ana
    "tệp": "bai_giang.pptx",
    "byte": 42385,
    "trang": 13,
-   "giây": 14.2,
+   "giây": 10.7,
    "đoạn": 13,
    "cảnh báo phông": null,
    "trùng nội dung với PDF gốc": 0.859
@@ -57,7 +57,7 @@ Consider using the pymupdf_layout package for a greatly improved page layout ana
    "trên 800": 1,
    "dưới 80": 4,
    "có đường dẫn mục": 0.992,
-   "đọc (giây)": 2.05,
+   "đọc (giây)": 1.77,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -72,7 +72,7 @@ Consider using the pymupdf_layout package for a greatly improved page layout ana
    "trên 800": 1,
    "dưới 80": 3,
    "có đường dẫn mục": 0.979,
-   "đọc (giây)": 0.27,
+   "đọc (giây)": 0.2,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -87,7 +87,7 @@ Consider using the pymupdf_layout package for a greatly improved page layout ana
    "trên 800": 1,
    "dưới 80": 7,
    "có đường dẫn mục": 0.994,
-   "đọc (giây)": 0.88,
+   "đọc (giây)": 0.62,
    "chia đoạn (giây)": 0.016
   },
   {
@@ -103,7 +103,7 @@ Consider using the pymupdf_layout package for a greatly improved page layout ana
    "trên 800": 0,
    "dưới 80": 14,
    "có đường dẫn mục": 0.982,
-   "đọc (giây)": 1.33,
+   "đọc (giây)": 1.03,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -118,8 +118,8 @@ Consider using the pymupdf_layout package for a greatly improved page layout ana
    "trên 800": 3,
    "dưới 80": 4,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 5.11,
-   "chia đoạn (giây)": 0.016
+   "đọc (giây)": 3.48,
+   "chia đoạn (giây)": 0.032
   },
   {
    "tệp": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
@@ -132,8 +132,8 @@ Consider using the pymupdf_layout package for a greatly improved page layout ana
    "trên 800": 0,
    "dưới 80": 2,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 18.3,
-   "chia đoạn (giây)": 0.015
+   "đọc (giây)": 11.5,
+   "chia đoạn (giây)": 0.0
   },
   {
    "tệp": "Pham_2025a_PLO_Platform.pdf",
@@ -147,7 +147,7 @@ Consider using the pymupdf_layout package for a greatly improved page layout ana
    "trên 800": 1,
    "dưới 80": 6,
    "có đường dẫn mục": 0.0,
-   "đọc (giây)": 2.8,
+   "đọc (giây)": 1.45,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -162,7 +162,7 @@ Consider using the pymupdf_layout package for a greatly improved page layout ana
    "trên 800": 0,
    "dưới 80": 1,
    "có đường dẫn mục": 0.98,
-   "đọc (giây)": 3.11,
+   "đọc (giây)": 0.83,
    "chia đoạn (giây)": 0.016
   },
   {
@@ -178,8 +178,8 @@ Consider using the pymupdf_layout package for a greatly improved page layout ana
    "trên 800": 0,
    "dưới 80": 27,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 5.44,
-   "chia đoạn (giây)": 0.031
+   "đọc (giây)": 3.78,
+   "chia đoạn (giây)": 0.0
   },
   {
    "tệp": "QD3052_CTDT_CNTT_2026.pdf",
@@ -194,8 +194,8 @@ Consider using the pymupdf_layout package for a greatly improved page layout ana
    "trên 800": 0,
    "dưới 80": 25,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 4.97,
-   "chia đoạn (giây)": 0.0
+   "đọc (giây)": 4.03,
+   "chia đoạn (giây)": 0.031
   },
   {
    "tệp": "Quaigrain_2017.pdf",
@@ -210,8 +210,8 @@ Consider using the pymupdf_layout package for a greatly improved page layout ana
    "trên 800": 1,
    "dưới 80": 8,
    "có đường dẫn mục": 0.988,
-   "đọc (giây)": 2.67,
-   "chia đoạn (giây)": 0.016
+   "đọc (giây)": 2.64,
+   "chia đoạn (giây)": 0.0
   },
   {
    "tệp": "VoThiKimAnh_bai_tap_du_an.pdf",
@@ -226,8 +226,8 @@ Consider using the pymupdf_layout package for a greatly improved page layout ana
    "trên 800": 0,
    "dưới 80": 6,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 1.3,
-   "chia đoạn (giây)": 0.016
+   "đọc (giây)": 1.17,
+   "chia đoạn (giây)": 0.0
   }
  ],
  "G4. kiểm tra đúng môn": [
@@ -399,17 +399,17 @@ Consider using the pymupdf_layout package for a greatly improved page layout ana
  "G5-G6. tìm vectơ vét cạn": [
   {
    "số vectơ": 1600,
-   "ms mỗi truy vấn": 0.257,
+   "ms mỗi truy vấn": 0.323,
    "MB (float16)": 1.2
   },
   {
    "số vectơ": 10000,
-   "ms mỗi truy vấn": 1.746,
+   "ms mỗi truy vấn": 1.754,
    "MB (float16)": 7.7
   },
   {
    "số vectơ": 100000,
-   "ms mỗi truy vấn": 19.548,
+   "ms mỗi truy vấn": 18.044,
    "MB (float16)": 76.8
   }
  ]
@@ -430,7 +430,7 @@ thân câu + đáp án                      1.00   1.00   1.00   0.36      3.00 
 + RRF phương án sai ×1                 0.75   0.94   0.85   0.34      3.00       100%  (72 cặp)
 + RRF phương án sai ×0,5               0.76   0.94   0.85   0.34      3.00       100%  (72 cặp)
 + RRF phương án sai ×0,25              0.78   0.99   0.88   0.36      3.00       100%  (72 cặp)
-Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights:   9%|▊         | 17/199 [00:00<00:01, 163.98it/s]Loading weights:  17%|█▋        | 34/199 [00:00<00:01, 130.38it/s]Loading weights:  27%|██▋       | 54/199 [00:00<00:00, 152.55it/s]Loading weights:  37%|███▋      | 74/199 [00:00<00:00, 169.16it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 369.78it/s]
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights:  52%|█████▏    | 103/199 [00:00<00:00, 1014.19it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 1102.66it/s]
 + cổng theo câu cos ≥ 0.5              0.79   0.79   0.79   0.29      2.38        33%  (72 cặp)
 + cổng theo câu cos ≥ 0.55             0.67   0.67   0.67   0.25      2.00        17%  (72 cặp)
 + cổng theo câu cos ≥ 0.59             0.58   0.58   0.58   0.22      1.75        17%  (72 cặp)
@@ -460,7 +460,7 @@ Kiểm định chéo 5 phần: τ chọn ở từng phần = [0.55, 0.63, 0.48, 
   cổng 0.55 + bỏ trang cos < 0.45      0.62   0.62   0.62   0.39      1.33        17%  (72 cặp)
   cổng 0.55 + bỏ trang cos < 0.5       0.62   0.62   0.62   0.39      1.33        17%  (72 cặp)
 [3/3] Do tren tai lieu mon Kho du lieu (DAWH430784): 5 tai lieu, 26 cau hoi cua giang vien - mat vai phut den vai chuc phut
-7144 đoạn / 5 tệp, dựng chỉ mục 1.8 s; 26 câu hỏi
+7144 đoạn / 5 tệp, dựng chỉ mục 1.3 s; 26 câu hỏi
 biến thể                                                   all                        lexical                     paraphrase                   crosslingual                          plain  gợi ý sai
                                         Hit@1 @5 @10  MRR nDCG         Hit@1 @5 @10  MRR nDCG         Hit@1 @5 @10  MRR nDCG         Hit@1 @5 @10  MRR nDCG         Hit@1 @5 @10  MRR nDCG
 BM25, chỉ thân câu               0.47 0.47 0.58 0.49 0.34 (19)  0.90 0.90 1.00 0.91 0.62 (10)  0.00 0.00 0.00 0.00 0.00 ( 1)  0.00 0.00 0.12 0.02 0.04 ( 8)                              -       100%
@@ -475,7 +475,7 @@ thân câu + đáp án                      0.47   0.58   0.52   0.32      3.00 
 + RRF phương án sai ×1                 0.44   0.51   0.48   0.27      3.00       100%  (57 cặp)
 + RRF phương án sai ×0,5               0.47   0.53   0.50   0.29      3.00       100%  (57 cặp)
 + RRF phương án sai ×0,25              0.47   0.54   0.51   0.30      3.00       100%  (57 cặp)
-Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights:  22%|██▏       | 44/199 [00:00<00:00, 431.23it/s]Loading weights:  49%|████▉     | 98/199 [00:00<00:00, 470.26it/s]Loading weights:  74%|███████▍  | 148/199 [00:00<00:00, 461.17it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 579.04it/s]
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 2171.78it/s]
 + cổng theo câu cos ≥ 0.5              0.47   0.58   0.52   0.32      2.05       100%  (57 cặp)
 + cổng theo câu cos ≥ 0.55             0.47   0.58   0.52   0.32      1.89        71%  (57 cặp)
 + cổng theo câu cos ≥ 0.59             0.42   0.53   0.46   0.26      1.74        71%  (57 cặp)

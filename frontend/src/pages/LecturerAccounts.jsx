@@ -16,7 +16,7 @@ function Secret({ info, onClose }) {
   </Modal>
 }
 
-function LecturerForm({ lec, onClose, onDone }) {
+function LecturerForm({ lec, departments, onClose, onDone }) {
   const isNew = !lec
   const [f, setF] = useState({ lecturer_code: '', full_name: lec?.full_name || '', department: lec?.department || '', email: lec?.email || '', is_active: lec ? !!lec.is_active : true })
   const [err, setErr] = useState('')
@@ -25,15 +25,15 @@ function LecturerForm({ lec, onClose, onDone }) {
   const save = async e => {
     e.preventDefault(); setErr(''); setBusy(true)
     try {
-      if (isNew) onDone(await api.post('/api/lecturer-accounts', { lecturer_code: f.lecturer_code.trim(), full_name: f.full_name.trim(), department: f.department.trim() || null, email: f.email.trim() || null }), true)
-      else onDone(await api.put(`/api/lecturer-accounts/${lec.id}`, { full_name: f.full_name.trim(), department: f.department.trim() || null, email: lec.user_id ? (f.email.trim() || null) : null, is_active: f.is_active }), false)
+      if (isNew) onDone(await api.post('/api/lecturer-accounts', { lecturer_code: f.lecturer_code.trim(), full_name: f.full_name.trim(), department: f.department || null, email: f.email.trim() || null }), true)
+      else onDone(await api.put(`/api/lecturer-accounts/${lec.id}`, { full_name: f.full_name.trim(), department: f.department || null, email: lec.user_id ? (f.email.trim() || null) : null, is_active: f.is_active }), false)
     } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
   return <Modal title={isNew ? 'Thêm giảng viên và cấp tài khoản' : `Sửa giảng viên ${lec.lecturer_code}`} onClose={onClose}>
     <form onSubmit={save}>
       {isNew && <Field label="Mã giảng viên" hint="Cũng là tên đăng nhập (viết thường) trên hệ thống và Moodle. Chữ, số, dấu . _ -"><input required minLength={2} maxLength={20} value={f.lecturer_code} onChange={set('lecturer_code')} /></Field>}
       <Field label="Họ và tên"><input required minLength={2} maxLength={100} value={f.full_name} onChange={set('full_name')} /></Field>
-      <Field label="Bộ môn"><input maxLength={150} value={f.department} onChange={set('department')} /></Field>
+      <Field label="Bộ môn" hint="Giảng viên thuộc bộ môn nào; dùng để nhóm và gợi ý giảng viên khi phân công. Có thể để trống rồi chọn sau."><select value={f.department} onChange={set('department')}><option value="">— chưa chọn —</option>{lec?.department && !(departments || []).includes(lec.department) && <option value={lec.department}>{lec.department} (giá trị cũ)</option>}{(departments || []).map(d => <option key={d} value={d}>{d}</option>)}</select></Field>
       {(isNew || lec.user_id) && <Field label="Email" hint="Không bắt buộc; mỗi email chỉ dùng cho một tài khoản"><input type="email" maxLength={150} value={f.email} onChange={set('email')} /></Field>}
       {!isNew && lec.user_id && <label className="row gap check"><input type="checkbox" checked={f.is_active} onChange={set('is_active')} /> Tài khoản đang hoạt động (bỏ chọn để khóa, không cho đăng nhập)</label>}
       {err && <div className="alert red mt">{err}</div>}
@@ -49,6 +49,12 @@ function moodleNote(m) {
   return { ok: false, text: `Đã đổi trạng thái trên hệ thống nhưng chưa đổi được trên Moodle: ${m.message}` }
 }
 
+function accNote(m) {
+  if (m.status === 'ok') return { ok: true, text: m.created ? 'Đã tạo tài khoản giảng viên trên Moodle.' : 'Moodle đã có tài khoản cùng tên đăng nhập, dùng lại.' }
+  if (m.status === 'skipped') return { ok: true, text: m.message }
+  return { ok: false, text: `Đã tạo tài khoản trên hệ thống nhưng chưa tạo được trên Moodle: ${m.message}` }
+}
+
 export default function LecturerAccounts() {
   const { data, error, loading, reload } = useApi('/api/lecturer-accounts')
   const [q, setQ] = useState('')
@@ -56,12 +62,14 @@ export default function LecturerAccounts() {
   const [secret, setSecret] = useState(null)
   const [sync, setSync] = useState({})
   const [note, setNote] = useState(null)
-  const list = useMemo(() => (data || []).filter(l => !q || fold(`${l.lecturer_code} ${l.full_name} ${l.username || ''} ${l.department || ''}`).includes(fold(q))), [data, q])
+  const [dep, setDep] = useState('')
+  const departments = useApi('/api/lecturer-accounts/departments').data
+  const list = useMemo(() => (data || []).filter(l => (!dep || (dep === '__none' ? !l.department : l.department === dep)) && (!q || fold(`${l.lecturer_code} ${l.full_name} ${l.username || ''} ${l.department || ''}`).includes(fold(q)))), [data, q, dep])
   const noAcc = (data || []).filter(l => !l.user_id).length
 
   const give = async l => {
     const r = await api.post(`/api/lecturer-accounts/${l.id}/account`, {})
-    reload()
+    reload(); setNote(r.moodle_account ? accNote(r.moodle_account) : null)
     if (r.password) setSecret({ title: `Tài khoản của ${l.full_name}`, username: r.username, password: r.password })
     return r
   }
@@ -85,13 +93,13 @@ export default function LecturerAccounts() {
     </PageHelp>
     <Loading error={error} loading={loading} />
     {noAcc > 0 && <div className="alert amber">{noAcc} giảng viên chưa có tài khoản đăng nhập nên lớp của họ chưa đồng bộ được lên Moodle.</div>}
-    <Card title={`Danh sách giảng viên (${list.length})`} actions={<input placeholder="Tìm mã, tên, bộ môn…" value={q} onChange={e => setQ(e.target.value)} />}>
+    <Card title={`Danh sách giảng viên (${list.length})`} actions={<div className="row gap wrap"><select value={dep} onChange={e => setDep(e.target.value)} aria-label="Lọc theo bộ môn"><option value="">Tất cả bộ môn ({(data || []).length})</option>{(departments || []).map(d => <option key={d} value={d}>{d} ({(data || []).filter(l => l.department === d).length})</option>)}{data?.some(l => !l.department) && <option value="__none">Chưa có bộ môn ({data.filter(l => !l.department).length})</option>}</select><input placeholder="Tìm mã, tên, tài khoản, bộ môn…" value={q} onChange={e => setQ(e.target.value)} /></div>}>
       <div style={{ overflowX: 'auto' }}><table className="tbl compact"><thead><tr><th>Mã GV</th><th>Họ và tên</th><th>Bộ môn</th><th>Tài khoản</th><th className="num-c">Lớp</th><th>Moodle</th><th /></tr></thead>
         <tbody>{list.map(l => <tr key={l.id}>
-          <td><b>{l.lecturer_code}</b></td><td>{l.full_name}</td><td className="small">{l.department || <span className="muted">—</span>}</td>
+          <td><b>{l.lecturer_code}</b></td><td>{l.full_name}</td><td className="small">{l.department || <Badge tone="amber">Chưa chọn</Badge>}</td>
           <td>{l.user_id ? <>{l.username} {!l.is_active && <Badge tone="red">Đã khóa</Badge>}<div className="small muted">{l.email || 'chưa có email'}</div></> : <Badge tone="amber">Chưa có</Badge>}</td>
           <td className="num-c">{l.n_sections}</td>
-          <td className="small">{l.n_sections ? `${l.n_moodle}/${l.n_sections} lớp đã có khóa` : <span className="muted">—</span>}
+          <td className="small">{!l.n_sections ? <span className="muted">—</span> : l.n_moodle >= l.n_sections ? <><Badge tone="green">Đã đồng bộ</Badge> <span className="muted">{l.n_sections}/{l.n_sections} lớp</span></> : <><Badge tone="amber">Chưa đồng bộ</Badge> <span className="muted">{l.n_moodle}/{l.n_sections} lớp</span></>}
             {sync[l.id] && <div className="small" style={{ color: sync[l.id].n_error ? '#991b1b' : 'var(--muted)' }}>{sync[l.id].skipped ? 'Chưa cấu hình Moodle' : `Vừa đồng bộ ${sync[l.id].n_ok}/${sync[l.id].sections.length}`}
               {sync[l.id].sections.filter(s => s.status === 'error').map(s => <div key={s.section_id}>{s.section_code}: {s.message}</div>)}</div>}</td>
           <td><div className="row gap wrap">
@@ -102,8 +110,8 @@ export default function LecturerAccounts() {
           </div></td></tr>)}
           {!list.length && !loading && <tr><td colSpan="7" className="muted">Không có giảng viên nào.</td></tr>}</tbody></table></div>
     </Card>
-    {form && <LecturerForm lec={form.id ? form : null} onClose={() => setForm(null)}
-      onDone={(r, created) => { setForm(null); reload(); setNote(r.moodle ? moodleNote(r.moodle) : null); if (created && r.password) setSecret({ title: 'Đã tạo giảng viên và tài khoản', username: r.username, password: r.password }) }} />}
+    {form && <LecturerForm lec={form.id ? form : null} departments={departments} onClose={() => setForm(null)}
+      onDone={(r, created) => { setForm(null); reload(); setNote(r.moodle ? moodleNote(r.moodle) : r.moodle_account ? accNote(r.moodle_account) : null); if (created && r.password) setSecret({ title: 'Đã tạo giảng viên và tài khoản', username: r.username, password: r.password }) }} />}
     {secret && <Secret info={secret} onClose={() => setSecret(null)} />}
   </>
 }

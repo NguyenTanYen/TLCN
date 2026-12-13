@@ -222,3 +222,23 @@ def test_chon_nguong_theo_tieu_chi_va_on_dinh_theo_co_ngan_hang():
     assert rb[(relevance.MAX_DF, relevance.PAGE_HITS, 1)]["off_vi_xau_nhat"] <= 0.10
     loo = [x for x in d["bo_lan_luot"] if x["nhan"] != "off_en"]
     assert all((x["du_doan"] == "ok") == (x["nhan"] == "on") for x in loo)
+
+
+def _kho():
+    p = os.path.join(os.path.dirname(__file__), "..", "..", "docs", "kiem_thu", "hang_so_kho_du_lieu", "e1_chon_nguong.json")
+    if not os.path.exists(p):
+        pytest.skip("chưa có kết quả đo trên tài liệu môn Kho dữ liệu")
+    return json.load(open(p, encoding="utf-8"))
+
+
+def test_loc_tieu_de_lap_khong_lam_hong_tai_lieu_dung_mon_va_ha_bai_sai_mon_tieng_viet():
+    d = _kho()["truoc_sau_loc_tieu_de"]
+    on = [r for r in d if r["nhan"] == "on"]
+    vi = [r for r in d if r["nhan"] == "off_vi"]
+    assert len(on) >= 8 and len(vi) >= 9
+    assert all(r["sau"] >= relevance.OK_SHARE for r in on)
+    assert all(r["sau"] < relevance.OK_SHARE for r in vi)
+    assert max(r["truoc"] for r in vi) >= relevance.OK_SHARE
+    assert all(r["sau"] <= r["truoc"] + 1e-9 for r in d)
+    assert all(abs(r["sau"] - r["truoc"]) < 1e-9 for r in d if r["so_trang"] < relevance.BOILER_MIN_PAGES)
+    assert max(r["sau"] for r in vi if r["so_trang"] >= relevance.BOILER_MIN_PAGES and r["sau"] < r["truoc"]) < relevance.OK_SHARE

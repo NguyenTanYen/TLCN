@@ -34,7 +34,7 @@ def classify_courses(conn) -> int:
 
 MEASUREMENT_PLAN_SQL = """INSERT IGNORE INTO plo_measurement_plans (plo_id, round_no, academic_year, target_pct)
 SELECT pl.id, 1, '2024-2025', 75.00 FROM plos pl JOIN programs g ON g.id = pl.program_id
-WHERE g.code IN ('ATTT-2026', 'CNTT-2026', 'KTDL-2026')"""
+WHERE g.code IN ('ATTT-2026', 'CNTT-2026', 'CNTT-VN-2026', 'KTDL-2026')"""
 
 
 def seed_measurement_plans(conn) -> int:

@@ -15,7 +15,7 @@ DROP TABLE IF EXISTS material_page_reviews, material_explanations, material_pass
   assessment_assignments, pi_plan_clos, pi_assessment_plans, clo_assessment_plans,
   outline_clos, syllabus_assessment_clos, syllabus_assessments, syllabus_references, course_syllabi,
   clo_pi_mapping, clo_plo_mapping, clos, bloom_levels, course_outlines, courses,
-  pi_courses, program_courses, performance_indicators, plo_measurement_plans, plos, programs,
+  lecturer_programs, pi_courses, program_courses, performance_indicators, plo_measurement_plans, plos, programs,
   semesters, students, lecturers, users;
 SET FOREIGN_KEY_CHECKS = 1;
 
@@ -143,6 +143,14 @@ CREATE TABLE courses (
   CONSTRAINT ck_course_credits CHECK (credits > 0),
   CONSTRAINT ck_course_target  CHECK (clo_target_pct BETWEEN 0 AND 100)
 ) ENGINE=InnoDB COMMENT='Học phần / môn học';
+
+CREATE TABLE lecturer_programs (
+  lecturer_id  INT NOT NULL,
+  program_id   INT NOT NULL,
+  PRIMARY KEY (lecturer_id, program_id),
+  CONSTRAINT fk_lp_lecturer FOREIGN KEY (lecturer_id) REFERENCES lecturers(id) ON DELETE CASCADE,
+  CONSTRAINT fk_lp_program  FOREIGN KEY (program_id)  REFERENCES programs(id)  ON DELETE CASCADE
+) ENGINE=InnoDB COMMENT='Giảng viên thuộc (gắn với) chương trình đào tạo nào';
 
 CREATE TABLE program_courses (
   program_id       INT          NOT NULL,

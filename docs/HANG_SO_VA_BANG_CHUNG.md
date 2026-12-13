@@ -68,3 +68,5 @@ Dữ liệu đo: ngân hàng 200 câu hỏi + CLO của môn Kho dữ liệu (`b
 - Truy vấn tổng hợp BM25/chunk chỉ 115 câu, tạo từ chính tài liệu nên dễ hơn thực tế; chỉ dùng để chứng minh "không nhạy", không dùng để khoe độ chính xác.
 - Bộ đo đúng môn thử trên 17 tệp: không tách được tài liệu cùng lĩnh vực.
 - Chưa tìm được bài báo nêu ngưỡng số cho lọc tài liệu theo từ khoá: MAX_DF, PAGE_HITS, OK_SHARE, OFF_SHARE, MIN_DOCS là quyết định thiết kế, chọn theo tiêu chí viết trước và đo trên tài liệu của nhóm (chỉ 8 tài liệu đúng môn, 2 QĐ ngoài môn tiếng Việt): kết luận chỉ có giá trị trên bộ này. Hằng số có nguồn: BM25 k1=1,2, b=0,75 (Stanford IR book), RRF k=60 (Cormack et al., SIGIR 2009), shingle N=5 (Henzinger 2006 ghi Fetterly et al. dùng 5, Broder et al. dùng 10)
+
+Bổ sung (môn Kho dữ liệu, `kiem_thu/hang_so_kho_du_lieu/e1_chon_nguong.json`): thêm bộ lọc tiêu đề lặp (`BOILER_SHARE` 0,8; `BOILER_MIN_PAGES` 8) vì bài báo tiếng Việt về đo lường chuẩn đầu ra bị chấm 91,7% do đầu trang lặp; sau lọc 41,7% ("thấp"), tài liệu đúng môn thấp nhất 52,0%, QĐ ngoài môn 0–4,3%. Các hằng số còn lại giữ nguyên; lề hẹp, xem `GIAI_THICH_NGUONG.md` mục 2.

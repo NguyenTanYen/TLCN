@@ -25,7 +25,7 @@ N = len(DOCS)
 
 LABELS = {
     "on": ["C2_Tong_quan", "Chuong2_Thiet_ke", "Kimball_DM", "Kimball_Lifecycle", "Rainardi", "ETL", "Chuong_4_OLAP", "OLAP QUERIES"],
-    "off_vi": ["QD3052", "QD3050"],
+    "off_vi": ["QD3052", "QD3050", "AnToanThongTin.2026", "CongNgheThongTin_Viet-Nhat.2026", "CongNgheThongTin.2026", "Kythuatdulieu.2026", "14_NganhAnToan", "15_NganhCNTT", "16_NganhKyThuat", "Xay_Dung_He_Thong"],
     "off_en": ["Beerepoot", "Hall_2020", "Han_2024", "LeThiBichHang", "Malhotra", "Pham_2025a", "Pham_2025b", "PhamDucMinh", "Quaigrain", "VoThiKimAnh"],
 }
 MAX_PAGES = 400
@@ -52,6 +52,7 @@ def pages_of(f):
 
 FILES = {}
 PAGES = {}
+RAW = {}
 for lab, frs in LABELS.items():
     for fr in frs:
         f = find(fr)
@@ -59,7 +60,8 @@ for lab, frs in LABELS.items():
             print("thiếu tệp:", fr)
             continue
         FILES[f] = lab
-        PAGES[f] = pages_of(f)
+        RAW[f] = pages_of(f)
+        PAGES[f] = R.strip_boilerplate(RAW[f])
         print(lab, len(PAGES[f]), os.path.basename(f), flush=True)
 name = lambda f: os.path.basename(f)
 
@@ -75,6 +77,11 @@ def fingerprint(max_df, min_df):
 
 def share(f, terms, hits):
     p = PAGES[f]
+    return sum(len(x & terms) >= hits for x in p) / len(p) if p else 0.0
+
+
+def share_raw(f, terms, hits):
+    p = RAW[f]
     return sum(len(x & terms) >= hits for x in p) / len(p) if p else 0.0
 
 
@@ -115,6 +122,11 @@ for cfg in GRID:
 feasible = [r for r in rows if r["off_vi_max"] <= 0.05]
 best_vi = max(feasible, key=lambda r: (r["on_min"], -r["max_df"])) if feasible else None
 best_all = max(rows, key=lambda r: r["margin_all"])
+_t = fingerprint(0.15, 1)
+TRUOC_SAU = [{"tep": name(f), "nhan": FILES[f], "so_trang": len(RAW[f]), "truoc": round(share_raw(f, _t, 4), 3), "sau": round(share(f, _t, 4), 3)} for f in ALL]
+print("\nTRƯỚC/SAU lọc tiêu đề lặp (max_df=0.15, hits=4)")
+for r in TRUOC_SAU:
+    print(f"  {r['nhan']:7s} {r['so_trang']:4d} trang  trước={r['truoc']:.3f} sau={r['sau']:.3f}  {r['tep']}")
 print("\nTIÊU CHÍ A (viết trước): ngoài môn tiếng Việt <= 5% trang; chọn cấu hình có on_min lớn nhất")
 print(" ", best_vi)
 print("TIÊU CHÍ B: tối đa hóa on_min - max(ngoài môn, kể cả bài báo tiếng Anh)")
@@ -190,5 +202,5 @@ for r in ok10[:8]:
     print(f"  max_df={r['max_df']:<5} hits={r['hits']} min_df={r['min_df']} on_min_tb={r['on_min_tb']:.3f} off_vi_xau_nhat={r['off_vi_xau_nhat']:.3f} off_en_tb={r['off_en_tb']:.3f}")
 cur_r = next(r for r in robust if (r["max_df"], r["hits"], r["min_df"]) == (0.15, 4, 1))
 print("  hiện tại (0.15, 4, 1):", {k: cur_r[k] for k in ("on_min_tb", "off_vi_xau_nhat", "off_en_tb")})
-save("e1_chon_nguong.json", {"n_cau_hoi": N, "luoi": rows, "tieu_chi_a": best_vi, "tieu_chi_b": best_all, "bo_lan_luot": loo,
+save("e1_chon_nguong.json", {"truoc_sau_loc_tieu_de": TRUOC_SAU, "n_cau_hoi": N, "luoi": rows, "tieu_chi_a": best_vi, "tieu_chi_b": best_all, "bo_lan_luot": loo,
                               "hien_tai": cur, "on_dinh": robust, "tieu_chi_c": ok10[:8], "nhan": {name(f): FILES[f] for f in ALL}})

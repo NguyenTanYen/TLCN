@@ -16,7 +16,7 @@ def _program(client, admin, code):
 
 def test_only_2026_programs_remain(client, admin):
     codes = sorted(p["code"] for p in client.get("/api/programs", headers=admin).json())
-    assert codes == ["ATTT-2026", "CNTT-2026", "KTDL-2026"]
+    assert codes == ["ATTT-2026", "CNTT-2026", "CNTT-VN-2026", "KTDL-2026"]
     assert not q("SELECT 1 FROM programs WHERE code='KTDL'")
 
 
@@ -88,7 +88,7 @@ def test_attt_iot_and_firewall_mapping_fixed():
 def test_measurement_plans_for_2026_programs():
     rows = q("""SELECT g.code, COUNT(*), MIN(m.academic_year), MIN(m.target_pct) FROM plo_measurement_plans m
                 JOIN plos p ON p.id = m.plo_id JOIN programs g ON g.id = p.program_id GROUP BY g.code ORDER BY g.code""")
-    assert [(r[0], r[1], r[2], float(r[3])) for r in rows] == [("ATTT-2026", 7, "2024-2025", 75.0), ("CNTT-2026", 7, "2024-2025", 75.0), ("KTDL-2026", 7, "2024-2025", 75.0)]
+    assert [(r[0], r[1], r[2], float(r[3])) for r in rows] == [("ATTT-2026", 7, "2024-2025", 75.0), ("CNTT-2026", 7, "2024-2025", 75.0), ("CNTT-VN-2026", 7, "2024-2025", 75.0), ("KTDL-2026", 7, "2024-2025", 75.0)]
 
 
 def test_bm2_header_falls_back_to_faculty(client, admin):

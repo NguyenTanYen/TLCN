@@ -429,5 +429,19 @@ def provision_section(db: Session, cs) -> dict:
             "enrolled": res.get("enrolled", 0), "teachers_removed": res.get("unenrolled", 0), "n_students": len(students)}
 
 
+def person(lec_code: str, full_name: str, username: str, email: str = "") -> dict:
+    fn, ln = _split_name(full_name)
+    return {"username": username, "firstname": fn, "lastname": ln, "email": email or "", "idnumber": lec_code}
+
+
+def ensure_users(people: list[dict]) -> dict:
+    return call("local_clo_ensure_users", {"users": people, "newuserpassword": settings.moodle_new_user_password,
+                                           "forcepasswordchange": 0 if settings.demo_mode else 1}, timeout=120)
+
+
+def delete_course(moodle_course_id: int, section_code: str) -> dict:
+    return call("local_clo_delete_course", {"courseid": moodle_course_id, "idnumber": section_code}, timeout=300)
+
+
 def set_user_suspended(username: str, suspended: bool) -> dict:
     return call("local_clo_set_user_suspended", {"username": username, "suspended": suspended})

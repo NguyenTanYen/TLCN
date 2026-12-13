@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { PageHelp } from '../components/Help'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, auth } from '../api'
@@ -7,30 +7,69 @@ import { useApi } from '../hooks'
 
 export default function Sections() {
   const { data, error, loading, reload } = useApi('/api/class-sections')
+  const isAdmin = auth.user()?.role === 'admin'
+  const [year, setYear] = useState('')
+  const [sem, setSem] = useState('')
+  const [q, setQ] = useState('')
+  const [open, setOpen] = useState({})
+  const years = useMemo(() => [...new Set((data || []).map(c => c.academic_year).filter(Boolean))].sort().reverse(), [data])
+  const sems = useMemo(() => {
+    const m = new Map()
+    ;(data || []).filter(c => !year || c.academic_year === year).forEach(c => m.set(c.semester_id, c.semester))
+    return [...m.entries()]
+  }, [data, year])
+  const groups = useMemo(() => {
+    const k = q.trim().toLowerCase()
+    const g = new Map()
+    ;(data || []).forEach(c => {
+      if (year && c.academic_year !== year) return
+      if (sem && String(c.semester_id) !== sem) return
+      if (k && !`${c.course_code} ${c.course_name} ${c.section_code} ${c.lecturer || ''}`.toLowerCase().includes(k)) return
+      if (!g.has(c.course_id)) g.set(c.course_id, { id: c.course_id, code: c.course_code, name: c.course_name, rows: [] })
+      g.get(c.course_id).rows.push(c)
+    })
+    return [...g.values()].sort((a, b) => a.code.localeCompare(b.code))
+  }, [data, year, sem, q])
+  const total = groups.reduce((s, g) => s + g.rows.length, 0)
+  const isOpen = id => open[id] !== false
+  const setAll = v => setOpen(Object.fromEntries(groups.map(g => [g.id, v])))
   return (
     <>
-      <div className="page-h"><div><h1>Lớp học phần</h1><p className="muted">Các lớp học phần bạn phụ trách. Chọn lớp để tạo bài kiểm tra và xem kết quả chuẩn đầu ra.</p></div>
-        {auth.user()?.role === 'admin' && <Link className="btn" to="/import">⬆ Nhập phân công giảng dạy từ Excel</Link>}</div>
-      <PageHelp id="sections"><p>Mỗi thẻ là một lớp học phần (một môn trong một học kỳ). Bấm vào lớp để tạo bài kiểm tra, xem điểm và kết quả chuẩn đầu ra của lớp.</p></PageHelp>
+      <div className="page-h"><div><h1>Lớp học phần</h1><p className="muted">Các lớp học phần được nhóm theo môn học. Chọn lớp để tạo bài kiểm tra và xem kết quả chuẩn đầu ra.</p></div>
+        {isAdmin && <Link className="btn" to="/import">⬆ Nhập phân công giảng dạy từ Excel</Link>}</div>
+      <PageHelp id="sections"><p>Mỗi môn học có một bảng các lớp học phần của môn đó. Lọc theo năm học, học kỳ hoặc gõ mã/tên môn, mã lớp, giảng viên để tìm nhanh. Bấm vào lớp để tạo bài kiểm tra, xem điểm và kết quả chuẩn đầu ra của lớp.</p></PageHelp>
       <Loading error={error} loading={loading} />
       <MoodleCourses onImported={reload} />
-      <div className="grid3">
-        {data?.map(cs => (
-          <Card key={cs.id} title={cs.section_code}>
-            <div className="big">{cs.course_name}</div>
-            <div className="muted">{cs.course_code} · {cs.semester} · GV {cs.lecturer}</div>
-            <div className="row gap mt">
-              <span className="pill">{cs.n_students} SV</span><span className="pill">{cs.n_exams} bài kiểm tra</span>
-              {cs.moodle_course_id && <span className="pill blue">Moodle course #{cs.moodle_course_id}</span>}
-            </div>
-            <div className="row gap mt">
-              <Link className="btn primary" to={`/sections/${cs.id}`}>Bài kiểm tra</Link>
-              <Link className="btn" to={`/sections/${cs.id}/clo`}>Kết quả chuẩn đầu ra của lớp</Link>
-            </div>
-          </Card>
-        ))}
-      </div>
+      {data && data.length > 0 && <div className="row gap wrap mb">
+        <input type="search" placeholder="Tìm môn, mã lớp, giảng viên…" value={q} onChange={e => setQ(e.target.value)} aria-label="Tìm lớp học phần" />
+        <select value={year} onChange={e => { setYear(e.target.value); setSem('') }} aria-label="Lọc theo năm học"><option value="">Tất cả năm học</option>{years.map(y => <option key={y} value={y}>{y}</option>)}</select>
+        <select value={sem} onChange={e => setSem(e.target.value)} aria-label="Lọc theo học kỳ"><option value="">Tất cả học kỳ</option>{sems.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+        <span className="grow" />
+        <span className="muted small">{groups.length} môn · {total} lớp</span>
+        <button className="btn sm ghost" onClick={() => setAll(true)}>Mở hết</button>
+        <button className="btn sm ghost" onClick={() => setAll(false)}>Thu gọn</button>
+      </div>}
+      {groups.map(g => (
+        <Card key={g.id} title={<span style={{ cursor: 'pointer' }} onClick={() => setOpen({ ...open, [g.id]: !isOpen(g.id) })}>{isOpen(g.id) ? '▾' : '▸'} {g.name} <span className="muted small">· {g.code} · {g.rows.length} lớp</span></span>} className="mb">
+          {isOpen(g.id) && <div className="table-wrap"><table className="tbl compact">
+            <thead><tr><th>Mã lớp</th><th>Học kỳ</th><th>Giảng viên</th><th className="num-c">SV</th><th className="num-c">Bài KT</th><th>Moodle</th><th /></tr></thead>
+            <tbody>{g.rows.map(cs => <tr key={cs.id}>
+              <td><b>{cs.section_code}</b></td>
+              <td className="small">{cs.semester}</td>
+              <td className="small">{cs.lecturer || <span className="muted">—</span>}</td>
+              <td className="num-c">{cs.n_students}</td>
+              <td className="num-c">{cs.n_exams}</td>
+              <td className="small">{cs.moodle_course_id ? <span className="pill blue">#{cs.moodle_course_id}</span> : <span className="muted">—</span>}</td>
+              <td><div className="row gap wrap">
+                <Link className="btn sm primary" to={`/sections/${cs.id}`}>Bài kiểm tra</Link>
+                <Link className="btn sm" to={`/sections/${cs.id}/clo`}>Kết quả CĐR</Link>
+                {isAdmin && !cs.n_exams && <ActionButton className="btn sm ghost" confirm={`Xóa lớp ${cs.section_code}? Danh sách sinh viên của lớp bị xóa${cs.moodle_course_id ? ', khóa học tương ứng trên Moodle cũng bị xóa (nếu do hệ thống tạo)' : ''}. Không hoàn tác được.`}
+                  okMsg={r => r.moodle?.message || 'Đã xóa lớp'} onRun={async () => { const r = await api.del(`/api/class-sections/${cs.id}`); reload(); return r }}>Xóa lớp</ActionButton>}
+              </div></td></tr>)}</tbody></table></div>}
+        </Card>
+      ))}
       {data?.length === 0 && <div className="alert">Chưa có lớp học phần nào được phân công.</div>}
+      {data?.length > 0 && !groups.length && <div className="alert amber">Không có lớp nào khớp bộ lọc.</div>}
     </>
   )
 }

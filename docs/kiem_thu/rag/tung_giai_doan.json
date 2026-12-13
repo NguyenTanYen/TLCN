@@ -4,7 +4,7 @@
    "tệp": "bai_giang.docx",
    "byte": 39731,
    "trang": 3,
-   "giây": 17.2,
+   "giây": 10.8,
    "đoạn": 13,
    "cảnh báo phông": null,
    "trùng nội dung với PDF gốc": 0.814
@@ -13,7 +13,7 @@
    "tệp": "bai_giang.pptx",
    "byte": 42385,
    "trang": 13,
-   "giây": 14.2,
+   "giây": 10.7,
    "đoạn": 13,
    "cảnh báo phông": null,
    "trùng nội dung với PDF gốc": 0.859
@@ -55,7 +55,7 @@
    "trên 800": 1,
    "dưới 80": 4,
    "có đường dẫn mục": 0.992,
-   "đọc (giây)": 2.05,
+   "đọc (giây)": 1.77,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -70,7 +70,7 @@
    "trên 800": 1,
    "dưới 80": 3,
    "có đường dẫn mục": 0.979,
-   "đọc (giây)": 0.27,
+   "đọc (giây)": 0.2,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -85,7 +85,7 @@
    "trên 800": 1,
    "dưới 80": 7,
    "có đường dẫn mục": 0.994,
-   "đọc (giây)": 0.88,
+   "đọc (giây)": 0.62,
    "chia đoạn (giây)": 0.016
   },
   {
@@ -101,7 +101,7 @@
    "trên 800": 0,
    "dưới 80": 14,
    "có đường dẫn mục": 0.982,
-   "đọc (giây)": 1.33,
+   "đọc (giây)": 1.03,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -116,8 +116,8 @@
    "trên 800": 3,
    "dưới 80": 4,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 5.11,
-   "chia đoạn (giây)": 0.016
+   "đọc (giây)": 3.48,
+   "chia đoạn (giây)": 0.032
   },
   {
    "tệp": "PhamDucMinh_AI_quan_ly_ket_qua.pdf",
@@ -130,8 +130,8 @@
    "trên 800": 0,
    "dưới 80": 2,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 18.3,
-   "chia đoạn (giây)": 0.015
+   "đọc (giây)": 11.5,
+   "chia đoạn (giây)": 0.0
   },
   {
    "tệp": "Pham_2025a_PLO_Platform.pdf",
@@ -145,7 +145,7 @@
    "trên 800": 1,
    "dưới 80": 6,
    "có đường dẫn mục": 0.0,
-   "đọc (giây)": 2.8,
+   "đọc (giây)": 1.45,
    "chia đoạn (giây)": 0.0
   },
   {
@@ -160,7 +160,7 @@
    "trên 800": 0,
    "dưới 80": 1,
    "có đường dẫn mục": 0.98,
-   "đọc (giây)": 3.11,
+   "đọc (giây)": 0.83,
    "chia đoạn (giây)": 0.016
   },
   {
@@ -176,8 +176,8 @@
    "trên 800": 0,
    "dưới 80": 27,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 5.44,
-   "chia đoạn (giây)": 0.031
+   "đọc (giây)": 3.78,
+   "chia đoạn (giây)": 0.0
   },
   {
    "tệp": "QD3052_CTDT_CNTT_2026.pdf",
@@ -192,8 +192,8 @@
    "trên 800": 0,
    "dưới 80": 25,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 4.97,
-   "chia đoạn (giây)": 0.0
+   "đọc (giây)": 4.03,
+   "chia đoạn (giây)": 0.031
   },
   {
    "tệp": "Quaigrain_2017.pdf",
@@ -208,8 +208,8 @@
    "trên 800": 1,
    "dưới 80": 8,
    "có đường dẫn mục": 0.988,
-   "đọc (giây)": 2.67,
-   "chia đoạn (giây)": 0.016
+   "đọc (giây)": 2.64,
+   "chia đoạn (giây)": 0.0
   },
   {
    "tệp": "VoThiKimAnh_bai_tap_du_an.pdf",
@@ -224,8 +224,8 @@
    "trên 800": 0,
    "dưới 80": 6,
    "có đường dẫn mục": 1.0,
-   "đọc (giây)": 1.3,
-   "chia đoạn (giây)": 0.016
+   "đọc (giây)": 1.17,
+   "chia đoạn (giây)": 0.0
   }
  ],
  "G4. kiểm tra đúng môn": [
@@ -397,17 +397,17 @@
  "G5-G6. tìm vectơ vét cạn": [
   {
    "số vectơ": 1600,
-   "ms mỗi truy vấn": 0.257,
+   "ms mỗi truy vấn": 0.323,
    "MB (float16)": 1.2
   },
   {
    "số vectơ": 10000,
-   "ms mỗi truy vấn": 1.746,
+   "ms mỗi truy vấn": 1.754,
    "MB (float16)": 7.7
   },
   {
    "số vectơ": 100000,
-   "ms mỗi truy vấn": 19.548,
+   "ms mỗi truy vấn": 18.044,
    "MB (float16)": 76.8
   }
  ]

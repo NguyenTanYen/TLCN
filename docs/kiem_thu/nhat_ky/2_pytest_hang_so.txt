@@ -25,4 +25,4 @@ tests/test_hang_so.py::test_clo_dat_khi_du_nguong_va_dung_dung_sai PASSED [ 89%]
 tests/test_hang_so.py::test_pbkdf2_nghiem_thu_va_doc_lai_so_vong_tu_chuoi_luu PASSED [ 94%]
 tests/test_hang_so.py::test_chon_nguong_theo_tieu_chi_va_on_dinh_theo_co_ngan_hang PASSED [100%]
 
-============================= 19 passed in 3.49s ==============================
+============================= 19 passed in 6.23s ==============================

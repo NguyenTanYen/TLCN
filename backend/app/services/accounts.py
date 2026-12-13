@@ -2,6 +2,7 @@ import re
 import secrets
 import string
 
+from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
 from ..models import Lecturer, User
@@ -81,3 +82,36 @@ def ensure_account(db: Session, lec: Lecturer, email: str | None = None, dry: bo
     lec.user_id = u.id
     db.flush()
     return u, pw, "tạo"
+
+
+def program_map(db: Session) -> dict[str, int]:
+    return {r[0].upper(): r[1] for r in db.execute(text("SELECT code, id FROM programs"))}
+
+
+def program_ids_valid(db: Session, ids: list[int]) -> list[int]:
+    ids = sorted(set(int(i) for i in ids))
+    if ids:
+        have = {r[0] for r in db.execute(text("SELECT id FROM programs WHERE id IN :ids").bindparams(bindparam("ids", expanding=True)), {"ids": ids})}
+        missing = [i for i in ids if i not in have]
+        if missing:
+            raise AccountError(f"Chương trình đào tạo không tồn tại: {missing}")
+    return ids
+
+
+def set_programs(db: Session, lec: Lecturer, ids: list[int]) -> bool:
+    ids = program_ids_valid(db, ids)
+    cur = {r[0] for r in db.execute(text("SELECT program_id FROM lecturer_programs WHERE lecturer_id=:l"), {"l": lec.id})}
+    if cur == set(ids):
+        return False
+    db.execute(text("DELETE FROM lecturer_programs WHERE lecturer_id=:l"), {"l": lec.id})
+    for i in ids:
+        db.execute(text("INSERT INTO lecturer_programs (lecturer_id, program_id) VALUES (:l, :p)"), {"l": lec.id, "p": i})
+    return True
+
+
+def add_programs(db: Session, lec: Lecturer, ids: list[int]) -> list[int]:
+    cur = {r[0] for r in db.execute(text("SELECT program_id FROM lecturer_programs WHERE lecturer_id=:l"), {"l": lec.id})}
+    new = [i for i in ids if i not in cur]
+    for i in new:
+        db.execute(text("INSERT INTO lecturer_programs (lecturer_id, program_id) VALUES (:l, :p)"), {"l": lec.id, "p": i})
+    return new

@@ -50,6 +50,7 @@ def init_db() -> None:
     run_sql_file(DB_DIR / "04_ctdt_2026.sql", name)
     run_sql_file(DB_DIR / "05_ctdt_attt_2026.sql", name)
     run_sql_file(DB_DIR / "06_attt_dieu_chinh_theo_bm3.sql", name)
+    run_sql_file(DB_DIR / "07_ctdt_cntt_viet_nhat_2026.sql", name)
     from .database import engine
     from .services.units import classify_courses, seed_measurement_plans
     with engine.begin() as conn:
@@ -120,9 +121,10 @@ def seed_demo() -> None:
                               "giao tác và điều khiển đồng thời, chỉ mục và tối ưu truy vấn, bảo mật, sao lưu và phục hồi.")
     cs = ClassSection(course_id=course.id, semester_id=sem, lecturer_id=son.id, section_code="DBMS330284_01"); db.add(cs); db.flush()
     pw = hash_password("Sv@123456")
+    demo_program = db.execute(text("SELECT id FROM programs WHERE code='KTDL-2026'")).scalar()
     for code, name in D.student_list(40):
         u = User(username=code, password_hash=pw, full_name=name, role="student"); db.add(u); db.flush()
-        s = Student(user_id=u.id, student_code=code, full_name=name, class_name="22133A"); db.add(s); db.flush()
+        s = Student(user_id=u.id, student_code=code, full_name=name, class_name="22133A", program_id=demo_program); db.add(s); db.flush()
         db.add(Enrollment(class_section_id=cs.id, student_id=s.id))
     qids = []
     for ch, bloom, clo, content, opts, correct, _b in D.Q:
@@ -150,7 +152,7 @@ def _seed_second_section(db, course, sem, lecturer, clo_ids, user_id) -> str:
     cs = ClassSection(course_id=course.id, semester_id=sem, lecturer_id=lecturer.id, section_code="DBMS330284_02"); db.add(cs); db.flush()
     rng = random.Random(23)
     for i, (_, name) in enumerate(D.student_list(75)[40:]):
-        s = Student(student_code=f"2213{101 + i:04d}", full_name=name, class_name="22133B"); db.add(s); db.flush()
+        s = Student(student_code=f"2213{101 + i:04d}", full_name=name, class_name="22133B", program_id=db.execute(text("SELECT id FROM programs WHERE code='KTDL-2026'")).scalar()); db.add(s); db.flush()
         db.add(Enrollment(class_section_id=cs.id, student_id=s.id))
     e = Exam(class_section_id=cs.id, exam_title="Bài tập lớn: thiết kế và cài đặt CSDL (tự luận)", assessment_type="process",
              exam_type="manual", exam_date=date(2024, 11, 20), max_score=10, status="Published", created_by=user_id)

@@ -51,7 +51,7 @@ def cleanup():
         c.execute(text("DELETE FROM semesters WHERE academic_year='2091-2092'"))
 
 
-GV = [["Mã GV", "Họ và tên", "Bộ môn"], ["ZT01", "Nguyễn Zeta Một", "Bộ môn Thử"], ["ZT02", "Trần Zeta Hai", "Bộ môn Thử"]]
+GV = [["Mã GV", "Họ và tên", "Bộ môn"], ["ZT01", "Nguyễn Zeta Một", "Hệ thống thông tin"], ["ZT02", "Trần Zeta Hai", "bộ môn Trí tuệ nhân tạo"]]
 MON = [["Mã môn", "Tên môn", "Số tín chỉ", "Chỉ tiêu đạt CĐR (%)"], ["ZT101", "Môn thử một", 3, 80], ["ZT102", "Môn thử hai", 2, None]]
 LOP = [["Mã lớp HP", "Mã môn", "Năm học", "Học kỳ", "Mã GV", "Họ tên GV"], ["ZT101_01", "ZT101", "2091-2092", 1, "ZT01", None],
        ["ZT102_01", "ZT102", "2091-2092", "HKII", None, "Trần Zeta Hai"]]
@@ -69,7 +69,7 @@ def test_only_admin_can_use_import(client, admin, gv):
 def test_rejects_bad_files_and_sheets_of_another_kind(client, admin):
     assert send(client, admin, b"khong phai excel", "lecturers").status_code == 422
     assert send(client, admin, book(Khác=[["a", "b"], [1, 2]]), "lecturers").status_code == 422
-    r = send(client, admin, book(Môn_học=[["Mã môn", "Tên"], ["A1", "B"]]), "courses")
+    r = send(client, admin, book(Môn_học=[["Tên", "Số"], ["A1", "B"]]), "courses")
     assert r.status_code == 422 and "Số tín chỉ" not in r.json()["detail"]
     r = send(client, admin, book(Giảng_viên=GV, Môn_học=MON), "lecturers")
     assert r.status_code == 422 and "mục nhập khác" in r.json()["detail"]
@@ -123,7 +123,8 @@ def test_updates_are_reported_and_blank_cells_keep_old_values(client, admin):
     d = send(client, admin, book(Giảng_viên=[GV[0], ["ZT01", "Nguyễn Zeta Mới", None], GV[2]]), "lecturers", dry=False).json()
     assert d["ok"] and d["changes"] == 1
     assert scalar("SELECT full_name FROM lecturers WHERE lecturer_code='ZT01'") == "Nguyễn Zeta Mới"
-    assert scalar("SELECT department FROM lecturers WHERE lecturer_code='ZT01'") == "Bộ môn Thử"
+    assert scalar("SELECT department FROM lecturers WHERE lecturer_code='ZT02'") == "Trí tuệ nhân tạo"
+    assert scalar("SELECT department FROM lecturers WHERE lecturer_code='ZT01'") == "Hệ thống thông tin"
     d = send(client, admin, book(Môn_học=[MON[0], ["ZT101", "Môn thử một (đổi tên)", None, None], MON[2]]), "courses", dry=False).json()
     assert d["ok"] and d["changes"] == 1
     assert scalar("SELECT credits FROM courses WHERE course_code='ZT101'") == 3
@@ -135,7 +136,7 @@ def test_updates_are_reported_and_blank_cells_keep_old_values(client, admin):
 
 def test_one_bad_row_saves_nothing_and_reports_every_error_with_row_number(client, admin):
     before = scalar("SELECT COUNT(*) FROM courses")
-    mon = [MON[0], ["ZT103", "Thiếu tín chỉ", None, None], ["ZT101", "Dòng lặp", 3, None], ["ZT101", "Dòng lặp 2", 3, None]]
+    mon = [MON[0], ["ZT103", "Tín chỉ sai", 99, None], ["ZT101", "Dòng lặp", 3, None], ["ZT101", "Dòng lặp 2", 3, None]]
     d = send(client, admin, book(Môn_học=mon), "courses", dry=False).json()
     msgs = {e["row"]: e["message"] for e in d["errors"]}
     assert not d["ok"] and not d["applied"] and d["changes"] == 0
@@ -265,3 +266,13 @@ def test_class_page_accepts_xlsx_and_csv_and_offers_a_template(client, admin, gv
     assert bad.status_code == 422
     t = client.get("/api/students/template.xlsx", headers=gv)
     assert t.status_code == 200 and load_workbook(io.BytesIO(t.content)).sheetnames == ["Sinh viên"]
+
+
+def test_lecturer_import_rejects_unknown_department_and_updates_existing(client, admin):
+    bad = send(client, admin, book(Giảng_viên=[GV[0], ["ZT03", "Lê Zeta Ba", "Khoa học dữ liệu"]]), "lecturers").json()
+    assert not bad["ok"] and "Bộ môn" in bad["errors"][0]["message"]
+    send(client, admin, book(Giảng_viên=GV), "lecturers", dry=False)
+    send(client, admin, book(Giảng_viên=[GV[0], ["ZT01", "Nguyễn Zeta Một", "CNPM"]]), "lecturers", dry=False)
+    assert scalar("SELECT department FROM lecturers WHERE lecturer_code='ZT01'") == "Hệ thống thông tin"
+    send(client, admin, book(Giảng_viên=[GV[0], ["ZT01", "Nguyễn Zeta Một", "Mạng và An ninh mạng"]]), "lecturers", dry=False)
+    assert scalar("SELECT department FROM lecturers WHERE lecturer_code='ZT01'") == "Mạng và An ninh mạng"

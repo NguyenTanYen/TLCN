@@ -33,4 +33,13 @@ async def import_catalog(scope: str = Query(...), file: UploadFile = File(...), 
     except imp.ImportFileError as ex:
         raise HTTPException(422, str(ex))
     out["moodle_configured"] = lms.configured()
+    if out.get("applied") and out.get("accounts"):
+        if not lms.configured():
+            out["moodle_accounts"] = {"status": "skipped"}
+        else:
+            try:
+                r = lms.ensure_users([lms.person(a["lecturer_code"], a["full_name"], a["username"]) for a in out["accounts"]])
+                out["moodle_accounts"] = {"status": "ok", "created": r.get("created", 0)}
+            except lms.MoodleWSError as ex:
+                out["moodle_accounts"] = {"status": "error", "message": str(ex)}
     return out

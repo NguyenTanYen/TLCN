@@ -56,7 +56,8 @@ function Accounts({ list }) {
 }
 
 const KINDS = [
-  { id: 'lecturers', title: '1. Giảng viên', help: 'Danh sách giảng viên: mã GV, họ tên, bộ môn, email. Mỗi giảng viên được cấp tài khoản đăng nhập (tên đăng nhập = mã GV viết thường); mật khẩu tạm hiện một lần sau khi nhập.', next: [['/lecturers', 'Xem giảng viên và tài khoản']] },
+  { id: 'all', title: 'File tổng (khuyên dùng)', help: 'Một file Excel nhiều sheet: Giảng viên, Môn học, Lớp học phần, Phân công đánh giá, Sinh viên. Sheet nào chưa cần cứ để trống. Hệ thống xem trước để bạn duyệt, rồi mới ghi; môn, giảng viên, học kỳ, lớp chưa có sẽ tự tạo, tài khoản giảng viên tự cấp, khóa học Moodle tự tạo. Ô trống được điền mặc định và báo ở mục cảnh báo để sửa sau trên hệ thống.', next: [['/sections', 'Xem lớp học phần'], ['/lecturers', 'Xem giảng viên và tài khoản']] },
+  { id: 'lecturers', title: '1. Giảng viên', help: 'Danh sách giảng viên: mã GV, họ tên, bộ môn (Công nghệ phần mềm, Hệ thống thông tin, Mạng và An ninh mạng, Trí tuệ nhân tạo), email. Mỗi giảng viên được cấp tài khoản đăng nhập (tên đăng nhập = mã GV viết thường); mật khẩu tạm hiện một lần sau khi nhập.', next: [['/lecturers', 'Xem giảng viên và tài khoản']] },
   { id: 'courses', title: '2. Môn học', help: 'Danh sách môn học (mã môn, tên, tín chỉ, tiên quyết, chỉ tiêu CĐR, CTĐT). Nhập trước để phân công có môn để chọn.', next: [['/courses', 'Xem học phần']] },
   { id: 'teaching', title: '3. Phân công giảng dạy', help: 'Giảng viên nào dạy môn nào, học kỳ nào, bao nhiêu lớp. Mỗi dòng là một lớp (điền Mã lớp HP) hoặc nhiều lớp (để trống Mã lớp HP, điền Số lớp). Môn hoặc giảng viên chưa có thì điền thêm tên (và số tín chỉ cho môn) để tạo mới; giảng viên mới được cấp tài khoản. Sau khi nhập, hệ thống tự tạo khóa học Moodle và ghi danh giảng viên.', next: [['/sections', 'Xem lớp học phần']] },
   { id: 'assessment', title: '4. Phân công đánh giá PI', help: 'Ai chịu trách nhiệm đo PI ở môn nào trong học kỳ (khác với phân công giảng dạy). Môn khóa luận có thể chọn "Tất cả GV hướng dẫn".', next: [['/pi-plans', 'Xem phân công đo PI']] },
@@ -110,6 +111,7 @@ export default function ImportCatalog() {
           <tbody>{pre.errors.map((e, i) => <tr key={i}><td>{e.sheet}</td><td>{e.row ?? '—'}</td><td>{e.message}</td></tr>)}</tbody></table></div>
       </> : <>
         {pre.new_courses?.length > 0 && <div className="alert amber mt">Sẽ tạo môn học mới: {pre.new_courses.join('; ')}.</div>}
+        {pre.warnings?.length > 0 && <div className="alert amber mt"><b>Cảnh báo (ô trống được điền mặc định, sửa lại sau trên hệ thống):</b><ul className="small">{pre.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul></div>}
         {pre.new_accounts > 0 && <div className="alert amber mt">Sẽ tạo {pre.new_accounts} tài khoản giảng viên mới (mật khẩu tạm hiện sau khi nhập).</div>}
         {pre.new_semesters.length > 0 && <div className="alert amber mt">Sẽ tạo thêm học kỳ: {pre.new_semesters.join(', ')} (ngày bắt đầu/kết thúc mặc định, chỉnh lại sau nếu cần).</div>}
         <label className="row gap check mt"><input type="checkbox" checked={onlyChanged} onChange={e => setOnlyChanged(e.target.checked)} /> Chỉ hiện dòng có thay đổi</label>
@@ -128,9 +130,11 @@ export default function ImportCatalog() {
       <div className="alert green">Đã ghi {done.changes} thay đổi.</div>
       {cur.next.length > 0 && <p>{cur.next.map(([to, label]) => <Link key={to} to={to}>{label}</Link>)}</p>}
       {kind === 'students' && <p className="muted small">Sinh viên mới được ghi danh vào hệ thống; để ghi danh lên Moodle, vào từng lớp và bấm nút đồng bộ Moodle.</p>}
+      {done.warnings?.length > 0 && <div className="alert amber mt"><b>Cần bổ sung sau:</b><ul className="small">{done.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul></div>}
       {done.new_courses?.length > 0 && <p className="small">Môn học mới được tạo: {done.new_courses.join('; ')}. Hãy vào mục Học phần bổ sung đề cương và chuẩn đầu ra.</p>}
       {done.accounts?.length > 0 && <Accounts list={done.accounts} />}
-      {kind === 'teaching' && provision.length > 0 && (done.moodle_configured
+      {done.moodle_accounts?.status === 'error' && <div className="alert red mt">Chưa tạo được tài khoản giảng viên trên Moodle: {done.moodle_accounts.message}. Tài khoản sẽ được tạo khi đồng bộ lớp.</div>}
+      {(kind === 'teaching' || kind === 'all') && provision.length > 0 && (done.moodle_configured
         ? <Provision ids={provision} auto />
         : <div className="alert amber mt">Chưa cấu hình kết nối Moodle (MOODLE_URL, MOODLE_WS_TOKEN) nên {provision.length} lớp mới chỉ có trên hệ thống; cấu hình xong sẽ đồng bộ ở mục Giảng viên và tài khoản hoặc nhập lại file.</div>)}
     </Card>}
