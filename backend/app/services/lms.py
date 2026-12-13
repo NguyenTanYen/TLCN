@@ -409,10 +409,11 @@ def provision_section(db: Session, cs) -> dict:
         students.append({"username": uname, "firstname": f, "lastname": l, "email": r.email or "", "idnumber": r.student_code})
         by_name[uname] = r.id
     c = cs.course
+    others = [r[0] for r in db.execute(text("SELECT username FROM users WHERE role='lecturer' AND username<>:u"), {"u": lec_user.username})]
     res = call("local_clo_provision_course", {
         "shortname": cs.section_code, "idnumber": cs.section_code,
         "fullname": f"{c.course_name} – {cs.section_code}", "newuserpassword": settings.moodle_new_user_password,
-        "teachers": teachers, "students": students,
+        "teachers": teachers, "students": students, "removeteachers": others,
         "forcepasswordchange": 0 if settings.demo_mode else 1}, timeout=300)
     mid = int(res["courseid"])
     clash = db.execute(text("SELECT id FROM class_sections WHERE moodle_course_id=:m AND id<>:c"), {"m": mid, "c": cs.id}).scalar()
@@ -425,4 +426,8 @@ def provision_section(db: Session, cs) -> dict:
             db.execute(text("UPDATE students SET moodle_user_id=:m WHERE id=:s AND moodle_user_id IS NULL"), {"m": u["userid"], "s": sid})
     db.flush()
     return {"moodle_course_id": mid, "created": bool(res.get("created")), "users_created": res.get("usersmade", 0),
-            "enrolled": res.get("enrolled", 0), "n_students": len(students)}
+            "enrolled": res.get("enrolled", 0), "teachers_removed": res.get("unenrolled", 0), "n_students": len(students)}
+
+
+def set_user_suspended(username: str, suspended: bool) -> dict:
+    return call("local_clo_set_user_suspended", {"username": username, "suspended": suspended})

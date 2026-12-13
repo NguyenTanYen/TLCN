@@ -15,6 +15,11 @@ needs_office = pytest.mark.skipif(not convert.available(), reason="chưa cài Li
 LINE = "Khóa chính xác định duy nhất mỗi dòng của bảng, mỗi giá trị của khóa ngoại tham chiếu tới khóa chính."
 
 
+@pytest.fixture(autouse=True)
+def _small_bank(monkeypatch):
+    monkeypatch.setattr(relevance, "MIN_DOCS", 15)
+
+
 def _pptx(slides: list[tuple[str, str]]) -> bytes:
     pptx = pytest.importorskip("pptx")
     p = pptx.Presentation()

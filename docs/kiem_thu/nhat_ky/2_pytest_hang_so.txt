@@ -1,0 +1,28 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.1.1, pluggy-1.6.0 -- D:\3. TLCN\HeThong\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\3. TLCN\HeThong\backend
+plugins: anyio-4.15.1
+collecting ... collected 19 items
+
+tests/test_hang_so.py::test_hang_so_duoc_ghim PASSED                     [  5%]
+tests/test_hang_so.py::test_min_docs_du_lon_de_khong_bao_nham_tai_lieu_dung_mon PASSED [ 10%]
+tests/test_hang_so.py::test_nguong_4_thuat_ngu_moi_trang_tach_duoc_dung_mon_va_ngoai_mon PASSED [ 15%]
+tests/test_hang_so.py::test_max_df_15_la_gia_tri_lon_nhat_chua_tang_nham_ngoai_mon PASSED [ 21%]
+tests/test_hang_so.py::test_n5_it_nham_tai_lieu_khac_va_van_bat_ban_sao_sua_nhe PASSED [ 26%]
+tests/test_hang_so.py::test_trung_lap_tong_hop PASSED                    [ 31%]
+tests/test_hang_so.py::test_ocr_200dpi_dat_hon_95_phan_tram_recall_cua_300dpi PASSED [ 36%]
+tests/test_hang_so.py::test_cong_tu_khoa_min_terms_la_don_bay_goi_y_nham PASSED [ 42%]
+tests/test_hang_so.py::test_bm25_k1_b_nam_tren_cao_nguyen_phang PASSED   [ 47%]
+tests/test_hang_so.py::test_omr_hai_nguong_cho_ket_qua_dung_voi_net_to_dam_va_phieu_trang PASSED [ 52%]
+tests/test_hang_so.py::test_blueprint_diem_chat_luong_loai_cau_phan_biet_kem PASSED [ 57%]
+tests/test_hang_so.py::test_blueprint_quality_thu_tu PASSED              [ 63%]
+tests/test_hang_so.py::test_p_va_di_khop_cai_dat_doc_lap_theo_kelley_27 PASSED [ 68%]
+tests/test_hang_so.py::test_kelley_27_la_phan_tram_toi_uu_cho_phan_phoi_chuan PASSED [ 73%]
+tests/test_hang_so.py::test_kr20_bang_cronbach_voi_du_lieu_nhi_phan_va_khop_tinh_tay PASSED [ 78%]
+tests/test_hang_so.py::test_phan_loai_cau_hoi_theo_nguong_p_va_di PASSED [ 84%]
+tests/test_hang_so.py::test_clo_dat_khi_du_nguong_va_dung_dung_sai PASSED [ 89%]
+tests/test_hang_so.py::test_pbkdf2_nghiem_thu_va_doc_lai_so_vong_tu_chuoi_luu PASSED [ 94%]
+tests/test_hang_so.py::test_chon_nguong_theo_tieu_chi_va_on_dinh_theo_co_ngan_hang PASSED [100%]
+
+============================= 19 passed in 3.49s ==============================

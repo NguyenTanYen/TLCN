@@ -8,6 +8,11 @@ from app.services.rag import relevance
 COURSE = 5
 
 
+@pytest.fixture(autouse=True)
+def _small_bank(monkeypatch):
+    monkeypatch.setattr(relevance, "MIN_DOCS", 15)
+
+
 @pytest.fixture()
 def db():
     s = SessionLocal()

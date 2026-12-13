@@ -69,10 +69,10 @@ def run_pytest(out_json: Path, junit: Path) -> int:
 
 def all_routes() -> list[dict]:
     import app.main
-    from app.routers import (analytics, auth, catalog, courses, exams, grading, insights, lms, paper_exam, programs, qsync,
+    from app.routers import (analytics, auth, catalog, courses, exams, grading, insights, lecturer_accounts, lms, paper_exam, programs, qsync,
                              question_io, questions, remedial, reports, sync)
     out = []
-    for mod in (auth, programs, catalog, courses, question_io, questions, exams, grading, remedial, paper_exam, qsync, sync, lms,
+    for mod in (auth, programs, catalog, lecturer_accounts, courses, question_io, questions, exams, grading, remedial, paper_exam, qsync, sync, lms,
                 analytics, insights, reports):
         for r in mod.router.routes:
             doc = (r.endpoint.__doc__ or "").strip().split("\n")[0]

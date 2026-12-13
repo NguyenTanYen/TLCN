@@ -1,4 +1,5 @@
 from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
 
 from app.config import settings
 from app.database import engine
@@ -13,7 +14,7 @@ def q(sql, **p):
 
 
 def ex(sql, **p):
-    eng = create_engine(settings.database_admin_url) if settings.database_admin_url else engine
+    eng = create_engine(make_url(settings.database_admin_url).set(database=settings.app_db_name)) if settings.database_admin_url else engine
     with eng.begin() as c:
         c.execute(text(sql), p)
 

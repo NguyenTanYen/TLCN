@@ -32,6 +32,8 @@ class provision_course extends external_api {
             'teachers' => new external_multiple_structure(self::person_structure(), 'Giảng viên', VALUE_DEFAULT, []),
             'students' => new external_multiple_structure(self::person_structure(), 'Sinh viên', VALUE_DEFAULT, []),
             'forcepasswordchange' => new external_value(PARAM_BOOL, 'Bắt tài khoản mới tạo đổi mật khẩu ở lần đăng nhập đầu', VALUE_DEFAULT, false),
+            'removeteachers' => new external_multiple_structure(new external_value(PARAM_RAW, 'Tên đăng nhập'),
+                'Giảng viên cần gỡ khỏi khóa học (chỉ gỡ người đang là giảng viên của khóa)', VALUE_DEFAULT, []),
         ]);
     }
 
@@ -65,12 +67,12 @@ class provision_course extends external_api {
     }
 
     public static function execute($shortname, $fullname, $idnumber = '', $categoryid = 0, $startdate = 0,
-                                   $newuserpassword = '', $teachers = [], $students = [], $forcepasswordchange = false): array {
+                                   $newuserpassword = '', $teachers = [], $students = [], $forcepasswordchange = false, $removeteachers = []): array {
         global $CFG, $DB;
         require_once($CFG->dirroot . '/course/lib.php');
         require_once($CFG->libdir . '/enrollib.php');
         $p = self::validate_parameters(self::execute_parameters(), compact('shortname', 'fullname', 'idnumber', 'categoryid',
-            'startdate', 'newuserpassword', 'teachers', 'students', 'forcepasswordchange'));
+            'startdate', 'newuserpassword', 'teachers', 'students', 'forcepasswordchange', 'removeteachers'));
         $sys = \context_system::instance();
         self::validate_context($sys);
         require_capability('local/clo:manage', $sys);
@@ -122,8 +124,22 @@ class provision_course extends external_api {
                 $map[] = ['username' => \core_text::strtolower(trim($person['username'])), 'userid' => $uid];
             }
         }
+        $unenrolled = 0;
+        $keep = array_column($map, 'username');
+        foreach ($p['removeteachers'] as $name) {
+            $name = \core_text::strtolower(trim($name));
+            if ($name === '' || in_array($name, $keep, true)) {
+                continue;
+            }
+            $uid = (int)$DB->get_field('user', 'id', ['username' => $name, 'mnethostid' => $CFG->mnet_localhost_id, 'deleted' => 0]);
+            if ($uid && user_has_role_assignment($uid, $roleids['editingteacher'], $context->id)) {
+                $manual->unenrol_user($instance, $uid);
+                role_unassign($roleids['editingteacher'], $uid, $context->id);
+                $unenrolled++;
+            }
+        }
         return ['courseid' => (int)$course->id, 'created' => $createdcourse, 'usersmade' => $usersmade,
-                'enrolled' => $enrolled, 'users' => $map];
+                'enrolled' => $enrolled, 'unenrolled' => $unenrolled, 'users' => $map];
     }
 
     public static function execute_returns(): external_single_structure {
@@ -132,6 +148,7 @@ class provision_course extends external_api {
             'created' => new external_value(PARAM_BOOL, 'Khóa học vừa được tạo mới'),
             'usersmade' => new external_value(PARAM_INT, 'Số tài khoản Moodle mới tạo'),
             'enrolled' => new external_value(PARAM_INT, 'Số lượt ghi danh mới'),
+            'unenrolled' => new external_value(PARAM_INT, 'Số giảng viên đã gỡ khỏi khóa học'),
             'users' => new external_multiple_structure(new external_single_structure([
                 'username' => new external_value(PARAM_RAW, 'Tên đăng nhập'),
                 'userid' => new external_value(PARAM_INT, 'mdl_user.id'),

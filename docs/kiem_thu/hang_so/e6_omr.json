@@ -1,0 +1,242 @@
+{
+ "0.15|0.08": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 1.0,
+   "tô một nửa ô (gray60,cov0.5)": 1.0,
+   "tô rất nhạt (gray200,cov0.9)": 1.0
+  },
+  "blank_false_marks": 0
+ },
+ "0.15|0.12": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 1.0,
+   "tô một nửa ô (gray60,cov0.5)": 1.0,
+   "tô rất nhạt (gray200,cov0.9)": 0.975
+  },
+  "blank_false_marks": 0
+ },
+ "0.15|0.18": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 1.0,
+   "tô một nửa ô (gray60,cov0.5)": 1.0,
+   "tô rất nhạt (gray200,cov0.9)": 0.325
+  },
+  "blank_false_marks": 0
+ },
+ "0.15|0.25": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 0.4,
+   "tô một nửa ô (gray60,cov0.5)": 0.45,
+   "tô rất nhạt (gray200,cov0.9)": 0.0
+  },
+  "blank_false_marks": 0
+ },
+ "0.2|0.08": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 1.0,
+   "tô một nửa ô (gray60,cov0.5)": 1.0,
+   "tô rất nhạt (gray200,cov0.9)": 1.0
+  },
+  "blank_false_marks": 0
+ },
+ "0.2|0.12": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 1.0,
+   "tô một nửa ô (gray60,cov0.5)": 1.0,
+   "tô rất nhạt (gray200,cov0.9)": 0.975
+  },
+  "blank_false_marks": 0
+ },
+ "0.2|0.18": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 1.0,
+   "tô một nửa ô (gray60,cov0.5)": 1.0,
+   "tô rất nhạt (gray200,cov0.9)": 0.325
+  },
+  "blank_false_marks": 0
+ },
+ "0.2|0.25": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 0.4,
+   "tô một nửa ô (gray60,cov0.5)": 0.45,
+   "tô rất nhạt (gray200,cov0.9)": 0.0
+  },
+  "blank_false_marks": 0
+ },
+ "0.25|0.08": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 1.0,
+   "tô một nửa ô (gray60,cov0.5)": 1.0,
+   "tô rất nhạt (gray200,cov0.9)": 1.0
+  },
+  "blank_false_marks": 0
+ },
+ "0.25|0.12": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 1.0,
+   "tô một nửa ô (gray60,cov0.5)": 1.0,
+   "tô rất nhạt (gray200,cov0.9)": 0.975
+  },
+  "blank_false_marks": 0
+ },
+ "0.25|0.18": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 1.0,
+   "tô một nửa ô (gray60,cov0.5)": 1.0,
+   "tô rất nhạt (gray200,cov0.9)": 0.325
+  },
+  "blank_false_marks": 0
+ },
+ "0.25|0.25": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 0.4,
+   "tô một nửa ô (gray60,cov0.5)": 0.45,
+   "tô rất nhạt (gray200,cov0.9)": 0.0
+  },
+  "blank_false_marks": 0
+ },
+ "0.3|0.08": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 1.0,
+   "tô một nửa ô (gray60,cov0.5)": 1.0,
+   "tô rất nhạt (gray200,cov0.9)": 0.525
+  },
+  "blank_false_marks": 0
+ },
+ "0.3|0.12": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 1.0,
+   "tô một nửa ô (gray60,cov0.5)": 1.0,
+   "tô rất nhạt (gray200,cov0.9)": 0.525
+  },
+  "blank_false_marks": 0
+ },
+ "0.3|0.18": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 1.0,
+   "tô một nửa ô (gray60,cov0.5)": 1.0,
+   "tô rất nhạt (gray200,cov0.9)": 0.3
+  },
+  "blank_false_marks": 0
+ },
+ "0.3|0.25": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 0.4,
+   "tô một nửa ô (gray60,cov0.5)": 0.45,
+   "tô rất nhạt (gray200,cov0.9)": 0.0
+  },
+  "blank_false_marks": 0
+ },
+ "0.4|0.08": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 0.0,
+   "tô một nửa ô (gray60,cov0.5)": 0.05,
+   "tô rất nhạt (gray200,cov0.9)": 0.0
+  },
+  "blank_false_marks": 0
+ },
+ "0.4|0.12": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 0.0,
+   "tô một nửa ô (gray60,cov0.5)": 0.05,
+   "tô rất nhạt (gray200,cov0.9)": 0.0
+  },
+  "blank_false_marks": 0
+ },
+ "0.4|0.18": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 0.0,
+   "tô một nửa ô (gray60,cov0.5)": 0.05,
+   "tô rất nhạt (gray200,cov0.9)": 0.0
+  },
+  "blank_false_marks": 0
+ },
+ "0.4|0.25": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 0.0,
+   "tô một nửa ô (gray60,cov0.5)": 0.05,
+   "tô rất nhạt (gray200,cov0.9)": 0.0
+  },
+  "blank_false_marks": 0
+ },
+ "0.5|0.08": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 0.0,
+   "tô một nửa ô (gray60,cov0.5)": 0.0,
+   "tô rất nhạt (gray200,cov0.9)": 0.0
+  },
+  "blank_false_marks": 0
+ },
+ "0.5|0.12": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 0.0,
+   "tô một nửa ô (gray60,cov0.5)": 0.0,
+   "tô rất nhạt (gray200,cov0.9)": 0.0
+  },
+  "blank_false_marks": 0
+ },
+ "0.5|0.18": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 0.0,
+   "tô một nửa ô (gray60,cov0.5)": 0.0,
+   "tô rất nhạt (gray200,cov0.9)": 0.0
+  },
+  "blank_false_marks": 0
+ },
+ "0.5|0.25": {
+  "acc": {
+   "tô đậm kín (gray40,cov0.9)": 1.0,
+   "bút chì vừa (gray110,cov0.9)": 1.0,
+   "bút chì nhạt (gray170,cov0.9)": 0.0,
+   "tô một nửa ô (gray60,cov0.5)": 0.0,
+   "tô rất nhạt (gray200,cov0.9)": 0.0
+  },
+  "blank_false_marks": 0
+ }
+}

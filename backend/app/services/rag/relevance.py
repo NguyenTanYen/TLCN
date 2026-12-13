@@ -10,7 +10,7 @@ from ...models import CLO, ClassSection, Course, MaterialPassage, Question, Sect
 from .search import tokens
 
 MIN_FINGERPRINT = 20
-MIN_DOCS = 15
+MIN_DOCS = 60
 MAX_DF = 0.15
 PAGE_HITS = 4
 OK_SHARE = 0.5

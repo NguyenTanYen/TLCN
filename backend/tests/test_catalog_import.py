@@ -47,6 +47,7 @@ def cleanup():
         c.execute(text("DELETE FROM courses WHERE course_code LIKE :p"), {"p": PREFIX + "%"})
         c.execute(text("DELETE FROM students WHERE student_code LIKE :p"), {"p": PREFIX + "%"})
         c.execute(text("DELETE FROM lecturers WHERE lecturer_code LIKE :p"), {"p": PREFIX + "%"})
+        c.execute(text("DELETE FROM users WHERE username LIKE :p"), {"p": PREFIX.lower() + "%"})
         c.execute(text("DELETE FROM semesters WHERE academic_year='2091-2092'"))
 
 
@@ -212,9 +213,9 @@ def test_templates_are_per_kind_and_round_trip_without_changes(client, admin):
         assert wb.sheetnames == sheets, scope
         d = send(client, admin, r.content, scope).json()
         assert d["ok"], (scope, d["errors"])
-        assert d["changes"] == 0, scope
+        assert d["changes"] == (scalar("SELECT COUNT(*) FROM lecturers WHERE user_id IS NULL") if scope == "lecturers" else 0), scope
         if scope == "lecturers":
-            assert wb["Giảng viên"].max_row == n_lec + 1 and d["counts"]["Giảng viên"]["giữ nguyên"] == n_lec
+            assert wb["Giảng viên"].max_row == n_lec + 1 and d["counts"]["Giảng viên"]["giữ nguyên"] + d["changes"] == n_lec
         if scope == "teaching":
             assert "VLOOKUP" in wb["Lớp học phần"]["G2"].value and "Tra cứu GV" in wb["Lớp học phần"]["G2"].value
 

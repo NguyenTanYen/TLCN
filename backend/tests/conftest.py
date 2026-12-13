@@ -1,5 +1,5 @@
 import contextlib, io, os
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import unquote, urlsplit, urlunsplit
 
 TEST_DB_NAME = "assessment_test"
 os.environ["MOODLE_DB_NAME"] = "moodle_sim"
@@ -32,9 +32,18 @@ assert settings.app_db_name == TEST_DB_NAME, "Kiểm thử chỉ được chạy
 
 @pytest.fixture(scope="session", autouse=True)
 def fresh_database():
+    import pymysql
+    _u = urlsplit(os.environ["DATABASE_URL"])
+    _lock = pymysql.connect(host=_u.hostname, port=_u.port or 3306, user=unquote(_u.username or ""), password=unquote(_u.password or ""), autocommit=True)
+    _cur = _lock.cursor()
+    _cur.execute("SELECT GET_LOCK('assessment_test_session', 0)")
+    if _cur.fetchone()[0] != 1:
+        _lock.close()
+        pytest.exit("Đang có một lượt kiểm thử khác dùng CSDL " + TEST_DB_NAME + ". Đợi lượt đó chạy xong rồi chạy lại.", returncode=3)
     with contextlib.redirect_stdout(io.StringIO()):
         cli.init_db(); cli.seed_demo(); cli.simulate_moodle()
     yield
+    _lock.close()
 
 
 @pytest.fixture(scope="session")

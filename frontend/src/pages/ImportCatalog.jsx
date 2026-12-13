@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PageHelp } from '../components/Help'
 import { api } from '../api'
@@ -13,30 +13,52 @@ function Counts({ counts }) {
       <td>{c['lỗi'] ? <span className="pill" style={{ background: 'var(--red-soft)', color: '#991b1b' }}>{c['lỗi']}</span> : 0}</td></tr>)}</tbody></table>
 }
 
-function Provision({ ids }) {
+function Provision({ ids, auto }) {
   const [res, setRes] = useState(null)
+  const [running, setRunning] = useState(false)
+  const started = useRef(false)
   const run = async () => {
+    setRunning(true)
     const out = []
     for (const id of ids) {
-      try { await api.post(`/api/class-sections/${id}/moodle-provision`); out.push({ id, ok: true }) }
+      try { const r = await api.post(`/api/class-sections/${id}/moodle-provision`); out.push({ id, ok: true, r }) }
       catch (e) { out.push({ id, ok: false, msg: e.message }) }
+      setRes([...out])
     }
-    setRes(out)
+    setRunning(false)
     return out
   }
+  useEffect(() => { if (auto && !started.current) { started.current = true; run().catch(() => setRunning(false)) } }, [])
+  const bad = (res || []).filter(x => !x.ok)
   return <div className="mt">
-    <ActionButton className="btn" onRun={run} okMsg={r => `Đã đồng bộ ${r.filter(x => x.ok).length}/${r.length} lớp lên Moodle`}>
-      Tạo khóa học Moodle cho {ids.length} lớp vừa nhập</ActionButton>
-    {res && <ul className="small">{res.filter(x => !x.ok).map(x => <li key={x.id}>Lớp #{x.id}: {x.msg}</li>)}
-      {res.every(x => x.ok) && <li>Tất cả đã đồng bộ.</li>}</ul>}
-    <p className="muted small">Giảng viên nhập từ Excel chưa có tài khoản Moodle cho tới khi đăng nhập hệ thống lần đầu, lớp của họ sẽ báo lỗi và có thể làm lại sau.</p>
+    {running && <div className="alert">Đang tạo khóa học và ghi danh giảng viên trên Moodle… {res?.length || 0}/{ids.length} lớp</div>}
+    {!running && <ActionButton className="btn" onRun={run} okMsg={r => `Đã đồng bộ ${r.filter(x => x.ok).length}/${r.length} lớp lên Moodle`}>
+      {res ? 'Đồng bộ lại các lớp lỗi và toàn bộ' : `Tạo khóa học Moodle cho ${ids.length} lớp vừa nhập`}</ActionButton>}
+    {res && !running && <>
+      {!bad.length && <div className="alert green mt">Đã đồng bộ {res.length}/{ids.length} lớp: khóa học Moodle đã có, giảng viên được ghi danh làm giáo viên.</div>}
+      {bad.length > 0 && <div className="alert red mt">{bad.length} lớp chưa đồng bộ được:<ul className="small">{bad.map(x => <li key={x.id}>Lớp #{x.id}: {x.msg}</li>)}</ul></div>}
+    </>}
+  </div>
+}
+
+function Accounts({ list }) {
+  const csv = () => {
+    const body = ['Mã GV,Họ tên,Tên đăng nhập,Mật khẩu tạm', ...list.map(a => [a.lecturer_code, a.full_name, a.username, a.password].map(x => `"${String(x).replace(/"/g, '""')}"`).join(','))].join('\r\n')
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + body], { type: 'text/csv;charset=utf-8' })); a.download = 'tai_khoan_giang_vien_moi.csv'; a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+  }
+  return <div className="mt">
+    <div className="alert amber">Đã tạo <b>{list.length}</b> tài khoản giảng viên mới. Mật khẩu tạm chỉ hiện ở đây một lần – hãy tải về và gửi cho giảng viên (có thể đặt lại sau ở mục "Giảng viên và tài khoản").</div>
+    <button className="btn mt" type="button" onClick={csv}>Tải danh sách tài khoản (.csv)</button>
+    <div style={{ maxHeight: 260, overflow: 'auto' }}><table className="tbl compact mt"><thead><tr><th>Mã GV</th><th>Họ tên</th><th>Tên đăng nhập</th><th>Mật khẩu tạm</th></tr></thead>
+      <tbody>{list.map(a => <tr key={a.user_id}><td>{a.lecturer_code}</td><td>{a.full_name}</td><td>{a.username}</td><td><code>{a.password}</code></td></tr>)}</tbody></table></div>
   </div>
 }
 
 const KINDS = [
-  { id: 'lecturers', title: '1. Giảng viên', help: 'Danh sách giảng viên: mã GV, họ tên, bộ môn. Nhập trước để các bước sau có giảng viên để chọn.', next: [] },
+  { id: 'lecturers', title: '1. Giảng viên', help: 'Danh sách giảng viên: mã GV, họ tên, bộ môn, email. Mỗi giảng viên được cấp tài khoản đăng nhập (tên đăng nhập = mã GV viết thường); mật khẩu tạm hiện một lần sau khi nhập.', next: [['/lecturers', 'Xem giảng viên và tài khoản']] },
   { id: 'courses', title: '2. Môn học', help: 'Danh sách môn học (mã môn, tên, tín chỉ, tiên quyết, chỉ tiêu CĐR, CTĐT). Nhập trước để phân công có môn để chọn.', next: [['/courses', 'Xem học phần']] },
-  { id: 'teaching', title: '3. Phân công giảng dạy', help: 'Giảng viên nào dạy môn nào, lớp học phần nào, học kỳ nào. Mỗi dòng là một lớp học phần (mã lớp, mã môn, năm học dạng 2026-2027, học kỳ 1/2/3, giảng viên). Cần có sẵn giảng viên và môn học. Học kỳ chưa có sẽ được tạo mới và báo ở bước xem trước: kiểm kỹ năm học để không tạo nhầm.', next: [['/sections', 'Xem lớp học phần']] },
+  { id: 'teaching', title: '3. Phân công giảng dạy', help: 'Giảng viên nào dạy môn nào, học kỳ nào, bao nhiêu lớp. Mỗi dòng là một lớp (điền Mã lớp HP) hoặc nhiều lớp (để trống Mã lớp HP, điền Số lớp). Môn hoặc giảng viên chưa có thì điền thêm tên (và số tín chỉ cho môn) để tạo mới; giảng viên mới được cấp tài khoản. Sau khi nhập, hệ thống tự tạo khóa học Moodle và ghi danh giảng viên.', next: [['/sections', 'Xem lớp học phần']] },
   { id: 'assessment', title: '4. Phân công đánh giá PI', help: 'Ai chịu trách nhiệm đo PI ở môn nào trong học kỳ (khác với phân công giảng dạy). Môn khóa luận có thể chọn "Tất cả GV hướng dẫn".', next: [['/pi-plans', 'Xem phân công đo PI']] },
   { id: 'students', title: '5. Sinh viên theo lớp', help: 'Danh sách sinh viên và lớp học phần họ học. Cần có sẵn lớp học phần (bước 3). Chỉ ghi năm học + học kỳ khi một mã lớp có ở nhiều học kỳ; nhập sinh viên không tạo học kỳ mới.', next: [['/sections', 'Xem lớp học phần']] },
 ]
@@ -58,7 +80,7 @@ export default function ImportCatalog() {
     catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   const rows = pre ? (onlyChanged ? pre.rows.filter(r => r.action !== 'giữ nguyên') : pre.rows) : []
-  const provision = done ? [...new Set([...done.new_section_ids, ...done.lecturer_changed_ids])] : []
+  const provision = done ? [...new Set([...done.new_section_ids, ...done.lecturer_changed_ids, ...(done.unsynced_section_ids || [])])] : []
 
   return <>
     <PageHelp id="import-catalog">
@@ -87,6 +109,8 @@ export default function ImportCatalog() {
         <div style={{ maxHeight: 320, overflow: 'auto' }}><table className="tbl compact"><thead><tr><th>Sheet</th><th>Dòng</th><th>Lỗi</th></tr></thead>
           <tbody>{pre.errors.map((e, i) => <tr key={i}><td>{e.sheet}</td><td>{e.row ?? '—'}</td><td>{e.message}</td></tr>)}</tbody></table></div>
       </> : <>
+        {pre.new_courses?.length > 0 && <div className="alert amber mt">Sẽ tạo môn học mới: {pre.new_courses.join('; ')}.</div>}
+        {pre.new_accounts > 0 && <div className="alert amber mt">Sẽ tạo {pre.new_accounts} tài khoản giảng viên mới (mật khẩu tạm hiện sau khi nhập).</div>}
         {pre.new_semesters.length > 0 && <div className="alert amber mt">Sẽ tạo thêm học kỳ: {pre.new_semesters.join(', ')} (ngày bắt đầu/kết thúc mặc định, chỉnh lại sau nếu cần).</div>}
         <label className="row gap check mt"><input type="checkbox" checked={onlyChanged} onChange={e => setOnlyChanged(e.target.checked)} /> Chỉ hiện dòng có thay đổi</label>
         <div style={{ maxHeight: 360, overflow: 'auto' }}><table className="tbl compact"><thead><tr><th>Sheet</th><th>Dòng</th><th>Việc làm</th><th>Nội dung</th><th>Chi tiết</th></tr></thead>
@@ -104,7 +128,11 @@ export default function ImportCatalog() {
       <div className="alert green">Đã ghi {done.changes} thay đổi.</div>
       {cur.next.length > 0 && <p>{cur.next.map(([to, label]) => <Link key={to} to={to}>{label}</Link>)}</p>}
       {kind === 'students' && <p className="muted small">Sinh viên mới được ghi danh vào hệ thống; để ghi danh lên Moodle, vào từng lớp và bấm nút đồng bộ Moodle.</p>}
-      {kind === 'teaching' && provision.length > 0 && <Provision ids={provision} />}
+      {done.new_courses?.length > 0 && <p className="small">Môn học mới được tạo: {done.new_courses.join('; ')}. Hãy vào mục Học phần bổ sung đề cương và chuẩn đầu ra.</p>}
+      {done.accounts?.length > 0 && <Accounts list={done.accounts} />}
+      {kind === 'teaching' && provision.length > 0 && (done.moodle_configured
+        ? <Provision ids={provision} auto />
+        : <div className="alert amber mt">Chưa cấu hình kết nối Moodle (MOODLE_URL, MOODLE_WS_TOKEN) nên {provision.length} lớp mới chỉ có trên hệ thống; cấu hình xong sẽ đồng bộ ở mục Giảng viên và tài khoản hoặc nhập lại file.</div>)}
     </Card>}
   </>
 }

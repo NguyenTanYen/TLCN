@@ -31,6 +31,12 @@ def test_parsers():
     assert qi.parse_clos("CLO1:0.6; CLO3:0.6", clos)[1]
     assert qi.parse_clos("CLO1:0.6; CLO3", clos)[1]
     assert qi.parse_clos("CLO9", clos)[1]
+    dotted = {"g41": 1, "g42": 2, "g43": 3}
+    assert qi.parse_clos("G4.1", dotted) == ([(1, 1.0)], None)
+    assert qi.parse_clos("G4.1; G4.3", dotted) == ([(1, 0.5), (3, 0.5)], None)
+    assert qi.parse_clos("G4.1:0,6; G4.2:0,4", dotted)[0] == [(1, 0.6), (2, 0.4)]
+    assert qi.parse_clos("G4.9", dotted)[1]
+    assert qi.parse_clos("CLO1.5", clos)[1]
     levels = [{"id": 3, "code": "Apply", "name_vi": "Vận dụng"}]
     assert qi.parse_bloom("3 - Vận dụng", levels)[0] == 3
     assert qi.parse_bloom("van dung", levels)[0] == 3 and qi.parse_bloom("APPLY", levels)[0] == 3

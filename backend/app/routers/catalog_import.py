@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..deps import require
 from ..http_utils import XLSX, attachment
-from ..services import catalog_import as imp
+from ..services import catalog_import as imp, lms
 
 router = APIRouter(prefix="/api/import", tags=["Nhập môn học, lớp học phần, phân công bằng Excel"])
 
@@ -29,6 +29,8 @@ async def import_catalog(scope: str = Query(...), file: UploadFile = File(...), 
     if not raw.startswith(b"PK"):
         raise HTTPException(422, "Cần file Excel định dạng .xlsx (không phải .xls hoặc .csv)")
     try:
-        return imp.run_import(db, raw, apply=not dry_run, scope=scope)
+        out = imp.run_import(db, raw, apply=not dry_run, scope=scope)
     except imp.ImportFileError as ex:
         raise HTTPException(422, str(ex))
+    out["moodle_configured"] = lms.configured()
+    return out

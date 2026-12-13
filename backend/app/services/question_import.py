@@ -280,12 +280,12 @@ def parse_clos(v: str, clos: dict[str, int]) -> tuple[list[tuple[int, float]] | 
     parts = [p.strip() for p in re.split(r"[;,\n]+|\s+và\s+", s) if p.strip()]
     items, weights = [], []
     for p in parts:
-        m = re.match(r"^([A-Za-zĐđ]*\s*\d+)\s*(?:[:=\(]\s*(\d+(?:\.\d+)?|\.\d+)\s*\)?)?\s*$", p)
+        m = re.match(r"^([A-Za-zĐđ]*\s*\d+(?:\.\d+)*)\s*(?:[:=\(]\s*(\d+(?:\.\d+)?|\.\d+)\s*\)?)?\s*$", p)
         if not m:
             return None, f"Không hiểu '{p}' (ghi VD: CLO2 hoặc CLO1:0.6; CLO3:0.4)"
         code = m.group(1).replace(" ", "")
         key = norm(code)
-        if key not in clos:
+        if key not in clos and "." not in code:
             key = "clo" + re.search(r"\d+", code).group()
             code = key.upper()
         if key not in clos:

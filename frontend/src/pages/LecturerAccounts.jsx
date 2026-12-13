@@ -1,0 +1,109 @@
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { PageHelp } from '../components/Help'
+import { api } from '../api'
+import { ActionButton, Badge, Card, Field, Loading, Modal, fold } from '../components/ui'
+import { useApi } from '../hooks'
+
+function Secret({ info, onClose }) {
+  const [copied, setCopied] = useState(false)
+  const text = `Tên đăng nhập: ${info.username}\nMật khẩu tạm: ${info.password}`
+  const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true) } catch { setCopied(false) } }
+  return <Modal title={info.title} onClose={onClose}>
+    <div className="alert amber">Mật khẩu chỉ hiện <b>một lần</b>. Hãy gửi cho giảng viên và dặn đổi mật khẩu sau khi đăng nhập.</div>
+    <pre className="mt" style={{ userSelect: 'all' }}>{text}</pre>
+    <div className="row gap mt"><button className="btn primary" onClick={copy}>{copied ? 'Đã sao chép' : 'Sao chép'}</button><button className="btn" onClick={onClose}>Đóng</button></div>
+  </Modal>
+}
+
+function LecturerForm({ lec, onClose, onDone }) {
+  const isNew = !lec
+  const [f, setF] = useState({ lecturer_code: '', full_name: lec?.full_name || '', department: lec?.department || '', email: lec?.email || '', is_active: lec ? !!lec.is_active : true })
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const set = k => e => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+  const save = async e => {
+    e.preventDefault(); setErr(''); setBusy(true)
+    try {
+      if (isNew) onDone(await api.post('/api/lecturer-accounts', { lecturer_code: f.lecturer_code.trim(), full_name: f.full_name.trim(), department: f.department.trim() || null, email: f.email.trim() || null }), true)
+      else onDone(await api.put(`/api/lecturer-accounts/${lec.id}`, { full_name: f.full_name.trim(), department: f.department.trim() || null, email: lec.user_id ? (f.email.trim() || null) : null, is_active: f.is_active }), false)
+    } catch (x) { setErr(x.message) } finally { setBusy(false) }
+  }
+  return <Modal title={isNew ? 'Thêm giảng viên và cấp tài khoản' : `Sửa giảng viên ${lec.lecturer_code}`} onClose={onClose}>
+    <form onSubmit={save}>
+      {isNew && <Field label="Mã giảng viên" hint="Cũng là tên đăng nhập (viết thường) trên hệ thống và Moodle. Chữ, số, dấu . _ -"><input required minLength={2} maxLength={20} value={f.lecturer_code} onChange={set('lecturer_code')} /></Field>}
+      <Field label="Họ và tên"><input required minLength={2} maxLength={100} value={f.full_name} onChange={set('full_name')} /></Field>
+      <Field label="Bộ môn"><input maxLength={150} value={f.department} onChange={set('department')} /></Field>
+      {(isNew || lec.user_id) && <Field label="Email" hint="Không bắt buộc; mỗi email chỉ dùng cho một tài khoản"><input type="email" maxLength={150} value={f.email} onChange={set('email')} /></Field>}
+      {!isNew && lec.user_id && <label className="row gap check"><input type="checkbox" checked={f.is_active} onChange={set('is_active')} /> Tài khoản đang hoạt động (bỏ chọn để khóa, không cho đăng nhập)</label>}
+      {err && <div className="alert red mt">{err}</div>}
+      <div className="row gap mt"><button className="btn primary" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu'}</button><button type="button" className="btn" onClick={onClose}>Hủy</button></div>
+    </form>
+  </Modal>
+}
+
+function moodleNote(m) {
+  if (m.status === 'ok') return { ok: true, text: m.suspended ? 'Đã khóa tài khoản Moodle của giảng viên.' : 'Đã mở khóa tài khoản Moodle của giảng viên.' }
+  if (m.status === 'none') return { ok: true, text: 'Chưa có tài khoản Moodle cùng tên đăng nhập, không cần đổi bên Moodle.' }
+  if (m.status === 'skipped') return { ok: true, text: m.message }
+  return { ok: false, text: `Đã đổi trạng thái trên hệ thống nhưng chưa đổi được trên Moodle: ${m.message}` }
+}
+
+export default function LecturerAccounts() {
+  const { data, error, loading, reload } = useApi('/api/lecturer-accounts')
+  const [q, setQ] = useState('')
+  const [form, setForm] = useState(null)
+  const [secret, setSecret] = useState(null)
+  const [sync, setSync] = useState({})
+  const [note, setNote] = useState(null)
+  const list = useMemo(() => (data || []).filter(l => !q || fold(`${l.lecturer_code} ${l.full_name} ${l.username || ''} ${l.department || ''}`).includes(fold(q))), [data, q])
+  const noAcc = (data || []).filter(l => !l.user_id).length
+
+  const give = async l => {
+    const r = await api.post(`/api/lecturer-accounts/${l.id}/account`, {})
+    reload()
+    if (r.password) setSecret({ title: `Tài khoản của ${l.full_name}`, username: r.username, password: r.password })
+    return r
+  }
+  const reset = async l => {
+    const r = await api.post(`/api/lecturer-accounts/${l.id}/reset-password`)
+    setSecret({ title: `Mật khẩu mới của ${l.full_name}`, username: r.username, password: r.password })
+  }
+  const toMoodle = async l => {
+    const r = await api.post(`/api/lecturer-accounts/${l.id}/moodle-sync`)
+    setSync(s => ({ ...s, [l.id]: r })); reload()
+    return r
+  }
+
+  return <>
+    <div className="page-h"><div><h1>Giảng viên và tài khoản</h1><p className="muted">Cấp tài khoản đăng nhập cho giảng viên, đặt lại mật khẩu, khóa tài khoản và đồng bộ lớp của giảng viên lên Moodle.</p></div>
+      <div className="row gap"><Link className="btn" to="/import">⬆ Nhập hàng loạt từ Excel</Link><button className="btn primary" onClick={() => setForm({})}>+ Thêm giảng viên</button></div></div>
+    {note && <div className={`alert ${note.ok ? 'green' : 'red'} mt`}>{note.text}</div>}
+    <PageHelp id="lecturer-accounts">
+      <p>Mỗi giảng viên có một tài khoản, tên đăng nhập là <b>Mã GV viết thường</b>. Tài khoản này cũng là tài khoản giảng viên trên Moodle: khi đồng bộ lớp, nếu Moodle đã có tài khoản trùng tên đăng nhập thì dùng lại, chưa có thì tạo mới, rồi ghi danh làm giáo viên của khóa học.</p>
+      <p>Mật khẩu tạm chỉ hiện một lần khi tạo hoặc đặt lại. Lớp học phần được mở ở mục "Lớp học phần" hoặc nhập hàng loạt ở "Nhập từ Excel → Phân công giảng dạy".</p>
+    </PageHelp>
+    <Loading error={error} loading={loading} />
+    {noAcc > 0 && <div className="alert amber">{noAcc} giảng viên chưa có tài khoản đăng nhập nên lớp của họ chưa đồng bộ được lên Moodle.</div>}
+    <Card title={`Danh sách giảng viên (${list.length})`} actions={<input placeholder="Tìm mã, tên, bộ môn…" value={q} onChange={e => setQ(e.target.value)} />}>
+      <div style={{ overflowX: 'auto' }}><table className="tbl compact"><thead><tr><th>Mã GV</th><th>Họ và tên</th><th>Bộ môn</th><th>Tài khoản</th><th className="num-c">Lớp</th><th>Moodle</th><th /></tr></thead>
+        <tbody>{list.map(l => <tr key={l.id}>
+          <td><b>{l.lecturer_code}</b></td><td>{l.full_name}</td><td className="small">{l.department || <span className="muted">—</span>}</td>
+          <td>{l.user_id ? <>{l.username} {!l.is_active && <Badge tone="red">Đã khóa</Badge>}<div className="small muted">{l.email || 'chưa có email'}</div></> : <Badge tone="amber">Chưa có</Badge>}</td>
+          <td className="num-c">{l.n_sections}</td>
+          <td className="small">{l.n_sections ? `${l.n_moodle}/${l.n_sections} lớp đã có khóa` : <span className="muted">—</span>}
+            {sync[l.id] && <div className="small" style={{ color: sync[l.id].n_error ? '#991b1b' : 'var(--muted)' }}>{sync[l.id].skipped ? 'Chưa cấu hình Moodle' : `Vừa đồng bộ ${sync[l.id].n_ok}/${sync[l.id].sections.length}`}
+              {sync[l.id].sections.filter(s => s.status === 'error').map(s => <div key={s.section_id}>{s.section_code}: {s.message}</div>)}</div>}</td>
+          <td><div className="row gap wrap">
+            <button className="btn sm" onClick={() => setForm(l)}>Sửa</button>
+            {!l.user_id ? <ActionButton className="btn sm primary" onRun={() => give(l)} okMsg="Đã cấp tài khoản">Cấp tài khoản</ActionButton> : <>
+              <ActionButton className="btn sm" confirm="Đặt lại mật khẩu? Mật khẩu cũ sẽ mất hiệu lực." onRun={() => reset(l)}>Đặt lại mật khẩu</ActionButton>
+              {l.n_sections > 0 && <ActionButton className="btn sm" onRun={() => toMoodle(l)} okMsg={r => r.skipped ? 'Chưa cấu hình kết nối Moodle' : `Đã đồng bộ ${r.n_ok}/${r.sections.length} lớp lên Moodle`}>Đồng bộ Moodle</ActionButton>}</>}
+          </div></td></tr>)}
+          {!list.length && !loading && <tr><td colSpan="7" className="muted">Không có giảng viên nào.</td></tr>}</tbody></table></div>
+    </Card>
+    {form && <LecturerForm lec={form.id ? form : null} onClose={() => setForm(null)}
+      onDone={(r, created) => { setForm(null); reload(); setNote(r.moodle ? moodleNote(r.moodle) : null); if (created && r.password) setSecret({ title: 'Đã tạo giảng viên và tài khoản', username: r.username, password: r.password }) }} />}
+    {secret && <Secret info={secret} onClose={() => setSecret(null)} />}
+  </>
+}

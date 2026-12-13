@@ -1,0 +1,438 @@
+=== e1_tao_kho_du_lieu.py
+thiếu tệp: Data_Warehousing_Fundamentals
+thiếu tệp: Expert_Cube
+thiếu tệp: Deciphering
+thiếu tệp: Carlo_Vercellis
+thiếu tệp: Database-System-Concepts
+thiếu tệp: Slide_BigData
+thiếu tệp: QDCTDT-CapNhat-KeToan
+thiếu tệp: studocu
+thiếu tệp: SLIDE_-_TLCN
+thiếu tệp: Phieu_tra_loi_Python
+on 30 C2_Tong_quan.pdf
+on 36 Chuong2_Thiet_ke_kho.pdf
+on 24 Kimball_DM_Techniques.pdf
+on 674 Kimball_Lifecycle_Toolkit.pdf
+on 541 Rainardi_Building_DW.pdf
+on 24 ETL.pdf
+off 47 QD3052_CTDT_CNTT_2026.pdf
+off 41 QD3050_CTDT_KTDL_2026.pdf
+en 9 Beerepoot_2023.pdf
+en 8 Hall_2020_ABET.pdf
+en 21 Han_2024_proctoring.pdf
+en 7 LeThiBichHang_2022_IRT_Moodle.pdf
+en 58 Malhotra_2026_proctoring.pdf
+en 8 Pham_2025a_PLO_Platform.pdf
+en 11 Pham_2025b_EVALLOS.pdf
+en 8 PhamDucMinh_AI_quan_ly_ket_qua.pdf
+en 12 Quaigrain_2017.pdf
+en 12 VoThiKimAnh_bai_tap_du_an.pdf
+=== e1_tham_so_tai_lieu_dung_mon.py
+N docs 213 fingerprint size (default) 712
+=== MẶC ĐỊNH (MAX_DF=15%, 4 thuật ngữ/trang) ===
+on   100.0%  hiet_ke_kho.pdf
+on    96.0%  ifecycle_Toolkit.pdf
+on    95.8%  M_Techniques.pdf
+on    94.5%  Building_DW.pdf
+on    91.7%  
+on    80.0%  uan.pdf
+off    2.4%  DT_KTDL_2026.pdf
+off    2.1%  DT_CNTT_2026.pdf
+en   100.0%  _2023.pdf
+en   100.0%  a_PLO_Platform.pdf
+en   100.0%  b_EVALLOS.pdf
+en    96.6%  2026_proctoring.pdf
+en    87.5%  _ABET.pdf
+en    83.3%  _2017.pdf
+en    81.0%  proctoring.pdf
+en    33.3%  nh_bai_tap_du_an.pdf
+en    28.6%  Hang_2022_IRT_Moodle.pdf
+en     0.0%  nh_AI_quan_ly_ket_qua.pdf
+
+=== QUÉT MAX_DF × số thuật ngữ/trang : (R nhỏ nhất đúng môn | R lớn nhất cùng lĩnh vực | R lớn nhất ngoài môn) ===
+MAX_DF=0.05 hits=1 |FP|= 691  on_min= 86.7  adj_max=  0.0  off_max= 53.2  
+MAX_DF=0.05 hits=2 |FP|= 691  on_min= 86.7  adj_max=  0.0  off_max=  4.9  TÁCH ĐƯỢC
+MAX_DF=0.05 hits=3 |FP|= 691  on_min= 80.0  adj_max=  0.0  off_max=  2.4  TÁCH ĐƯỢC
+MAX_DF=0.05 hits=4 |FP|= 691  on_min= 76.7  adj_max=  0.0  off_max=  2.4  TÁCH ĐƯỢC
+MAX_DF=0.05 hits=5 |FP|= 691  on_min= 66.7  adj_max=  0.0  off_max=  2.4  TÁCH ĐƯỢC
+MAX_DF=0.05 hits=6 |FP|= 691  on_min= 53.3  adj_max=  0.0  off_max=  0.0  TÁCH ĐƯỢC
+MAX_DF=0.10 hits=1 |FP|= 709  on_min= 86.7  adj_max=  0.0  off_max= 68.1  
+MAX_DF=0.10 hits=2 |FP|= 709  on_min= 86.7  adj_max=  0.0  off_max= 27.7  TÁCH ĐƯỢC
+MAX_DF=0.10 hits=3 |FP|= 709  on_min= 86.7  adj_max=  0.0  off_max=  7.3  TÁCH ĐƯỢC
+MAX_DF=0.10 hits=4 |FP|= 709  on_min= 80.0  adj_max=  0.0  off_max=  2.4  TÁCH ĐƯỢC
+MAX_DF=0.10 hits=5 |FP|= 709  on_min= 76.7  adj_max=  0.0  off_max=  2.4  TÁCH ĐƯỢC
+MAX_DF=0.10 hits=6 |FP|= 709  on_min= 63.3  adj_max=  0.0  off_max=  0.0  TÁCH ĐƯỢC
+MAX_DF=0.15 hits=1 |FP|= 712  on_min= 86.7  adj_max=  0.0  off_max= 68.1  
+MAX_DF=0.15 hits=2 |FP|= 712  on_min= 86.7  adj_max=  0.0  off_max= 27.7  TÁCH ĐƯỢC
+MAX_DF=0.15 hits=3 |FP|= 712  on_min= 86.7  adj_max=  0.0  off_max=  7.3  TÁCH ĐƯỢC
+MAX_DF=0.15 hits=4 |FP|= 712  on_min= 80.0  adj_max=  0.0  off_max=  2.4  TÁCH ĐƯỢC
+MAX_DF=0.15 hits=5 |FP|= 712  on_min= 76.7  adj_max=  0.0  off_max=  2.4  TÁCH ĐƯỢC
+MAX_DF=0.15 hits=6 |FP|= 712  on_min= 63.3  adj_max=  0.0  off_max=  0.0  TÁCH ĐƯỢC
+MAX_DF=0.20 hits=1 |FP|= 715  on_min= 90.0  adj_max=  0.0  off_max= 80.9  
+MAX_DF=0.20 hits=2 |FP|= 715  on_min= 86.7  adj_max=  0.0  off_max= 36.2  
+MAX_DF=0.20 hits=3 |FP|= 715  on_min= 86.7  adj_max=  0.0  off_max= 12.2  TÁCH ĐƯỢC
+MAX_DF=0.20 hits=4 |FP|= 715  on_min= 80.0  adj_max=  0.0  off_max=  4.9  TÁCH ĐƯỢC
+MAX_DF=0.20 hits=5 |FP|= 715  on_min= 76.7  adj_max=  0.0  off_max=  2.4  TÁCH ĐƯỢC
+MAX_DF=0.20 hits=6 |FP|= 715  on_min= 66.7  adj_max=  0.0  off_max=  2.4  TÁCH ĐƯỢC
+MAX_DF=0.30 hits=1 |FP|= 716  on_min= 90.0  adj_max=  0.0  off_max= 80.9  
+MAX_DF=0.30 hits=2 |FP|= 716  on_min= 86.7  adj_max=  0.0  off_max= 36.2  
+MAX_DF=0.30 hits=3 |FP|= 716  on_min= 86.7  adj_max=  0.0  off_max= 12.2  TÁCH ĐƯỢC
+MAX_DF=0.30 hits=4 |FP|= 716  on_min= 80.0  adj_max=  0.0  off_max=  4.9  TÁCH ĐƯỢC
+MAX_DF=0.30 hits=5 |FP|= 716  on_min= 76.7  adj_max=  0.0  off_max=  2.4  TÁCH ĐƯỢC
+MAX_DF=0.30 hits=6 |FP|= 716  on_min= 66.7  adj_max=  0.0  off_max=  2.4  TÁCH ĐƯỢC
+MAX_DF=0.50 hits=1 |FP|= 716  on_min= 90.0  adj_max=  0.0  off_max= 80.9  
+MAX_DF=0.50 hits=2 |FP|= 716  on_min= 86.7  adj_max=  0.0  off_max= 36.2  
+MAX_DF=0.50 hits=3 |FP|= 716  on_min= 86.7  adj_max=  0.0  off_max= 12.2  TÁCH ĐƯỢC
+MAX_DF=0.50 hits=4 |FP|= 716  on_min= 80.0  adj_max=  0.0  off_max=  4.9  TÁCH ĐƯỢC
+MAX_DF=0.50 hits=5 |FP|= 716  on_min= 76.7  adj_max=  0.0  off_max=  2.4  TÁCH ĐƯỢC
+MAX_DF=0.50 hits=6 |FP|= 716  on_min= 66.7  adj_max=  0.0  off_max=  2.4  TÁCH ĐƯỢC
+MAX_DF=1.00 hits=1 |FP|= 716  on_min= 90.0  adj_max=  0.0  off_max= 80.9  
+MAX_DF=1.00 hits=2 |FP|= 716  on_min= 86.7  adj_max=  0.0  off_max= 36.2  
+MAX_DF=1.00 hits=3 |FP|= 716  on_min= 86.7  adj_max=  0.0  off_max= 12.2  TÁCH ĐƯỢC
+MAX_DF=1.00 hits=4 |FP|= 716  on_min= 80.0  adj_max=  0.0  off_max=  4.9  TÁCH ĐƯỢC
+MAX_DF=1.00 hits=5 |FP|= 716  on_min= 76.7  adj_max=  0.0  off_max=  2.4  TÁCH ĐƯỢC
+MAX_DF=1.00 hits=6 |FP|= 716  on_min= 66.7  adj_max=  0.0  off_max=  2.4  TÁCH ĐƯỢC
+
+=== BỎ DANH SÁCH TỪ PHỔ THÔNG (GENERIC) / ĐỔI ĐỘ DÀI TỐI THIỂU ===
+generic=True  minlen=4 |FP|= 789 on_min= 83.3 adj_max=  0.0 off_max= 63.8
+generic=True  minlen=5 |FP|= 712 on_min= 80.0 adj_max=  0.0 off_max=  2.4
+generic=True  minlen=6 |FP|= 664 on_min= 73.3 adj_max=  0.0 off_max=  0.0
+generic=True  minlen=8 |FP|= 542 on_min= 46.7 adj_max=  0.0 off_max=  0.0
+generic=False minlen=4 |FP|= 803 on_min= 86.7 adj_max=  0.0 off_max= 66.0
+generic=False minlen=5 |FP|= 722 on_min= 80.0 adj_max=  0.0 off_max=  4.9
+generic=False minlen=6 |FP|= 669 on_min= 73.3 adj_max=  0.0 off_max=  0.0
+generic=False minlen=8 |FP|= 542 on_min= 46.7 adj_max=  0.0 off_max=  0.0
+
+=== ĐỘ ỔN ĐỊNH THEO SỐ CÂU HỎI NỀN (lấy mẫu con, 20 lần) ===
+n= 15: kích hoạt được 20/20 lần; on_min trung bình  21.7%; off_max lớn nhất   0.0%
+n= 30: kích hoạt được 20/20 lần; on_min trung bình  38.7%; off_max lớn nhất   2.4%
+n= 60: kích hoạt được 20/20 lần; on_min trung bình  59.8%; off_max lớn nhất   4.9%
+n=100: kích hoạt được 20/20 lần; on_min trung bình  70.7%; off_max lớn nhất   4.9%
+n=200: kích hoạt được 20/20 lần; on_min trung bình  79.2%; off_max lớn nhất   4.9%
+=== e1_chon_nguong.py
+on 30 C2_Tong_quan.pdf
+on 36 Chuong2_Thiet_ke_kho.pdf
+on 24 Kimball_DM_Techniques.pdf
+on 400 Kimball_Lifecycle_Toolkit.pdf
+on 400 Rainardi_Building_DW.pdf
+on 24 ETL.pdf
+on 100 Chuong_4_OLAP_SQL_MDX.pptx
+on 55 OLAP QUERIES IN SQL AND MDX.pptx
+off_vi 47 QD3052_CTDT_CNTT_2026.pdf
+off_vi 41 QD3050_CTDT_KTDL_2026.pdf
+off_en 9 Beerepoot_2023.pdf
+off_en 8 Hall_2020_ABET.pdf
+off_en 21 Han_2024_proctoring.pdf
+off_en 7 LeThiBichHang_2022_IRT_Moodle.pdf
+off_en 58 Malhotra_2026_proctoring.pdf
+off_en 8 Pham_2025a_PLO_Platform.pdf
+off_en 11 Pham_2025b_EVALLOS.pdf
+off_en 8 PhamDucMinh_AI_quan_ly_ket_qua.pdf
+off_en 12 Quaigrain_2017.pdf
+off_en 12 VoThiKimAnh_bai_tap_du_an.pdf
+
+TIÊU CHÍ A (viết trước): ngoài môn tiếng Việt <= 5% trang; chọn cấu hình có on_min lớn nhất
+  {'max_df': 0.1, 'hits': 2, 'min_df': 3, 'fp': 184, 'on_min': 0.7, 'off_vi_max': 0.043, 'off_en_max': 0.889, 'off_en_tb': 0.562, 'margin_vi': 0.657, 'margin_all': -0.189}
+TIÊU CHÍ B: tối đa hóa on_min - max(ngoài môn, kể cả bài báo tiếng Anh)
+  {'max_df': 0.02, 'hits': 6, 'min_df': 3, 'fp': 95, 'on_min': 0.0, 'off_vi_max': 0.0, 'off_en_max': 0.0, 'off_en_tb': 0.0, 'margin_vi': 0.0, 'margin_all': 0.0}
+
+QUÉT max_df × hits (min_df=1): on_min | off_vi_max | off_en_tb | off_en_max
+max_df=0.02  hits=1 fp= 688 on_min=0.700 off_vi=0.532 en_tb=0.824 en_max=1.000
+max_df=0.02  hits=2 fp= 688 on_min=0.500 off_vi=0.122 en_tb=0.745 en_max=1.000
+max_df=0.02  hits=3 fp= 688 on_min=0.370 off_vi=0.043 en_tb=0.735 en_max=1.000
+max_df=0.02  hits=4 fp= 688 on_min=0.260 off_vi=0.000 en_tb=0.684 en_max=1.000
+max_df=0.02  hits=5 fp= 688 on_min=0.170 off_vi=0.000 en_tb=0.624 en_max=1.000
+max_df=0.02  hits=6 fp= 688 on_min=0.090 off_vi=0.000 en_tb=0.586 en_max=1.000
+max_df=0.02  hits=8 fp= 688 on_min=0.036 off_vi=0.000 en_tb=0.466 en_max=1.000
+max_df=0.05  hits=1 fp= 764 on_min=0.830 off_vi=0.553 en_tb=0.846 en_max=1.000
+max_df=0.05  hits=2 fp= 764 on_min=0.760 off_vi=0.122 en_tb=0.762 en_max=1.000
+max_df=0.05  hits=3 fp= 764 on_min=0.550 off_vi=0.043 en_tb=0.744 en_max=1.000
+max_df=0.05  hits=4 fp= 764 on_min=0.440 off_vi=0.024 en_tb=0.721 en_max=1.000
+max_df=0.05  hits=5 fp= 764 on_min=0.280 off_vi=0.024 en_tb=0.646 en_max=1.000
+max_df=0.05  hits=6 fp= 764 on_min=0.164 off_vi=0.000 en_tb=0.603 en_max=1.000
+max_df=0.05  hits=8 fp= 764 on_min=0.091 off_vi=0.000 en_tb=0.523 en_max=1.000
+max_df=0.1   hits=1 fp= 777 on_min=0.860 off_vi=0.638 en_tb=0.869 en_max=1.000
+max_df=0.1   hits=2 fp= 777 on_min=0.770 off_vi=0.234 en_tb=0.793 en_max=1.000
+max_df=0.1   hits=3 fp= 777 on_min=0.660 off_vi=0.049 en_tb=0.744 en_max=1.000
+max_df=0.1   hits=4 fp= 777 on_min=0.500 off_vi=0.024 en_tb=0.721 en_max=1.000
+max_df=0.1   hits=5 fp= 777 on_min=0.380 off_vi=0.024 en_tb=0.673 en_max=1.000
+max_df=0.1   hits=6 fp= 777 on_min=0.280 off_vi=0.000 en_tb=0.603 en_max=1.000
+max_df=0.1   hits=8 fp= 777 on_min=0.109 off_vi=0.000 en_tb=0.523 en_max=1.000
+max_df=0.15  hits=1 fp= 780 on_min=0.867 off_vi=0.702 en_tb=0.877 en_max=1.000
+max_df=0.15  hits=2 fp= 780 on_min=0.780 off_vi=0.319 en_tb=0.821 en_max=1.000
+max_df=0.15  hits=3 fp= 780 on_min=0.670 off_vi=0.106 en_tb=0.774 en_max=1.000
+max_df=0.15  hits=4 fp= 780 on_min=0.520 off_vi=0.024 en_tb=0.744 en_max=1.000
+max_df=0.15  hits=5 fp= 780 on_min=0.400 off_vi=0.024 en_tb=0.683 en_max=1.000
+max_df=0.15  hits=6 fp= 780 on_min=0.280 off_vi=0.000 en_tb=0.624 en_max=1.000
+max_df=0.15  hits=8 fp= 780 on_min=0.120 off_vi=0.000 en_tb=0.544 en_max=1.000
+max_df=0.2   hits=1 fp= 782 on_min=0.890 off_vi=0.830 en_tb=0.877 en_max=1.000
+max_df=0.2   hits=2 fp= 782 on_min=0.780 off_vi=0.383 en_tb=0.821 en_max=1.000
+max_df=0.2   hits=3 fp= 782 on_min=0.680 off_vi=0.128 en_tb=0.774 en_max=1.000
+max_df=0.2   hits=4 fp= 782 on_min=0.530 off_vi=0.073 en_tb=0.752 en_max=1.000
+max_df=0.2   hits=5 fp= 782 on_min=0.400 off_vi=0.024 en_tb=0.683 en_max=1.000
+max_df=0.2   hits=6 fp= 782 on_min=0.280 off_vi=0.024 en_tb=0.624 en_max=1.000
+max_df=0.2   hits=8 fp= 782 on_min=0.120 off_vi=0.000 en_tb=0.549 en_max=1.000
+max_df=0.3   hits=1 fp= 783 on_min=0.890 off_vi=0.830 en_tb=0.877 en_max=1.000
+max_df=0.3   hits=2 fp= 783 on_min=0.780 off_vi=0.383 en_tb=0.821 en_max=1.000
+max_df=0.3   hits=3 fp= 783 on_min=0.680 off_vi=0.128 en_tb=0.774 en_max=1.000
+max_df=0.3   hits=4 fp= 783 on_min=0.530 off_vi=0.073 en_tb=0.752 en_max=1.000
+max_df=0.3   hits=5 fp= 783 on_min=0.400 off_vi=0.024 en_tb=0.683 en_max=1.000
+max_df=0.3   hits=6 fp= 783 on_min=0.280 off_vi=0.024 en_tb=0.624 en_max=1.000
+max_df=0.3   hits=8 fp= 783 on_min=0.120 off_vi=0.000 en_tb=0.549 en_max=1.000
+max_df=0.5   hits=1 fp= 783 on_min=0.890 off_vi=0.830 en_tb=0.877 en_max=1.000
+max_df=0.5   hits=2 fp= 783 on_min=0.780 off_vi=0.383 en_tb=0.821 en_max=1.000
+max_df=0.5   hits=3 fp= 783 on_min=0.680 off_vi=0.128 en_tb=0.774 en_max=1.000
+max_df=0.5   hits=4 fp= 783 on_min=0.530 off_vi=0.073 en_tb=0.752 en_max=1.000
+max_df=0.5   hits=5 fp= 783 on_min=0.400 off_vi=0.024 en_tb=0.683 en_max=1.000
+max_df=0.5   hits=6 fp= 783 on_min=0.280 off_vi=0.024 en_tb=0.624 en_max=1.000
+max_df=0.5   hits=8 fp= 783 on_min=0.120 off_vi=0.000 en_tb=0.549 en_max=1.000
+max_df=1.0   hits=1 fp= 783 on_min=0.890 off_vi=0.830 en_tb=0.877 en_max=1.000
+max_df=1.0   hits=2 fp= 783 on_min=0.780 off_vi=0.383 en_tb=0.821 en_max=1.000
+max_df=1.0   hits=3 fp= 783 on_min=0.680 off_vi=0.128 en_tb=0.774 en_max=1.000
+max_df=1.0   hits=4 fp= 783 on_min=0.530 off_vi=0.073 en_tb=0.752 en_max=1.000
+max_df=1.0   hits=5 fp= 783 on_min=0.400 off_vi=0.024 en_tb=0.683 en_max=1.000
+max_df=1.0   hits=6 fp= 783 on_min=0.280 off_vi=0.024 en_tb=0.624 en_max=1.000
+max_df=1.0   hits=8 fp= 783 on_min=0.120 off_vi=0.000 en_tb=0.549 en_max=1.000
+
+ẢNH HƯỞNG min_df tại max_df=0.15, hits=4
+  {'max_df': 0.15, 'hits': 4, 'min_df': 1, 'fp': 780, 'on_min': 0.52, 'off_vi_max': 0.024, 'off_en_max': 1.0, 'off_en_tb': 0.744, 'margin_vi': 0.496, 'margin_all': -0.48}
+  {'max_df': 0.15, 'hits': 4, 'min_df': 2, 'fp': 314, 'on_min': 0.45, 'off_vi_max': 0.024, 'off_en_max': 1.0, 'off_en_tb': 0.542, 'margin_vi': 0.426, 'margin_all': -0.55}
+  {'max_df': 0.15, 'hits': 4, 'min_df': 3, 'fp': 187, 'on_min': 0.291, 'off_vi_max': 0.0, 'off_en_max': 0.75, 'off_en_tb': 0.277, 'margin_vi': 0.291, 'margin_all': -0.459}
+
+BỎ LẦN LƯỢT TỪNG TÀI LIỆU: chọn cấu hình trên phần còn lại, dự đoán tài liệu bị bỏ
+on      C2_Tong_quan.pdf                     chọn=(0.1, 2, 3) share=0.767 -> ok
+on      Chuong2_Thiet_ke_kho.pdf             chọn=(0.1, 2, 3) share=1.000 -> ok
+on      Kimball_DM_Techniques.pdf            chọn=(0.1, 2, 3) share=0.958 -> ok
+on      Kimball_Lifecycle_Toolkit.pdf        chọn=(0.1, 2, 3) share=0.932 -> ok
+on      Rainardi_Building_DW.pdf             chọn=(0.1, 2, 3) share=0.955 -> ok
+on      ETL.pdf                              chọn=(0.1, 2, 3) share=0.958 -> ok
+on      Chuong_4_OLAP_SQL_MDX.pptx           chọn=(0.1, 3, 1) share=0.660 -> ok
+on      OLAP QUERIES IN SQL AND MDX.pptx     chọn=(0.1, 2, 3) share=0.727 -> ok
+off_vi  QD3052_CTDT_CNTT_2026.pdf            chọn=(0.1, 2, 3) share=0.043 -> off
+off_vi  QD3050_CTDT_KTDL_2026.pdf            chọn=(0.1, 2, 3) share=0.024 -> off
+off_en  Beerepoot_2023.pdf                   chọn=(0.1, 2, 3) share=0.889 -> ok
+off_en  Hall_2020_ABET.pdf                   chọn=(0.1, 2, 3) share=0.375 -> low
+off_en  Han_2024_proctoring.pdf              chọn=(0.1, 2, 3) share=0.571 -> ok
+off_en  LeThiBichHang_2022_IRT_Moodle.pdf    chọn=(0.1, 2, 3) share=0.143 -> off
+off_en  Malhotra_2026_proctoring.pdf         chọn=(0.1, 2, 3) share=0.862 -> ok
+off_en  Pham_2025a_PLO_Platform.pdf          chọn=(0.1, 2, 3) share=0.875 -> ok
+off_en  Pham_2025b_EVALLOS.pdf               chọn=(0.1, 2, 3) share=0.818 -> ok
+off_en  PhamDucMinh_AI_quan_ly_ket_qua.pdf   chọn=(0.1, 2, 3) share=0.000 -> off
+off_en  Quaigrain_2017.pdf                   chọn=(0.1, 2, 3) share=0.583 -> ok
+off_en  VoThiKimAnh_bai_tap_du_an.pdf        chọn=(0.1, 2, 3) share=0.500 -> ok
+tần suất cấu hình được chọn: {(0.1, 2, 3): 19, (0.1, 3, 1): 1}
+đúng 10/10 (không tính bài báo tiếng Anh)
+
+TIÊU CHÍ C (ổn định theo cỡ ngân hàng 60/100/150/249): ngoài môn tiếng Việt xấu nhất <= 10%; xếp theo on_min trung bình
+  max_df=0.05  hits=3 min_df=1 on_min_tb=0.475 off_vi_xau_nhat=0.049 off_en_tb=0.658
+  max_df=0.3   hits=3 min_df=2 on_min_tb=0.442 off_vi_xau_nhat=0.098 off_en_tb=0.448
+  max_df=0.5   hits=3 min_df=2 on_min_tb=0.442 off_vi_xau_nhat=0.098 off_en_tb=0.449
+  max_df=1.0   hits=3 min_df=2 on_min_tb=0.442 off_vi_xau_nhat=0.098 off_en_tb=0.449
+  max_df=0.2   hits=3 min_df=2 on_min_tb=0.440 off_vi_xau_nhat=0.098 off_en_tb=0.446
+  max_df=0.3   hits=4 min_df=1 on_min_tb=0.432 off_vi_xau_nhat=0.073 off_en_tb=0.645
+  max_df=0.5   hits=4 min_df=1 on_min_tb=0.432 off_vi_xau_nhat=0.073 off_en_tb=0.645
+  max_df=1.0   hits=4 min_df=1 on_min_tb=0.432 off_vi_xau_nhat=0.073 off_en_tb=0.645
+  hiện tại (0.15, 4, 1): {'on_min_tb': 0.42, 'off_vi_xau_nhat': 0.073, 'off_en_tb': 0.63}
+=== e1_max_df.py
+n_văn_bản | MAX_DF | cỡ dấu vân tay | đúng môn thấp nhất | ngoài môn cao nhất | cùng lĩnh vực TB
+60 0.02 230 0.19 0.0 0.0
+60 0.05 289 0.504 0.01 0.0
+60 0.1 302 0.566 0.012 0.0
+60 0.15 306 0.603 0.018 0.0
+60 0.2 307 0.588 0.024 0.0
+60 0.3 310 0.583 0.029 0.0
+60 0.5 311 0.596 0.029 0.0
+60 1.0 305 0.623 0.033 0.0
+100 0.02 369 0.353 0.003 0.0
+100 0.05 422 0.67 0.02 0.0
+100 0.1 440 0.702 0.021 0.0
+100 0.15 434 0.706 0.024 0.0
+100 0.2 435 0.704 0.035 0.0
+100 0.3 442 0.704 0.036 0.0
+100 0.5 441 0.714 0.034 0.0
+100 1.0 441 0.716 0.037 0.0
+213 0.02 629 0.467 0.0 0.0
+213 0.05 691 0.767 0.024 0.0
+213 0.1 709 0.8 0.024 0.0
+213 0.15 712 0.8 0.024 0.0
+213 0.2 715 0.8 0.049 0.0
+213 0.3 716 0.8 0.049 0.0
+213 0.5 716 0.8 0.049 0.0
+213 1.0 716 0.8 0.049 0.0
+=== e1_min_docs.py
+n_cauhoi | số lần kích hoạt | tỷ lệ tệp ĐÚNG MÔN bị xếp 'off'(<30%) | 'low'(30-50%) | tệp NGOÀI MÔN bị xếp 'ok'(>=50%) | |FP| TB
+  15 | 60/60 |  16.9% |  21.7% |  0.0% | 100
+  20 | 60/60 |  10.8% |  12.2% |  0.0% | 131
+  30 | 60/60 |   2.5% |  12.2% |  0.0% | 183
+  45 | 60/60 |   0.0% |   5.0% |  0.0% | 247
+  60 | 60/60 |   0.0% |   1.4% |  0.0% | 306
+  80 | 60/60 |   0.0% |   0.0% |  0.0% | 377
+ 100 | 60/60 |   0.0% |   0.0% |  0.0% | 441
+ 150 | 60/60 |   0.0% |   0.0% |  0.0% | 574
+ 213 | 1/1 |   0.0% |   0.0% |  0.0% | 712
+=== e2_trung_lap.py
+warning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+8680 từ gốc
+Sao chép có sửa: tỷ lệ từ bị thay -> share theo N
+0.00 {3: 1.0, 4: 1.0, 5: 1.0, 7: 1.0, 10: 1.0}
+0.01 {3: 0.973, 4: 0.959, 5: 0.949, 7: 0.929, 10: 0.893}
+0.02 {3: 0.95, 4: 0.913, 5: 0.921, 7: 0.882, 10: 0.828}
+0.05 {3: 0.86, 4: 0.833, 5: 0.776, 7: 0.687, 10: 0.609}
+0.10 {3: 0.746, 4: 0.676, 5: 0.599, 7: 0.466, 10: 0.34}
+0.20 {3: 0.544, 4: 0.408, 5: 0.335, 7: 0.196, 10: 0.121}
+Cắt 1 nửa đầu vs cả file (bao hàm)
+3 1.0
+5 1.0
+10 1.0
+Khác tài liệu (không phải bản sao): share lớn nhất
+Chuong_2_-_DWH C2.pdf 8680 2662 {3: 0.054, 4: 0.015, 5: 0.004, 7: 0.0, 10: 0.0}
+Kimball Rainardi 9449 13093 {3: 0.023, 4: 0.002, 5: 0.0, 7: 0.0, 10: 0.0}
+Chuong_2_-_DWH Kimball 8680 9449 {3: 0.002, 4: 0.001, 5: 0.0, 7: 0.0, 10: 0.0}
+C2.pdf Rainardi 2662 13093 {3: 0.002, 4: 0.0, 5: 0.0, 7: 0.0, 10: 0.0}
+Chuong_2_-_DWH Beerepoot 8680 9671 {3: 0.0, 4: 0.0, 5: 0.0, 7: 0.0, 10: 0.0}
+Chuong_2_-_DWH Hall_2020 8680 3648 {3: 0.0, 4: 0.0, 5: 0.0, 7: 0.0, 10: 0.0}
+MIN_SHINGLES: số shingle N=5 của 1 trang / 1 slide:
+slide chương2: median 228.5 min 176 max 313 n<60: 0 / 36
+=== e3_ocr.py
+10 trang
+100 0 0.694 0.542 1.33 s/trang
+100 30 0.772 0.521 1.33 s/trang
+100 50 0.828 0.478 1.33 s/trang
+100 70 0.888 0.418 1.33 s/trang
+150 0 0.908 0.807 1.92 s/trang
+150 30 0.927 0.799 1.92 s/trang
+150 50 0.945 0.782 1.92 s/trang
+150 70 0.963 0.752 1.92 s/trang
+200 0 0.934 0.884 2.19 s/trang
+200 30 0.952 0.877 2.19 s/trang
+200 50 0.959 0.866 2.19 s/trang
+200 70 0.971 0.847 2.19 s/trang
+300 0 0.938 0.914 3.24 s/trang
+300 30 0.952 0.909 3.24 s/trang
+300 50 0.964 0.901 3.24 s/trang
+300 70 0.973 0.886 3.24 s/trang
+=== e5_bm25_chunk.py
+Consider using the pymupdf_layout package for a greatly improved page layout analysis.
+115 truy vấn tổng hợp
+{'cfg': 'mặc định', 'passages': 407, 'top1': 0.93, 'hit3': 0.983}
+{'cfg': 'K1=0.6', 'passages': 407, 'top1': 0.965, 'hit3': 0.983}
+{'cfg': 'K1=0.9', 'passages': 407, 'top1': 0.939, 'hit3': 0.983}
+{'cfg': 'K1=1.5', 'passages': 407, 'top1': 0.93, 'hit3': 0.983}
+{'cfg': 'K1=2.0', 'passages': 407, 'top1': 0.913, 'hit3': 0.983}
+{'cfg': 'B=0.3', 'passages': 407, 'top1': 0.939, 'hit3': 0.983}
+{'cfg': 'B=0.5', 'passages': 407, 'top1': 0.939, 'hit3': 0.983}
+{'cfg': 'B=0.9', 'passages': 407, 'top1': 0.948, 'hit3': 0.983}
+{'cfg': 'B=1.0', 'passages': 407, 'top1': 0.913, 'hit3': 0.983}
+{'cfg': 'TITLE_WEIGHT=1', 'passages': 407, 'top1': 0.957, 'hit3': 0.983}
+{'cfg': 'TITLE_WEIGHT=3', 'passages': 407, 'top1': 0.939, 'hit3': 0.983}
+{'cfg': 'TITLE_WEIGHT=4', 'passages': 407, 'top1': 0.922, 'hit3': 0.965}
+{'cfg': 'chunk TARGET=200 MAX=400 MIN=40', 'passages': 647, 'top1': 0.93, 'hit3': 0.983}
+{'cfg': 'chunk TARGET=300 MAX=600 MIN=60', 'passages': 473, 'top1': 0.93, 'hit3': 0.983}
+{'cfg': 'chunk TARGET=600 MAX=1200 MIN=120', 'passages': 352, 'top1': 0.922, 'hit3': 0.983}
+{'cfg': 'chunk TARGET=800 MAX=1600 MIN=160', 'passages': 333, 'top1': 0.922, 'hit3': 0.983}
+{'cfg': 'chunk TARGET=100000 MAX=100000 MIN=0', 'passages': 295, 'top1': 0.904, 'hit3': 0.983}
+=== e6_omr.py
+warning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+FILL_MIN FILL_GAP | tô đậm kín (gray40,cov0.9) | bút chì vừa (gray110,cov0.9) | bút chì nhạt (gray170,cov0.9) | tô một nửa ô (gray60,cov0.5) | tô rất nhạt (gray200,cov0.9) | ô trống bị đọc nhầm (phiếu trắng)
+0.15 0.08 | [1.0, 1.0, 1.0, 1.0, 1.0] | 0
+0.15 0.12 | [1.0, 1.0, 1.0, 1.0, 0.975] | 0
+0.15 0.18 | [1.0, 1.0, 1.0, 1.0, 0.2] | 0
+0.15 0.25 | [1.0, 1.0, 0.5, 0.2, 0.0] | 0
+0.2 0.08 | [1.0, 1.0, 1.0, 1.0, 1.0] | 0
+0.2 0.12 | [1.0, 1.0, 1.0, 1.0, 0.975] | 0
+0.2 0.18 | [1.0, 1.0, 1.0, 1.0, 0.2] | 0
+0.2 0.25 | [1.0, 1.0, 0.5, 0.2, 0.0] | 0
+0.25 0.08 | [1.0, 1.0, 1.0, 1.0, 1.0] | 0
+0.25 0.12 | [1.0, 1.0, 1.0, 1.0, 0.975] | 0
+0.25 0.18 | [1.0, 1.0, 1.0, 1.0, 0.2] | 0
+0.25 0.25 | [1.0, 1.0, 0.5, 0.2, 0.0] | 0
+0.3 0.08 | [1.0, 1.0, 1.0, 1.0, 0.225] | 0
+0.3 0.12 | [1.0, 1.0, 1.0, 1.0, 0.225] | 0
+0.3 0.18 | [1.0, 1.0, 1.0, 1.0, 0.125] | 0
+0.3 0.25 | [1.0, 1.0, 0.5, 0.2, 0.0] | 0
+0.4 0.08 | [1.0, 1.0, 0.0, 0.05, 0.0] | 0
+0.4 0.12 | [1.0, 1.0, 0.0, 0.05, 0.0] | 0
+0.4 0.18 | [1.0, 1.0, 0.0, 0.05, 0.0] | 0
+0.4 0.25 | [1.0, 1.0, 0.0, 0.0, 0.0] | 0
+0.5 0.08 | [1.0, 1.0, 0.0, 0.0, 0.0] | 0
+0.5 0.12 | [1.0, 1.0, 0.0, 0.0, 0.0] | 0
+0.5 0.18 | [1.0, 1.0, 0.0, 0.0, 0.0] | 0
+0.5 0.25 | [1.0, 1.0, 0.0, 0.0, 0.0] | 0
+=== e7_blueprint.py
+200 câu; 6 CLO
+đề 20 câu:
+   ứng dụng (đủ trọng số) {'CLO_thiếu_TB': 2.13, 'câu_DI<0,2_TB': 0.0, 'câu_đã_dùng_TB': 4.01}
+   ứng dụng bỏ điểm chất lượng {'CLO_thiếu_TB': 2.23, 'câu_DI<0,2_TB': 7.16, 'câu_đã_dùng_TB': 13.6}
+   ngẫu nhiên trong cùng ô ma trận {'CLO_thiếu_TB': 2.37, 'câu_DI<0,2_TB': 7.16, 'câu_đã_dùng_TB': 13.38}
+đề 30 câu:
+   ứng dụng (đủ trọng số) {'CLO_thiếu_TB': 2.0, 'câu_DI<0,2_TB': 0.0, 'câu_đã_dùng_TB': 9.92}
+   ứng dụng bỏ điểm chất lượng {'CLO_thiếu_TB': 1.61, 'câu_DI<0,2_TB': 9.23, 'câu_đã_dùng_TB': 21.55}
+   ngẫu nhiên trong cùng ô ma trận {'CLO_thiếu_TB': 1.8, 'câu_DI<0,2_TB': 9.07, 'câu_đã_dùng_TB': 21.38}
+đề 40 câu:
+   ứng dụng (đủ trọng số) {'CLO_thiếu_TB': 0.0, 'câu_DI<0,2_TB': 0.0, 'câu_đã_dùng_TB': 19.14}
+   ứng dụng bỏ điểm chất lượng {'CLO_thiếu_TB': 0.0, 'câu_DI<0,2_TB': 12.18, 'câu_đã_dùng_TB': 28.88}
+   ngẫu nhiên trong cùng ô ma trận {'CLO_thiếu_TB': 1.04, 'câu_DI<0,2_TB': 12.04, 'câu_đã_dùng_TB': 28.74}
+=== e8_goi_y_trang.py
+Consider using the pymupdf_layout package for a greatly improved page layout analysis.
+115 truy vấn dương tính tổng hợp; 200 câu hỏi thật x 4 tài liệu ngoài môn
+{'depth': 10, 'pages': 3, 'min_terms': 1, 'lex_ratio': 0.3, 'recall_trang_dung': 0.965, 'trang_tra_ve_tb': 2.15, 'goi_y_nham_ngoai_mon': 0.324}
+{'depth': 10, 'pages': 3, 'min_terms': 1, 'lex_ratio': 0.6, 'recall_trang_dung': 0.965, 'trang_tra_ve_tb': 1.51, 'goi_y_nham_ngoai_mon': 0.324}
+{'depth': 10, 'pages': 3, 'min_terms': 1, 'lex_ratio': 0.9, 'recall_trang_dung': 0.957, 'trang_tra_ve_tb': 1.07, 'goi_y_nham_ngoai_mon': 0.324}
+{'depth': 10, 'pages': 3, 'min_terms': 2, 'lex_ratio': 0.3, 'recall_trang_dung': 0.965, 'trang_tra_ve_tb': 2.15, 'goi_y_nham_ngoai_mon': 0.129}
+{'depth': 10, 'pages': 3, 'min_terms': 2, 'lex_ratio': 0.6, 'recall_trang_dung': 0.965, 'trang_tra_ve_tb': 1.51, 'goi_y_nham_ngoai_mon': 0.129}
+{'depth': 10, 'pages': 3, 'min_terms': 2, 'lex_ratio': 0.9, 'recall_trang_dung': 0.957, 'trang_tra_ve_tb': 1.07, 'goi_y_nham_ngoai_mon': 0.129}
+{'depth': 10, 'pages': 3, 'min_terms': 3, 'lex_ratio': 0.3, 'recall_trang_dung': 0.957, 'trang_tra_ve_tb': 2.12, 'goi_y_nham_ngoai_mon': 0.101}
+{'depth': 10, 'pages': 3, 'min_terms': 3, 'lex_ratio': 0.6, 'recall_trang_dung': 0.957, 'trang_tra_ve_tb': 1.5, 'goi_y_nham_ngoai_mon': 0.101}
+{'depth': 10, 'pages': 3, 'min_terms': 3, 'lex_ratio': 0.9, 'recall_trang_dung': 0.948, 'trang_tra_ve_tb': 1.06, 'goi_y_nham_ngoai_mon': 0.101}
+{'depth': 10, 'pages': 3, 'min_terms': 4, 'lex_ratio': 0.3, 'recall_trang_dung': 0.922, 'trang_tra_ve_tb': 2.03, 'goi_y_nham_ngoai_mon': 0.086}
+{'depth': 10, 'pages': 3, 'min_terms': 4, 'lex_ratio': 0.6, 'recall_trang_dung': 0.922, 'trang_tra_ve_tb': 1.41, 'goi_y_nham_ngoai_mon': 0.086}
+{'depth': 10, 'pages': 3, 'min_terms': 4, 'lex_ratio': 0.9, 'recall_trang_dung': 0.913, 'trang_tra_ve_tb': 1.0, 'goi_y_nham_ngoai_mon': 0.086}
+{'depth': 30, 'pages': 1, 'min_terms': 1, 'lex_ratio': 0.3, 'recall_trang_dung': 0.913, 'trang_tra_ve_tb': 0.98, 'goi_y_nham_ngoai_mon': 0.254}
+{'depth': 30, 'pages': 1, 'min_terms': 1, 'lex_ratio': 0.6, 'recall_trang_dung': 0.913, 'trang_tra_ve_tb': 0.98, 'goi_y_nham_ngoai_mon': 0.254}
+{'depth': 30, 'pages': 1, 'min_terms': 1, 'lex_ratio': 0.9, 'recall_trang_dung': 0.913, 'trang_tra_ve_tb': 0.98, 'goi_y_nham_ngoai_mon': 0.254}
+{'depth': 30, 'pages': 1, 'min_terms': 2, 'lex_ratio': 0.3, 'recall_trang_dung': 0.913, 'trang_tra_ve_tb': 0.98, 'goi_y_nham_ngoai_mon': 0.091}
+{'depth': 30, 'pages': 1, 'min_terms': 2, 'lex_ratio': 0.6, 'recall_trang_dung': 0.913, 'trang_tra_ve_tb': 0.98, 'goi_y_nham_ngoai_mon': 0.091}
+{'depth': 30, 'pages': 1, 'min_terms': 2, 'lex_ratio': 0.9, 'recall_trang_dung': 0.913, 'trang_tra_ve_tb': 0.98, 'goi_y_nham_ngoai_mon': 0.091}
+{'depth': 30, 'pages': 1, 'min_terms': 3, 'lex_ratio': 0.3, 'recall_trang_dung': 0.904, 'trang_tra_ve_tb': 0.97, 'goi_y_nham_ngoai_mon': 0.068}
+{'depth': 30, 'pages': 1, 'min_terms': 3, 'lex_ratio': 0.6, 'recall_trang_dung': 0.904, 'trang_tra_ve_tb': 0.97, 'goi_y_nham_ngoai_mon': 0.068}
+{'depth': 30, 'pages': 1, 'min_terms': 3, 'lex_ratio': 0.9, 'recall_trang_dung': 0.904, 'trang_tra_ve_tb': 0.97, 'goi_y_nham_ngoai_mon': 0.068}
+{'depth': 30, 'pages': 1, 'min_terms': 4, 'lex_ratio': 0.3, 'recall_trang_dung': 0.896, 'trang_tra_ve_tb': 0.94, 'goi_y_nham_ngoai_mon': 0.056}
+{'depth': 30, 'pages': 1, 'min_terms': 4, 'lex_ratio': 0.6, 'recall_trang_dung': 0.896, 'trang_tra_ve_tb': 0.94, 'goi_y_nham_ngoai_mon': 0.056}
+{'depth': 30, 'pages': 1, 'min_terms': 4, 'lex_ratio': 0.9, 'recall_trang_dung': 0.896, 'trang_tra_ve_tb': 0.94, 'goi_y_nham_ngoai_mon': 0.056}
+{'depth': 30, 'pages': 3, 'min_terms': 1, 'lex_ratio': 0.3, 'recall_trang_dung': 0.965, 'trang_tra_ve_tb': 2.16, 'goi_y_nham_ngoai_mon': 0.324}
+{'depth': 30, 'pages': 3, 'min_terms': 1, 'lex_ratio': 0.6, 'recall_trang_dung': 0.965, 'trang_tra_ve_tb': 1.52, 'goi_y_nham_ngoai_mon': 0.324}
+{'depth': 30, 'pages': 3, 'min_terms': 1, 'lex_ratio': 0.9, 'recall_trang_dung': 0.957, 'trang_tra_ve_tb': 1.07, 'goi_y_nham_ngoai_mon': 0.324}
+{'depth': 30, 'pages': 3, 'min_terms': 2, 'lex_ratio': 0.3, 'recall_trang_dung': 0.965, 'trang_tra_ve_tb': 2.16, 'goi_y_nham_ngoai_mon': 0.129}
+{'depth': 30, 'pages': 3, 'min_terms': 2, 'lex_ratio': 0.6, 'recall_trang_dung': 0.965, 'trang_tra_ve_tb': 1.52, 'goi_y_nham_ngoai_mon': 0.129}
+{'depth': 30, 'pages': 3, 'min_terms': 2, 'lex_ratio': 0.9, 'recall_trang_dung': 0.957, 'trang_tra_ve_tb': 1.07, 'goi_y_nham_ngoai_mon': 0.129}
+{'depth': 30, 'pages': 3, 'min_terms': 3, 'lex_ratio': 0.3, 'recall_trang_dung': 0.957, 'trang_tra_ve_tb': 2.13, 'goi_y_nham_ngoai_mon': 0.101}
+{'depth': 30, 'pages': 3, 'min_terms': 3, 'lex_ratio': 0.6, 'recall_trang_dung': 0.957, 'trang_tra_ve_tb': 1.5, 'goi_y_nham_ngoai_mon': 0.101}
+{'depth': 30, 'pages': 3, 'min_terms': 3, 'lex_ratio': 0.9, 'recall_trang_dung': 0.948, 'trang_tra_ve_tb': 1.06, 'goi_y_nham_ngoai_mon': 0.101}
+{'depth': 30, 'pages': 3, 'min_terms': 4, 'lex_ratio': 0.3, 'recall_trang_dung': 0.922, 'trang_tra_ve_tb': 2.03, 'goi_y_nham_ngoai_mon': 0.086}
+{'depth': 30, 'pages': 3, 'min_terms': 4, 'lex_ratio': 0.6, 'recall_trang_dung': 0.922, 'trang_tra_ve_tb': 1.42, 'goi_y_nham_ngoai_mon': 0.086}
+{'depth': 30, 'pages': 3, 'min_terms': 4, 'lex_ratio': 0.9, 'recall_trang_dung': 0.913, 'trang_tra_ve_tb': 1.0, 'goi_y_nham_ngoai_mon': 0.086}
+{'depth': 30, 'pages': 5, 'min_terms': 1, 'lex_ratio': 0.3, 'recall_trang_dung': 0.983, 'trang_tra_ve_tb': 2.9, 'goi_y_nham_ngoai_mon': 0.35}
+{'depth': 30, 'pages': 5, 'min_terms': 1, 'lex_ratio': 0.6, 'recall_trang_dung': 0.983, 'trang_tra_ve_tb': 1.68, 'goi_y_nham_ngoai_mon': 0.35}
+{'depth': 30, 'pages': 5, 'min_terms': 1, 'lex_ratio': 0.9, 'recall_trang_dung': 0.957, 'trang_tra_ve_tb': 1.08, 'goi_y_nham_ngoai_mon': 0.35}
+{'depth': 30, 'pages': 5, 'min_terms': 2, 'lex_ratio': 0.3, 'recall_trang_dung': 0.983, 'trang_tra_ve_tb': 2.9, 'goi_y_nham_ngoai_mon': 0.15}
+{'depth': 30, 'pages': 5, 'min_terms': 2, 'lex_ratio': 0.6, 'recall_trang_dung': 0.983, 'trang_tra_ve_tb': 1.68, 'goi_y_nham_ngoai_mon': 0.15}
+{'depth': 30, 'pages': 5, 'min_terms': 2, 'lex_ratio': 0.9, 'recall_trang_dung': 0.957, 'trang_tra_ve_tb': 1.08, 'goi_y_nham_ngoai_mon': 0.15}
+{'depth': 30, 'pages': 5, 'min_terms': 3, 'lex_ratio': 0.3, 'recall_trang_dung': 0.974, 'trang_tra_ve_tb': 2.85, 'goi_y_nham_ngoai_mon': 0.121}
+{'depth': 30, 'pages': 5, 'min_terms': 3, 'lex_ratio': 0.6, 'recall_trang_dung': 0.974, 'trang_tra_ve_tb': 1.66, 'goi_y_nham_ngoai_mon': 0.121}
+{'depth': 30, 'pages': 5, 'min_terms': 3, 'lex_ratio': 0.9, 'recall_trang_dung': 0.948, 'trang_tra_ve_tb': 1.07, 'goi_y_nham_ngoai_mon': 0.121}
+{'depth': 30, 'pages': 5, 'min_terms': 4, 'lex_ratio': 0.3, 'recall_trang_dung': 0.939, 'trang_tra_ve_tb': 2.7, 'goi_y_nham_ngoai_mon': 0.105}
+{'depth': 30, 'pages': 5, 'min_terms': 4, 'lex_ratio': 0.6, 'recall_trang_dung': 0.939, 'trang_tra_ve_tb': 1.57, 'goi_y_nham_ngoai_mon': 0.105}
+{'depth': 30, 'pages': 5, 'min_terms': 4, 'lex_ratio': 0.9, 'recall_trang_dung': 0.913, 'trang_tra_ve_tb': 1.01, 'goi_y_nham_ngoai_mon': 0.105}
+{'depth': 50, 'pages': 3, 'min_terms': 1, 'lex_ratio': 0.3, 'recall_trang_dung': 0.965, 'trang_tra_ve_tb': 2.16, 'goi_y_nham_ngoai_mon': 0.324}
+{'depth': 50, 'pages': 3, 'min_terms': 1, 'lex_ratio': 0.6, 'recall_trang_dung': 0.965, 'trang_tra_ve_tb': 1.52, 'goi_y_nham_ngoai_mon': 0.324}
+{'depth': 50, 'pages': 3, 'min_terms': 1, 'lex_ratio': 0.9, 'recall_trang_dung': 0.957, 'trang_tra_ve_tb': 1.07, 'goi_y_nham_ngoai_mon': 0.324}
+{'depth': 50, 'pages': 3, 'min_terms': 2, 'lex_ratio': 0.3, 'recall_trang_dung': 0.965, 'trang_tra_ve_tb': 2.16, 'goi_y_nham_ngoai_mon': 0.129}
+{'depth': 50, 'pages': 3, 'min_terms': 2, 'lex_ratio': 0.6, 'recall_trang_dung': 0.965, 'trang_tra_ve_tb': 1.52, 'goi_y_nham_ngoai_mon': 0.129}
+{'depth': 50, 'pages': 3, 'min_terms': 2, 'lex_ratio': 0.9, 'recall_trang_dung': 0.957, 'trang_tra_ve_tb': 1.07, 'goi_y_nham_ngoai_mon': 0.129}
+{'depth': 50, 'pages': 3, 'min_terms': 3, 'lex_ratio': 0.3, 'recall_trang_dung': 0.957, 'trang_tra_ve_tb': 2.13, 'goi_y_nham_ngoai_mon': 0.101}
+{'depth': 50, 'pages': 3, 'min_terms': 3, 'lex_ratio': 0.6, 'recall_trang_dung': 0.957, 'trang_tra_ve_tb': 1.5, 'goi_y_nham_ngoai_mon': 0.101}
+{'depth': 50, 'pages': 3, 'min_terms': 3, 'lex_ratio': 0.9, 'recall_trang_dung': 0.948, 'trang_tra_ve_tb': 1.06, 'goi_y_nham_ngoai_mon': 0.101}
+{'depth': 50, 'pages': 3, 'min_terms': 4, 'lex_ratio': 0.3, 'recall_trang_dung': 0.922, 'trang_tra_ve_tb': 2.03, 'goi_y_nham_ngoai_mon': 0.086}
+{'depth': 50, 'pages': 3, 'min_terms': 4, 'lex_ratio': 0.6, 'recall_trang_dung': 0.922, 'trang_tra_ve_tb': 1.42, 'goi_y_nham_ngoai_mon': 0.086}
+{'depth': 50, 'pages': 3, 'min_terms': 4, 'lex_ratio': 0.9, 'recall_trang_dung': 0.913, 'trang_tra_ve_tb': 1.0, 'goi_y_nham_ngoai_mon': 0.086}
+Xong. Kết quả ở thư mục HANG_SO_OUT hoặc docs/kiem_thu/hang_so/

@@ -12,13 +12,13 @@ from fastapi.staticfiles import StaticFiles
 from . import migrate
 from .config import settings
 from .services.rag import index as rag_index
-from .routers import analytics, catalog_import, dashboard, improvement, auth, catalog, courses, exams, grading, insights, lms, paper_exam, rubrics, programs, qsync, remedial, question_io, questions, reports, section_materials, syllabi, sync
+from .routers import analytics, catalog_import, dashboard, lecturer_accounts, improvement, auth, catalog, courses, exams, grading, insights, lms, paper_exam, rubrics, programs, qsync, remedial, question_io, questions, reports, section_materials, syllabi, sync
 
 app = FastAPI(title="Hệ thống đánh giá mức độ đạt CĐR (OBE Assessment)", version="2.0",
               description="Tiểu luận chuyên ngành – Nhóm 01. Tài liệu API tự sinh (OpenAPI).")
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
                    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], allow_headers=["Authorization", "Content-Type"])
-for r in (auth, programs, catalog, catalog_import, courses, syllabi, question_io, questions, exams, grading, remedial, paper_exam, qsync, sync, lms, analytics, dashboard, improvement, insights, reports, rubrics, section_materials):
+for r in (auth, programs, catalog, catalog_import, lecturer_accounts, courses, syllabi, question_io, questions, exams, grading, remedial, paper_exam, qsync, sync, lms, analytics, dashboard, improvement, insights, reports, rubrics, section_materials):
     app.include_router(r.router)
 
 

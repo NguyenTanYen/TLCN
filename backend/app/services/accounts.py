@@ -1,0 +1,83 @@
+import re
+import secrets
+import string
+
+from sqlalchemy.orm import Session
+
+from ..models import Lecturer, User
+from ..security import hash_password
+
+ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"
+USERNAME_OK = re.compile(r"^[a-z0-9][a-z0-9._-]{1,48}$")
+EMAIL_OK = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+DRY_HASH = "!dry-run"
+
+
+class AccountError(ValueError):
+    pass
+
+
+def new_password() -> str:
+    while True:
+        pw = "".join(secrets.choice(ALPHABET) for _ in range(10))
+        if any(c.islower() for c in pw) and any(c.isupper() for c in pw) and any(c.isdigit() for c in pw):
+            return pw + "@1"
+
+
+def username_for(code: str) -> str:
+    u = re.sub(r"[^a-z0-9._-]+", "", (code or "").strip().lower())
+    if not USERNAME_OK.match(u):
+        raise AccountError(f"Mã GV '{code}' không dùng được làm tên đăng nhập (chỉ gồm chữ, số, dấu . _ -, từ 2 ký tự)")
+    return u
+
+
+def clean_email(email: str | None) -> str | None:
+    e = (email or "").strip()
+    if not e:
+        return None
+    if len(e) > 150 or not EMAIL_OK.match(e):
+        raise AccountError(f"Email '{e}' không hợp lệ")
+    return e
+
+
+def set_email(db: Session, u: User, email: str | None) -> bool:
+    email = clean_email(email)
+    if not email or (u.email or "").lower() == email.lower():
+        return False
+    other = db.query(User).filter(User.email == email, User.id != u.id).first()
+    if other:
+        raise AccountError(f"Email '{email}' đã được dùng bởi tài khoản '{other.username}'")
+    u.email = email
+    return True
+
+
+def ensure_account(db: Session, lec: Lecturer, email: str | None = None, dry: bool = False) -> tuple[User, str | None, str]:
+    email = clean_email(email)
+    if lec.user_id:
+        u = db.get(User, lec.user_id)
+        if u:
+            if email and not u.email:
+                set_email(db, u, email)
+            return u, None, "đã có"
+    name = username_for(lec.lecturer_code)
+    u = db.query(User).filter_by(username=name).first()
+    if u:
+        if u.role != "lecturer":
+            raise AccountError(f"Tên đăng nhập '{name}' đang thuộc tài khoản không phải giảng viên")
+        owner = db.query(Lecturer).filter(Lecturer.user_id == u.id, Lecturer.id != lec.id).first()
+        if owner:
+            raise AccountError(f"Tên đăng nhập '{name}' đã gắn với giảng viên {owner.lecturer_code}")
+        lec.user_id = u.id
+        if email and not u.email:
+            set_email(db, u, email)
+        db.flush()
+        return u, None, "liên kết"
+    if email and db.query(User).filter(User.email == email).first():
+        raise AccountError(f"Email '{email}' đã được dùng bởi tài khoản khác")
+    pw = new_password()
+    u = User(username=name, password_hash=DRY_HASH if dry else hash_password(pw), full_name=lec.full_name, email=email, role="lecturer")
+    db.add(u)
+    db.flush()
+    lec.user_id = u.id
+    db.flush()
+    return u, pw, "tạo"
