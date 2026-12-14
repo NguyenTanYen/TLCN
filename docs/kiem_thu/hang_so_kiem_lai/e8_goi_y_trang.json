@@ -1,0 +1,542 @@
+[
+ {
+  "depth": 10,
+  "pages": 3,
+  "min_terms": 1,
+  "lex_ratio": 0.3,
+  "recall_trang_dung": 0.965,
+  "trang_tra_ve_tb": 2.15,
+  "goi_y_nham_ngoai_mon": 0.45
+ },
+ {
+  "depth": 10,
+  "pages": 3,
+  "min_terms": 1,
+  "lex_ratio": 0.6,
+  "recall_trang_dung": 0.965,
+  "trang_tra_ve_tb": 1.51,
+  "goi_y_nham_ngoai_mon": 0.45
+ },
+ {
+  "depth": 10,
+  "pages": 3,
+  "min_terms": 1,
+  "lex_ratio": 0.9,
+  "recall_trang_dung": 0.957,
+  "trang_tra_ve_tb": 1.07,
+  "goi_y_nham_ngoai_mon": 0.45
+ },
+ {
+  "depth": 10,
+  "pages": 3,
+  "min_terms": 2,
+  "lex_ratio": 0.3,
+  "recall_trang_dung": 0.965,
+  "trang_tra_ve_tb": 2.15,
+  "goi_y_nham_ngoai_mon": 0.06
+ },
+ {
+  "depth": 10,
+  "pages": 3,
+  "min_terms": 2,
+  "lex_ratio": 0.6,
+  "recall_trang_dung": 0.965,
+  "trang_tra_ve_tb": 1.51,
+  "goi_y_nham_ngoai_mon": 0.06
+ },
+ {
+  "depth": 10,
+  "pages": 3,
+  "min_terms": 2,
+  "lex_ratio": 0.9,
+  "recall_trang_dung": 0.957,
+  "trang_tra_ve_tb": 1.07,
+  "goi_y_nham_ngoai_mon": 0.06
+ },
+ {
+  "depth": 10,
+  "pages": 3,
+  "min_terms": 3,
+  "lex_ratio": 0.3,
+  "recall_trang_dung": 0.957,
+  "trang_tra_ve_tb": 2.12,
+  "goi_y_nham_ngoai_mon": 0.013
+ },
+ {
+  "depth": 10,
+  "pages": 3,
+  "min_terms": 3,
+  "lex_ratio": 0.6,
+  "recall_trang_dung": 0.957,
+  "trang_tra_ve_tb": 1.5,
+  "goi_y_nham_ngoai_mon": 0.013
+ },
+ {
+  "depth": 10,
+  "pages": 3,
+  "min_terms": 3,
+  "lex_ratio": 0.9,
+  "recall_trang_dung": 0.948,
+  "trang_tra_ve_tb": 1.06,
+  "goi_y_nham_ngoai_mon": 0.013
+ },
+ {
+  "depth": 10,
+  "pages": 3,
+  "min_terms": 4,
+  "lex_ratio": 0.3,
+  "recall_trang_dung": 0.922,
+  "trang_tra_ve_tb": 2.03,
+  "goi_y_nham_ngoai_mon": 0.0
+ },
+ {
+  "depth": 10,
+  "pages": 3,
+  "min_terms": 4,
+  "lex_ratio": 0.6,
+  "recall_trang_dung": 0.922,
+  "trang_tra_ve_tb": 1.41,
+  "goi_y_nham_ngoai_mon": 0.0
+ },
+ {
+  "depth": 10,
+  "pages": 3,
+  "min_terms": 4,
+  "lex_ratio": 0.9,
+  "recall_trang_dung": 0.913,
+  "trang_tra_ve_tb": 1.0,
+  "goi_y_nham_ngoai_mon": 0.0
+ },
+ {
+  "depth": 30,
+  "pages": 1,
+  "min_terms": 1,
+  "lex_ratio": 0.3,
+  "recall_trang_dung": 0.913,
+  "trang_tra_ve_tb": 0.98,
+  "goi_y_nham_ngoai_mon": 0.38
+ },
+ {
+  "depth": 30,
+  "pages": 1,
+  "min_terms": 1,
+  "lex_ratio": 0.6,
+  "recall_trang_dung": 0.913,
+  "trang_tra_ve_tb": 0.98,
+  "goi_y_nham_ngoai_mon": 0.38
+ },
+ {
+  "depth": 30,
+  "pages": 1,
+  "min_terms": 1,
+  "lex_ratio": 0.9,
+  "recall_trang_dung": 0.913,
+  "trang_tra_ve_tb": 0.98,
+  "goi_y_nham_ngoai_mon": 0.38
+ },
+ {
+  "depth": 30,
+  "pages": 1,
+  "min_terms": 2,
+  "lex_ratio": 0.3,
+  "recall_trang_dung": 0.913,
+  "trang_tra_ve_tb": 0.98,
+  "goi_y_nham_ngoai_mon": 0.055
+ },
+ {
+  "depth": 30,
+  "pages": 1,
+  "min_terms": 2,
+  "lex_ratio": 0.6,
+  "recall_trang_dung": 0.913,
+  "trang_tra_ve_tb": 0.98,
+  "goi_y_nham_ngoai_mon": 0.055
+ },
+ {
+  "depth": 30,
+  "pages": 1,
+  "min_terms": 2,
+  "lex_ratio": 0.9,
+  "recall_trang_dung": 0.913,
+  "trang_tra_ve_tb": 0.98,
+  "goi_y_nham_ngoai_mon": 0.055
+ },
+ {
+  "depth": 30,
+  "pages": 1,
+  "min_terms": 3,
+  "lex_ratio": 0.3,
+  "recall_trang_dung": 0.904,
+  "trang_tra_ve_tb": 0.97,
+  "goi_y_nham_ngoai_mon": 0.013
+ },
+ {
+  "depth": 30,
+  "pages": 1,
+  "min_terms": 3,
+  "lex_ratio": 0.6,
+  "recall_trang_dung": 0.904,
+  "trang_tra_ve_tb": 0.97,
+  "goi_y_nham_ngoai_mon": 0.013
+ },
+ {
+  "depth": 30,
+  "pages": 1,
+  "min_terms": 3,
+  "lex_ratio": 0.9,
+  "recall_trang_dung": 0.904,
+  "trang_tra_ve_tb": 0.97,
+  "goi_y_nham_ngoai_mon": 0.013
+ },
+ {
+  "depth": 30,
+  "pages": 1,
+  "min_terms": 4,
+  "lex_ratio": 0.3,
+  "recall_trang_dung": 0.896,
+  "trang_tra_ve_tb": 0.94,
+  "goi_y_nham_ngoai_mon": 0.0
+ },
+ {
+  "depth": 30,
+  "pages": 1,
+  "min_terms": 4,
+  "lex_ratio": 0.6,
+  "recall_trang_dung": 0.896,
+  "trang_tra_ve_tb": 0.94,
+  "goi_y_nham_ngoai_mon": 0.0
+ },
+ {
+  "depth": 30,
+  "pages": 1,
+  "min_terms": 4,
+  "lex_ratio": 0.9,
+  "recall_trang_dung": 0.896,
+  "trang_tra_ve_tb": 0.94,
+  "goi_y_nham_ngoai_mon": 0.0
+ },
+ {
+  "depth": 30,
+  "pages": 3,
+  "min_terms": 1,
+  "lex_ratio": 0.3,
+  "recall_trang_dung": 0.965,
+  "trang_tra_ve_tb": 2.16,
+  "goi_y_nham_ngoai_mon": 0.45
+ },
+ {
+  "depth": 30,
+  "pages": 3,
+  "min_terms": 1,
+  "lex_ratio": 0.6,
+  "recall_trang_dung": 0.965,
+  "trang_tra_ve_tb": 1.52,
+  "goi_y_nham_ngoai_mon": 0.45
+ },
+ {
+  "depth": 30,
+  "pages": 3,
+  "min_terms": 1,
+  "lex_ratio": 0.9,
+  "recall_trang_dung": 0.957,
+  "trang_tra_ve_tb": 1.07,
+  "goi_y_nham_ngoai_mon": 0.45
+ },
+ {
+  "depth": 30,
+  "pages": 3,
+  "min_terms": 2,
+  "lex_ratio": 0.3,
+  "recall_trang_dung": 0.965,
+  "trang_tra_ve_tb": 2.16,
+  "goi_y_nham_ngoai_mon": 0.06
+ },
+ {
+  "depth": 30,
+  "pages": 3,
+  "min_terms": 2,
+  "lex_ratio": 0.6,
+  "recall_trang_dung": 0.965,
+  "trang_tra_ve_tb": 1.52,
+  "goi_y_nham_ngoai_mon": 0.06
+ },
+ {
+  "depth": 30,
+  "pages": 3,
+  "min_terms": 2,
+  "lex_ratio": 0.9,
+  "recall_trang_dung": 0.957,
+  "trang_tra_ve_tb": 1.07,
+  "goi_y_nham_ngoai_mon": 0.06
+ },
+ {
+  "depth": 30,
+  "pages": 3,
+  "min_terms": 3,
+  "lex_ratio": 0.3,
+  "recall_trang_dung": 0.957,
+  "trang_tra_ve_tb": 2.13,
+  "goi_y_nham_ngoai_mon": 0.013
+ },
+ {
+  "depth": 30,
+  "pages": 3,
+  "min_terms": 3,
+  "lex_ratio": 0.6,
+  "recall_trang_dung": 0.957,
+  "trang_tra_ve_tb": 1.5,
+  "goi_y_nham_ngoai_mon": 0.013
+ },
+ {
+  "depth": 30,
+  "pages": 3,
+  "min_terms": 3,
+  "lex_ratio": 0.9,
+  "recall_trang_dung": 0.948,
+  "trang_tra_ve_tb": 1.06,
+  "goi_y_nham_ngoai_mon": 0.013
+ },
+ {
+  "depth": 30,
+  "pages": 3,
+  "min_terms": 4,
+  "lex_ratio": 0.3,
+  "recall_trang_dung": 0.922,
+  "trang_tra_ve_tb": 2.03,
+  "goi_y_nham_ngoai_mon": 0.0
+ },
+ {
+  "depth": 30,
+  "pages": 3,
+  "min_terms": 4,
+  "lex_ratio": 0.6,
+  "recall_trang_dung": 0.922,
+  "trang_tra_ve_tb": 1.42,
+  "goi_y_nham_ngoai_mon": 0.0
+ },
+ {
+  "depth": 30,
+  "pages": 3,
+  "min_terms": 4,
+  "lex_ratio": 0.9,
+  "recall_trang_dung": 0.913,
+  "trang_tra_ve_tb": 1.0,
+  "goi_y_nham_ngoai_mon": 0.0
+ },
+ {
+  "depth": 30,
+  "pages": 5,
+  "min_terms": 1,
+  "lex_ratio": 0.3,
+  "recall_trang_dung": 0.983,
+  "trang_tra_ve_tb": 2.9,
+  "goi_y_nham_ngoai_mon": 0.46
+ },
+ {
+  "depth": 30,
+  "pages": 5,
+  "min_terms": 1,
+  "lex_ratio": 0.6,
+  "recall_trang_dung": 0.983,
+  "trang_tra_ve_tb": 1.68,
+  "goi_y_nham_ngoai_mon": 0.46
+ },
+ {
+  "depth": 30,
+  "pages": 5,
+  "min_terms": 1,
+  "lex_ratio": 0.9,
+  "recall_trang_dung": 0.957,
+  "trang_tra_ve_tb": 1.08,
+  "goi_y_nham_ngoai_mon": 0.46
+ },
+ {
+  "depth": 30,
+  "pages": 5,
+  "min_terms": 2,
+  "lex_ratio": 0.3,
+  "recall_trang_dung": 0.983,
+  "trang_tra_ve_tb": 2.9,
+  "goi_y_nham_ngoai_mon": 0.06
+ },
+ {
+  "depth": 30,
+  "pages": 5,
+  "min_terms": 2,
+  "lex_ratio": 0.6,
+  "recall_trang_dung": 0.983,
+  "trang_tra_ve_tb": 1.68,
+  "goi_y_nham_ngoai_mon": 0.06
+ },
+ {
+  "depth": 30,
+  "pages": 5,
+  "min_terms": 2,
+  "lex_ratio": 0.9,
+  "recall_trang_dung": 0.957,
+  "trang_tra_ve_tb": 1.08,
+  "goi_y_nham_ngoai_mon": 0.06
+ },
+ {
+  "depth": 30,
+  "pages": 5,
+  "min_terms": 3,
+  "lex_ratio": 0.3,
+  "recall_trang_dung": 0.974,
+  "trang_tra_ve_tb": 2.85,
+  "goi_y_nham_ngoai_mon": 0.013
+ },
+ {
+  "depth": 30,
+  "pages": 5,
+  "min_terms": 3,
+  "lex_ratio": 0.6,
+  "recall_trang_dung": 0.974,
+  "trang_tra_ve_tb": 1.66,
+  "goi_y_nham_ngoai_mon": 0.013
+ },
+ {
+  "depth": 30,
+  "pages": 5,
+  "min_terms": 3,
+  "lex_ratio": 0.9,
+  "recall_trang_dung": 0.948,
+  "trang_tra_ve_tb": 1.07,
+  "goi_y_nham_ngoai_mon": 0.013
+ },
+ {
+  "depth": 30,
+  "pages": 5,
+  "min_terms": 4,
+  "lex_ratio": 0.3,
+  "recall_trang_dung": 0.939,
+  "trang_tra_ve_tb": 2.7,
+  "goi_y_nham_ngoai_mon": 0.0
+ },
+ {
+  "depth": 30,
+  "pages": 5,
+  "min_terms": 4,
+  "lex_ratio": 0.6,
+  "recall_trang_dung": 0.939,
+  "trang_tra_ve_tb": 1.57,
+  "goi_y_nham_ngoai_mon": 0.0
+ },
+ {
+  "depth": 30,
+  "pages": 5,
+  "min_terms": 4,
+  "lex_ratio": 0.9,
+  "recall_trang_dung": 0.913,
+  "trang_tra_ve_tb": 1.01,
+  "goi_y_nham_ngoai_mon": 0.0
+ },
+ {
+  "depth": 50,
+  "pages": 3,
+  "min_terms": 1,
+  "lex_ratio": 0.3,
+  "recall_trang_dung": 0.965,
+  "trang_tra_ve_tb": 2.16,
+  "goi_y_nham_ngoai_mon": 0.45
+ },
+ {
+  "depth": 50,
+  "pages": 3,
+  "min_terms": 1,
+  "lex_ratio": 0.6,
+  "recall_trang_dung": 0.965,
+  "trang_tra_ve_tb": 1.52,
+  "goi_y_nham_ngoai_mon": 0.45
+ },
+ {
+  "depth": 50,
+  "pages": 3,
+  "min_terms": 1,
+  "lex_ratio": 0.9,
+  "recall_trang_dung": 0.957,
+  "trang_tra_ve_tb": 1.07,
+  "goi_y_nham_ngoai_mon": 0.45
+ },
+ {
+  "depth": 50,
+  "pages": 3,
+  "min_terms": 2,
+  "lex_ratio": 0.3,
+  "recall_trang_dung": 0.965,
+  "trang_tra_ve_tb": 2.16,
+  "goi_y_nham_ngoai_mon": 0.06
+ },
+ {
+  "depth": 50,
+  "pages": 3,
+  "min_terms": 2,
+  "lex_ratio": 0.6,
+  "recall_trang_dung": 0.965,
+  "trang_tra_ve_tb": 1.52,
+  "goi_y_nham_ngoai_mon": 0.06
+ },
+ {
+  "depth": 50,
+  "pages": 3,
+  "min_terms": 2,
+  "lex_ratio": 0.9,
+  "recall_trang_dung": 0.957,
+  "trang_tra_ve_tb": 1.07,
+  "goi_y_nham_ngoai_mon": 0.06
+ },
+ {
+  "depth": 50,
+  "pages": 3,
+  "min_terms": 3,
+  "lex_ratio": 0.3,
+  "recall_trang_dung": 0.957,
+  "trang_tra_ve_tb": 2.13,
+  "goi_y_nham_ngoai_mon": 0.013
+ },
+ {
+  "depth": 50,
+  "pages": 3,
+  "min_terms": 3,
+  "lex_ratio": 0.6,
+  "recall_trang_dung": 0.957,
+  "trang_tra_ve_tb": 1.5,
+  "goi_y_nham_ngoai_mon": 0.013
+ },
+ {
+  "depth": 50,
+  "pages": 3,
+  "min_terms": 3,
+  "lex_ratio": 0.9,
+  "recall_trang_dung": 0.948,
+  "trang_tra_ve_tb": 1.06,
+  "goi_y_nham_ngoai_mon": 0.013
+ },
+ {
+  "depth": 50,
+  "pages": 3,
+  "min_terms": 4,
+  "lex_ratio": 0.3,
+  "recall_trang_dung": 0.922,
+  "trang_tra_ve_tb": 2.03,
+  "goi_y_nham_ngoai_mon": 0.0
+ },
+ {
+  "depth": 50,
+  "pages": 3,
+  "min_terms": 4,
+  "lex_ratio": 0.6,
+  "recall_trang_dung": 0.922,
+  "trang_tra_ve_tb": 1.42,
+  "goi_y_nham_ngoai_mon": 0.0
+ },
+ {
+  "depth": 50,
+  "pages": 3,
+  "min_terms": 4,
+  "lex_ratio": 0.9,
+  "recall_trang_dung": 0.913,
+  "trang_tra_ve_tb": 1.0,
+  "goi_y_nham_ngoai_mon": 0.0
+ }
+]

@@ -25,14 +25,25 @@ ALIAS = {
 }
 
 
-def pdf(fragment):
+def pdf(fragment, exts=(".pdf",)):
     dirs = [d for d in PDF_DIR.split(os.pathsep) if d]
     for frag in ALIAS.get(fragment, [fragment]):
         for d in dirs:
-            hits = [f for f in glob.glob(os.path.join(d, "*.pdf")) if frag.lower() in os.path.basename(f).lower()]
+            hits = [f for f in glob.glob(os.path.join(d, "*")) if f.lower().endswith(exts) and frag.lower() in os.path.basename(f).lower()]
             if hits:
                 return hits[0]
     return None
+
+
+def pages_of(f, limit=400):
+    from app.services.rag.search import tokens
+    if f.lower().endswith(".pptx"):
+        import pptx
+        out = [set(tokens("\n".join(sh.text_frame.text for sh in s.shapes if sh.has_text_frame))) for s in pptx.Presentation(f).slides]
+        return out[:limit]
+    import pymupdf
+    d = pymupdf.open(f)
+    return [set(tokens(d[i].get_text())) for i in range(min(len(d), limit))]
 
 
 def first(*fragments):

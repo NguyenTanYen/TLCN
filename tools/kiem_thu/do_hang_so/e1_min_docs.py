@@ -15,11 +15,11 @@ def share(f,terms):
     p=PAGES[f];return sum(len(x&terms)>=4 for x in p)/len(p)
 rnd=random.Random(11)
 print("n_cauhoi | số lần kích hoạt | tỷ lệ tệp ĐÚNG MÔN bị xếp 'off'(<30%) | 'low'(30-50%) | tệp NGOÀI MÔN bị xếp 'ok'(>=50%) | |FP| TB")
-for n in (15,20,30,45,60,80,100,150,213):
-    trials=60 if n<213 else 1
+for n in (15,20,30,45,60,80,100,120,150,len(docs)):
+    trials=60 if n<len(docs) else 1
     off=low=bad=tot_on=tot_off=act=0;fps=[]
     for _ in range(trials):
-        sub=rnd.sample(docs,n) if n<213 else docs
+        sub=rnd.sample(docs,n) if n<len(docs) else docs
         terms=fpset(sub)
         if len(terms)<20:continue
         act+=1;fps.append(len(terms))

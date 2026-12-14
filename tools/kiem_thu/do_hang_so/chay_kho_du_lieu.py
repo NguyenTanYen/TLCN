@@ -17,7 +17,8 @@ def thu_muc(ten):
 
 
 dirs = [thu_muc(t) for t in ("tai_lieu_kho_du_lieu", "nguon_tham_khao", "CTĐT")]
-out = os.path.join(REPO, "docs", "kiem_thu", "hang_so_kho_du_lieu")
+TAT_CA = "--tat-ca" in sys.argv
+out = os.path.join(REPO, "docs", "kiem_thu", "hang_so_kiem_lai" if TAT_CA else "hang_so_kho_du_lieu")
 os.makedirs(out, exist_ok=True)
 env = {**os.environ, "PDF_DIR": os.pathsep.join(dirs), "HANG_SO_OUT": out, "PYTHONUTF8": "1",
        "CAU_HOI_THEM": os.path.join(REPO, "docs", "kiem_thu", "cau_hoi_G4", "cau_hoi_G4.xlsx")}
@@ -27,6 +28,15 @@ try:
 except ImportError:
     print("Cài python-pptx để đọc slide .pptx ...", flush=True)
     subprocess.check_call([sys.executable, "-m", "pip", "install", "python-pptx"])
+
+if TAT_CA:
+    print("=== Đo lại toàn bộ hằng số (có thể mất 10-30 phút) ===", flush=True)
+    subprocess.run([sys.executable, os.path.join(HERE, "chay_tat_ca.py")], env=env, cwd=HERE)
+    print("\n=== Kiểm tra bằng chứng bằng pytest ===", flush=True)
+    r = subprocess.run([sys.executable, "-m", "pytest", "tests/test_hang_so.py", "-q", "-p", "no:cacheprovider", "-rs"],
+                       cwd=os.path.join(REPO, "backend"), env=env)
+    print("\nKết quả chi tiết: " + out)
+    sys.exit(r.returncode)
 
 print("=== Đo ngưỡng trên tài liệu môn Kho dữ liệu ===", flush=True)
 r = subprocess.run([sys.executable, os.path.join(HERE, "e1_chon_nguong.py")], env=env, cwd=HERE)

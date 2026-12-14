@@ -57,20 +57,6 @@
    "sau": 0.709
   },
   {
-   "tep": "QD3052_CTDT_CNTT_2026.pdf",
-   "nhan": "off_vi",
-   "so_trang": 47,
-   "truoc": 0.021,
-   "sau": 0.021
-  },
-  {
-   "tep": "QD3050_CTDT_KTDL_2026.pdf",
-   "nhan": "off_vi",
-   "so_trang": 41,
-   "truoc": 0.024,
-   "sau": 0.024
-  },
-  {
    "tep": "QD.BanhanhCTDT.AnToanThongTin.2026 - Signed (5).pdf",
    "nhan": "off_vi",
    "so_trang": 42,
@@ -2338,30 +2324,6 @@
    "share_hien_tai": 0.709
   },
   {
-   "tep": "QD3052_CTDT_CNTT_2026.pdf",
-   "nhan": "off_vi",
-   "cau_hinh_chon": [
-    0.1,
-    5,
-    2
-   ],
-   "share": 0.0,
-   "du_doan": "off",
-   "share_hien_tai": 0.021
-  },
-  {
-   "tep": "QD3050_CTDT_KTDL_2026.pdf",
-   "nhan": "off_vi",
-   "cau_hinh_chon": [
-    0.1,
-    5,
-    2
-   ],
-   "share": 0.0,
-   "du_doan": "off",
-   "share_hien_tai": 0.024
-  },
-  {
    "tep": "QD.BanhanhCTDT.AnToanThongTin.2026 - Signed (5).pdf",
    "nhan": "off_vi",
    "cau_hinh_chon": [
@@ -2587,8 +2549,6 @@
   "ETL.pdf": 0.917,
   "Chuong_4_OLAP_SQL_MDX.pptx": 0.52,
   "OLAP QUERIES IN SQL AND MDX.pptx": 0.709,
-  "QD3052_CTDT_CNTT_2026.pdf": 0.021,
-  "QD3050_CTDT_KTDL_2026.pdf": 0.024,
   "QD.BanhanhCTDT.AnToanThongTin.2026 - Signed (5).pdf": 0.0,
   "QD.BanhanhCTDT.CongNgheThongTin_Viet-Nhat.2026 - Signed (5).pdf": 0.043,
   "QD.BanhanhCTDT.CongNgheThongTin.2026 - Signed (5).pdf": 0.021,
@@ -7901,8 +7861,6 @@
   "ETL.pdf": "on",
   "Chuong_4_OLAP_SQL_MDX.pptx": "on",
   "OLAP QUERIES IN SQL AND MDX.pptx": "on",
-  "QD3052_CTDT_CNTT_2026.pdf": "off_vi",
-  "QD3050_CTDT_KTDL_2026.pdf": "off_vi",
   "QD.BanhanhCTDT.AnToanThongTin.2026 - Signed (5).pdf": "off_vi",
   "QD.BanhanhCTDT.CongNgheThongTin_Viet-Nhat.2026 - Signed (5).pdf": "off_vi",
   "QD.BanhanhCTDT.CongNgheThongTin.2026 - Signed (5).pdf": "off_vi",

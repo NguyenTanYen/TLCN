@@ -39,3 +39,11 @@ python tools/kiem_thu/do_hang_so/chay_kho_du_lieu.py
 ```
 
 Script tự cài `python-pptx` nếu thiếu, đo trên 249 câu hỏi (200 câu gốc và câu G4), in tóm tắt, ghi kết quả vào `docs/kiem_thu/hang_so_kho_du_lieu/e1_chon_nguong.json` rồi chạy `tests/test_rag_relevance.py` và `tests/test_hang_so.py` để kiểm tra bằng chứng. Cột `truoc_sau_loc_tieu_de` trong tệp kết quả cho thấy tỷ lệ trang liên quan của từng tài liệu trước và sau khi bỏ thuật ngữ lặp ở đầu trang.
+
+Đo lại toàn bộ hằng số (cổng tài liệu đúng môn, trùng lặp, OCR, BM25, OMR, blueprint, gợi ý trang) trên cùng bộ tài liệu, kết quả ghi vào `docs/kiem_thu/hang_so_kiem_lai/`, có thể mất 10 đến 30 phút:
+
+```
+python tools/kiem_thu/do_hang_so/chay_kho_du_lieu.py --tat-ca
+```
+
+Cần thêm `tesseract` (gói `vie`) cho bước OCR; bước nào thiếu thư viện thì bị bỏ qua và báo lỗi, các bước còn lại vẫn chạy.

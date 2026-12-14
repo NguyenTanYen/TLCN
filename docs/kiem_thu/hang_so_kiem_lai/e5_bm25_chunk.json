@@ -1,0 +1,104 @@
+[
+ {
+  "cfg": "mặc định",
+  "passages": 407,
+  "top1": 0.93,
+  "hit3": 0.983
+ },
+ {
+  "cfg": "K1=0.6",
+  "passages": 407,
+  "top1": 0.965,
+  "hit3": 0.983
+ },
+ {
+  "cfg": "K1=0.9",
+  "passages": 407,
+  "top1": 0.939,
+  "hit3": 0.983
+ },
+ {
+  "cfg": "K1=1.5",
+  "passages": 407,
+  "top1": 0.93,
+  "hit3": 0.983
+ },
+ {
+  "cfg": "K1=2.0",
+  "passages": 407,
+  "top1": 0.913,
+  "hit3": 0.983
+ },
+ {
+  "cfg": "B=0.3",
+  "passages": 407,
+  "top1": 0.939,
+  "hit3": 0.983
+ },
+ {
+  "cfg": "B=0.5",
+  "passages": 407,
+  "top1": 0.939,
+  "hit3": 0.983
+ },
+ {
+  "cfg": "B=0.9",
+  "passages": 407,
+  "top1": 0.948,
+  "hit3": 0.983
+ },
+ {
+  "cfg": "B=1.0",
+  "passages": 407,
+  "top1": 0.913,
+  "hit3": 0.983
+ },
+ {
+  "cfg": "TITLE_WEIGHT=1",
+  "passages": 407,
+  "top1": 0.957,
+  "hit3": 0.983
+ },
+ {
+  "cfg": "TITLE_WEIGHT=3",
+  "passages": 407,
+  "top1": 0.939,
+  "hit3": 0.983
+ },
+ {
+  "cfg": "TITLE_WEIGHT=4",
+  "passages": 407,
+  "top1": 0.922,
+  "hit3": 0.965
+ },
+ {
+  "cfg": "chunk TARGET=200 MAX=400 MIN=40",
+  "passages": 647,
+  "top1": 0.93,
+  "hit3": 0.983
+ },
+ {
+  "cfg": "chunk TARGET=300 MAX=600 MIN=60",
+  "passages": 473,
+  "top1": 0.93,
+  "hit3": 0.983
+ },
+ {
+  "cfg": "chunk TARGET=600 MAX=1200 MIN=120",
+  "passages": 352,
+  "top1": 0.922,
+  "hit3": 0.983
+ },
+ {
+  "cfg": "chunk TARGET=800 MAX=1600 MIN=160",
+  "passages": 333,
+  "top1": 0.922,
+  "hit3": 0.983
+ },
+ {
+  "cfg": "chunk TARGET=100000 MAX=100000 MIN=0",
+  "passages": 295,
+  "top1": 0.904,
+  "hit3": 0.983
+ }
+]
