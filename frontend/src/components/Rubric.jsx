@@ -12,7 +12,6 @@ export function RubricsTab({ courseId, readOnly }) {
   const list = useApi(`/api/courses/${courseId}/rubrics`)
   const [edit, setEdit] = useState(null)
   const dup = id => api.post(`/api/rubrics/${id}/duplicate`).then(() => list.reload())
-  const del = id => window.confirm('Xóa rubric này?') && api.del(`/api/rubrics/${id}`).then(() => list.reload())
   return <Card title="Rubric chấm điểm" actions={!readOnly && <button className="btn sm primary" onClick={() => setEdit('new')}>+ Tạo rubric</button>}>
     <p className="muted small">Rubric là bảng tiêu chí chấm cho bài tự luận, đồ án, báo cáo, thực hành. Mỗi tiêu chí đo một chuẩn đầu ra (CLO) và có các mức (Tốt, Khá, Đạt…) quy ra % điểm.
       Khi chấm, giảng viên chỉ cần chọn mức cho từng tiêu chí; điểm và mức đạt CLO được tính tự động.</p>
@@ -24,7 +23,7 @@ export function RubricsTab({ courseId, readOnly }) {
           <td className="row gap">
             <button className="btn sm" onClick={() => setEdit(r.id)}>{r.in_use || readOnly ? 'Xem' : 'Sửa'}</button>
             {!readOnly && <button className="btn sm" onClick={() => dup(r.id)}>Nhân bản</button>}
-            {!readOnly && !r.in_use && <button className="btn sm" onClick={() => del(r.id)}>Xóa</button>}</td></tr>)}</tbody></table>}
+            {!readOnly && !r.in_use && <ActionButton className="btn sm" confirm="Xóa rubric này?" okMsg="Đã xóa" onRun={async () => { await api.del(`/api/rubrics/${r.id}`); list.reload() }}>Xóa</ActionButton>}</td></tr>)}</tbody></table>}
     {edit && <RubricForm courseId={courseId} id={edit === 'new' ? null : edit} readOnly={readOnly} onClose={() => { setEdit(null); list.reload() }} />}
   </Card>
 }

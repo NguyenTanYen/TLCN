@@ -56,7 +56,7 @@ def init_db() -> None:
     with engine.begin() as conn:
         classify_courses(conn)
         seed_measurement_plans(conn)
-    print(f"Đã tạo CSDL {name} (58 bảng), nạp dữ liệu tham chiếu và CTĐT CNTT, KTDL, ATTT 2026.")
+    print(f"Đã tạo CSDL {name} (60 bảng), nạp dữ liệu tham chiếu và bốn CTĐT khóa 2026 (CNTT, KTDL, ATTT, CNTT Việt – Nhật).")
 
 
 def seed_demo() -> None:
@@ -65,7 +65,7 @@ def seed_demo() -> None:
     course = db.query(Course).filter_by(course_code="DBMS330284").one()
     son = db.query(Lecturer).filter_by(full_name="Nguyễn Thành Sơn").one()
     binh = db.query(Lecturer).filter_by(full_name="Trần Trọng Bình").one()
-    admin = User(username="admin", password_hash=hash_password("Admin@123"), full_name="Trưởng Bộ môn KTDL", role="admin")
+    admin = User(username="admin", password_hash=hash_password("Admin@123"), full_name="Quản trị hệ thống", role="admin")
     u_son = User(username="gv.son", password_hash=hash_password("Gv@123456"), full_name=son.full_name, role="lecturer")
     u_binh = User(username="gv.binh", password_hash=hash_password("Gv@123456"), full_name=binh.full_name, role="lecturer")
     db.add_all([admin, u_son, u_binh]); db.flush()

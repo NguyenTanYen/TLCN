@@ -36,7 +36,7 @@ export function ImprovementActions({ csId, clos }) {
           <td><select value={a.status} onChange={e => { const v = e.target.value; if (v === 'verified' && !a.result) { const r = window.prompt('Ghi kết quả kiểm chứng (VD: CLO2 tăng từ 55% lên 72%):'); if (!r) return; patch(a, { status: v, result: r }) } else patch(a, { status: v }) }}>
             {Object.entries(ST).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}</select></td>
           <td className="clip">{a.result || '—'}</td>
-          <td><button className="btn sm" onClick={() => { if (window.confirm('Xóa hành động này?')) api.del(`/api/improvement-actions/${a.id}`).then(reload) }}>Xóa</button></td></tr>)}</tbody></table>}
+          <td><ActionButton className="btn sm" confirm="Xóa hành động này?" okMsg="Đã xóa" onRun={async () => { await api.del(`/api/improvement-actions/${a.id}`); reload() }}>Xóa</ActionButton></td></tr>)}</tbody></table>}
     <div className="grid2 mt">
       <Field label="Hành động cải tiến"><input value={f.description} onChange={set('description')} placeholder="VD: Thêm 2 buổi bài tập truy vấn lồng" /></Field>
       <Field label="CLO liên quan"><select value={f.clo_id} onChange={set('clo_id')}><option value="">Cả lớp</option>{clos.map(c => <option key={c.clo_id} value={c.clo_id}>{c.clo_code}{c.is_achieved === false ? ' (chưa đạt)' : ''}</option>)}</select></Field>
