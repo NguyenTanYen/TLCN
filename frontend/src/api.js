@@ -48,3 +48,4 @@ export const api = {
 export const fmtPct = v => (v === null || v === undefined ? '—' : `${Number(v).toFixed(2)}%`)
 export const fmtNum = (v, d = 2) => (v === null || v === undefined ? '—' : Number(v).toFixed(d))
 export const STATUS_VI = { Draft: 'Nháp', Published: 'Đã phát hành', Synced: 'Đã đồng bộ', Analyzed: 'Đã phân tích' }
+export const coursesLabel = () => (auth.user()?.role === 'admin' ? 'Học phần' : 'Môn học của tôi')

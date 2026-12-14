@@ -54,7 +54,7 @@ function Admin({ d }) {
           <thead><tr><th>STT</th><th>Hạng mục</th><th>Tình trạng</th><th>Ghi chú</th><th>Thao tác</th></tr></thead>
           <tbody>{d.checks.map((c, i) => <tr key={c.key} className={c.done ? 'dim' : ''}>
             <td>{i + 1}</td><td><b>{c.title}</b></td>
-            <td>{c.done ? <span className="pill green">Đã xong</span> : <span className="pill amber">{`Còn ${c.pending}${c.total != null ? `/${c.total}` : ''} mục`}</span>}</td>
+            <td>{c.done ? <span className="pill green">Đã xong</span> : <span className="pill amber">{`Chưa xong ${c.pending}${c.total != null ? `/${c.total}` : ''} mục`}</span>}</td>
             <td>{c.hint}</td><td><Link className={`btn sm${c.done ? '' : ' primary'}`} to={c.to}>{c.done ? 'Xem' : 'Mở'}</Link></td>
           </tr>)}</tbody>
         </table>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { api, STATUS_VI } from '../api'
+import { api, coursesLabel, STATUS_VI } from '../api'
 import { ActionButton, Badge, Card, Crumbs, Stat } from './ui'
 import { DeployDialog, TYPE_VI } from './NewExam'
 
@@ -16,7 +16,7 @@ export default function ExamTemplate({ e, reload }) {
   const total = e.questions.reduce((a, q) => a + q.points, 0)
   return <>
     <div className="page-h">
-      <div><Crumbs items={[['/', 'Môn học của tôi'], [`/courses/${e.course_id}`, e.course_code], [`/courses/${e.course_id}?tab=exams`, 'Đề kiểm tra'], [null, `Đề #${e.id}`]]} />
+      <div><Crumbs items={[['/', coursesLabel()], [`/courses/${e.course_id}`, e.course_code], [`/courses/${e.course_id}?tab=exams`, 'Đề kiểm tra'], [null, `Đề #${e.id}`]]} />
         <h1>{e.exam_title} <Badge tone="blue">Đề của môn</Badge></h1>
         <p className="muted">{e.course_code} – {e.course_name} · {TYPE_VI[e.exam_type]} · loại đánh giá {e.assessment_type === 'final' ? 'Cuối kỳ' : 'Quá trình'} ·
           {' '}{e.questions.length} {e.exam_type === 'manual' ? 'câu/ý' : 'câu'} · thang điểm {e.max_score}{e.duration_minutes ? ` · ${e.duration_minutes} phút` : ''}</p></div>

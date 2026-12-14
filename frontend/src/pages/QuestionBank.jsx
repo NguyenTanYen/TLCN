@@ -25,11 +25,15 @@ export default function QuestionBank() {
     setCourseId(sections[0]?.course_id ?? myCourses[0].id)
   }, [sections, myCourses, courseId])
   const course = useApi(courseId ? `/api/courses/${courseId}` : null).data
+  const [page, setPage] = useState(0)
   const [flt, setFlt] = useState({ plo_id: '', pi_id: '', clo_id: '', outline_id: '', bloom_level_id: '', q: '', include_cancelled: false, untagged: false })
   const tree = useApi(courseId ? `/api/questions/tree?course_id=${courseId}` : null)
-  const pick = (k, v) => setFlt(x => ({ ...x, plo_id: '', pi_id: '', clo_id: '', [k]: v }))
+  const pick = (k, v) => setPage(0) || setFlt(x => ({ ...x, plo_id: '', pi_id: '', clo_id: '', [k]: v }))
   const qs = new URLSearchParams(Object.entries({ course_id: courseId, ...flt }).filter(([, v]) => v !== '' && v !== false && v !== null)).toString()
   const list = useApi(courseId ? `/api/questions?${qs}` : null)
+  const PAGE = 50
+  const nPages = Math.max(1, Math.ceil((list.data?.length || 0) / PAGE))
+  const pg = Math.min(page, nPages - 1)
   const [edit, setEdit] = useState(null)
   const [dlg, setDlg] = useState(null)
   const untagged = useApi(courseId ? `/api/questions?course_id=${courseId}&untagged=true` : null)
@@ -77,7 +81,7 @@ export default function QuestionBank() {
         <Loading {...list} />
         <table className="tbl">
           <thead><tr><th>ID</th><th>Nội dung</th><th>Chương</th><th>Bloom</th><th>CLO</th><th>Đáp án</th><th title="Số đề đã dùng">Đề</th><th>p TB</th><th>DI TB</th><th /></tr></thead>
-          <tbody>{list.data?.map(q => (
+          <tbody>{list.data?.slice(pg * PAGE, (pg + 1) * PAGE).map(q => (
             <tr key={q.id} className={q.is_cancelled ? 'cancel' : ''}>
               <td>{q.id}</td><td className="clip">{q.content}{q.is_cancelled && <Badge tone="red">Đã Hủy</Badge>}</td>
               <td>{q.chapter || '—'}</td><td>{q.bloom || '—'}</td>
@@ -90,6 +94,11 @@ export default function QuestionBank() {
               <td><button className="btn sm" onClick={() => setEdit(q)}>Chi tiết</button></td>
             </tr>))}</tbody>
         </table>
+        {nPages > 1 && <div className="row gap" style={{ justifyContent: 'center', padding: '10px 0' }}>
+          <button className="btn sm" disabled={pg === 0} onClick={() => setPage(pg - 1)}>‹ Trước</button>
+          <span className="muted">Trang {pg + 1}/{nPages}</span>
+          <button className="btn sm" disabled={pg >= nPages - 1} onClick={() => setPage(pg + 1)}>Sau ›</button>
+        </div>}
       </Card>
       </div>
       </div>

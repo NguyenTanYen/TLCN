@@ -28,7 +28,7 @@ Dữ liệu đo: ngân hàng 200 câu hỏi + CLO của môn Kho dữ liệu (`b
 | SYN_WEIGHT | 0,8 | [Chọn – chưa đo] | Cần bộ truy vấn có từ đồng nghĩa |
 | RRF_K | 60 | [Chuẩn] Cormack, Clarke, Büttcher (2009) | Giá trị trong bài gốc; chưa đo lại |
 | Chunk TARGET/MAX/MIN | 400/800/80 | [Chọn] | Quét TARGET 200–800 và không chia: Hit@3 đều 0,983, top-1 0,904–0,93; chia nhỏ hơn thì số đoạn tăng (295 không chia → 333 → 352 → 407 mặc định → 473 → 647). Chênh nằm trong sai số, mức chọn nằm giữa, không phải cực đại |
-| OCR DPI | 200 | [Chọn] | Trang có text layer, đối chiếu OCR với text layer (`e3_ocr.py`): recall 0,54 (100) / 0,81 (150) / 0,88 (200) / 0,91 (300); thời gian 1,31 / 1,82 / 2,27 / 2,90 giây/trang (phụ thuộc máy). 200 đạt 96% recall của 300 (0,884 / 0,914) với 78% thời gian |
+| OCR DPI | 200 | [Chọn] | Trang có text layer, đối chiếu OCR với text layer (`e3_ocr.py`): recall 0,52 (100) / 0,80 (150) / 0,88 (200) / 0,91 (300); thời gian 1,23 / 1,67 / 1,99 / 2,75 giây/trang (đo trên Tesseract 5.4.0, mô hình `vie` bản fast, 10 trang; phụ thuộc máy; bản 5.3.4 cho số gần như trùng). 200 đạt 97% recall của 300 (0,884 / 0,914) với 72% thời gian |
 | OCR MIN_CONF | 30 | [Chọn] | Tại 200 DPI: conf 0 → precision 0,934, recall 0,884; conf 30 → 0,952 / 0,877; conf 50 → 0,959 / 0,866; conf 70 → 0,971 / 0,847. 30 mất 0,7 điểm recall, tăng 1,8 điểm precision. Chỉ vài trang thử |
 | Trùng lặp N=5, DUP_SHARE=0,9 | 5 / 0,9 | [Chọn] | Hai tài liệu khác nhau: chồng tối đa 5,4% (N=3), 1,5% (N=4), 0,4% (N=5), 0% (N=7). Bản sao sửa 2% từ vẫn chồng 92% (N=5), sửa 10% còn 60%. N=5 là giá trị nhỏ nhất có sai nhận ≤1%. Đồng nghĩa: chỉ bắt bản sao gần như nguyên văn |
 | MIN_SHINGLES | 60 | [Chọn] | Mỗi slide thật có median 228 shingle, nhỏ nhất 176, không slide nào <60 |

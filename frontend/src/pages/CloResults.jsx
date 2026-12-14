@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { PageHelp } from '../components/Help'
 import { AttainmentChart } from '../components/ChartKit'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { api, fmtPct } from '../api'
+import { api, coursesLabel, fmtPct } from '../api'
 import { C } from '../charts'
 import { Achieved, ActionButton, Badge, Card, Crumbs, Field, Flow, Loading, Modal, Stat, diClass } from '../components/ui'
 import { CloTrend, ImprovementActions } from '../components/Improvement'
@@ -27,7 +27,7 @@ export default function CloResults() {
   return (
     <>
       <div className="page-h">
-        <div><Crumbs items={[['/courses', 'Môn học của tôi'], cs && [`/courses/${cs.course_id}`, cs.course_code], [`/sections/${id}`, cs?.section_code], [null, 'Kết quả chuẩn đầu ra của lớp']]} />
+        <div><Crumbs items={[['/courses', coursesLabel()], cs && [`/courses/${cs.course_id}`, cs.course_code], [`/sections/${id}`, cs?.section_code], [null, 'Kết quả chuẩn đầu ra của lớp']]} />
           <h1>Kết quả chuẩn đầu ra môn học – lớp {cs?.section_code}</h1><p className="muted">{r.course} · {r.semester} · GV {cs?.lecturer}</p></div>
         <ActionButton className="btn primary" onRun={() => api.download(`/api/reports/class-sections/${id}/bm6.xlsx`, `BM6_${cs?.section_code || id}.xlsx`)}>⬇ Xuất biểu mẫu kết quả của lớp (.xlsx)</ActionButton>
       </div>

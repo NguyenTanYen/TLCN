@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { api } from '../api'
+import { api, coursesLabel } from '../api'
 import { Badge, Card, Crumbs, FileButton, Loading, Stat, Tabs, useToast } from '../components/ui'
 import { useApi } from '../hooks'
 import { evaluate, gold, keyOf, parseCsv, simulate } from '../ragMetrics'
@@ -156,7 +156,7 @@ export default function RagCheck() {
   const base = check.data && { mode: 'gate', k: check.data.settings.pages, tau: check.data.settings.min_similarity, delta: check.data.settings.page_margin }
   const cur = cfg || base
   return <div>
-    {e.data && <Crumbs items={[['/courses', 'Môn học của tôi'], [`/courses/${e.data.course_id}`, e.data.course_code], [`/sections/${e.data.class_section_id}`, e.data.section_code],
+    {e.data && <Crumbs items={[['/courses', coursesLabel()], [`/courses/${e.data.course_id}`, e.data.course_code], [`/sections/${e.data.class_section_id}`, e.data.section_code],
       [`/exams/${e.data.id}`, `Bài kiểm tra #${e.data.id}`], [null, 'Kiểm chứng truy xuất']]} />}
     <h2>Kiểm chứng truy xuất học liệu</h2>
     <Tabs value={tab} onChange={setTab} tabs={[['results', 'Kết quả từng câu'], ['chunks', 'Chunk của tài liệu'], ['measure', 'Đo kết quả (nhãn của người)']]} />

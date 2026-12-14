@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { PageHelp } from '../components/Help'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { api, auth, STATUS_VI } from '../api'
+import { api, auth, coursesLabel, STATUS_VI } from '../api'
 import { ActionButton, Badge, Card, Crumbs, FileButton, Flow, Loading, useToast } from '../components/ui'
 import { useApi } from '../hooks'
 import { NewExamFlow, TYPE_VI } from '../components/NewExam'
@@ -51,7 +51,7 @@ export default function SectionDetail() {
   return (
     <>
       <div className="page-h">
-        <div><Crumbs items={[['/courses', 'Môn học của tôi'], cs && [`/courses/${cs.course_id}`, `${cs.course_code} – ${cs.course_name}`], [null, cs?.section_code]]} />
+        <div><Crumbs items={[['/courses', coursesLabel()], cs && [`/courses/${cs.course_id}`, `${cs.course_code} – ${cs.course_name}`], [null, cs?.section_code]]} />
           <h1>Lớp {cs?.section_code}</h1>
           <p className="muted">{cs?.course_name} · {cs?.semester} · GV {cs?.lecturer} · {cs?.n_students} SV ·{' '}
             {cs?.moodle_course_id ? <><a href={moodle && `${moodle}/course/view.php?id=${cs.moodle_course_id}`} onClick={e => { e.preventDefault(); openMoodle(`/course/view.php?id=${cs.moodle_course_id}`) }}>Khóa học Moodle #{cs.moodle_course_id} ↗</a>{' '}
