@@ -62,6 +62,7 @@ const KINDS = [
   { id: 'teaching', title: '3. Phân công giảng dạy', help: 'Giảng viên nào dạy môn nào, học kỳ nào, bao nhiêu lớp. Mỗi dòng là một lớp (điền Mã lớp HP) hoặc nhiều lớp (để trống Mã lớp HP, điền Số lớp). Môn hoặc giảng viên chưa có thì điền thêm tên (và số tín chỉ cho môn) để tạo mới; giảng viên mới được cấp tài khoản. Sau khi nhập, hệ thống tự tạo khóa học Moodle và ghi danh giảng viên.', next: [['/sections', 'Xem lớp học phần']] },
   { id: 'assessment', title: '4. Phân công đánh giá PI', help: 'Ai chịu trách nhiệm đo PI ở môn nào trong học kỳ (khác với phân công giảng dạy). Môn khóa luận có thể chọn "Tất cả GV hướng dẫn".', next: [['/pi-plans', 'Xem phân công đo PI']] },
   { id: 'students', title: '5. Sinh viên theo lớp', help: 'Danh sách sinh viên và lớp học phần họ học. Cần có sẵn lớp học phần (bước 3). Chỉ ghi năm học + học kỳ khi một mã lớp có ở nhiều học kỳ; nhập sinh viên không tạo học kỳ mới.', next: [['/sections', 'Xem lớp học phần']] },
+  { id: 'program', title: '6. Chương trình đào tạo', help: 'Khi có quyết định ban hành hoặc điều chỉnh CTĐT: chép nội dung quyết định và phụ lục vào file Excel gồm các sheet CTĐT, PLO, PI, Học phần CTĐT, Đóng góp PI, CLO, CLO-PI (file mẫu đã điền sẵn dữ liệu hiện có). Hệ thống không tự đọc file PDF/Word. Xem trước từng dòng tạo hoặc cập nhật, báo lỗi theo số dòng rồi mới lưu; không xóa gì chỉ vì thiếu dòng trong file.', next: [['/programs', 'Xem chương trình đào tạo']] },
 ]
 
 export default function ImportCatalog() {

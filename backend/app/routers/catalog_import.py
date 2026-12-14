@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..deps import require
 from ..http_utils import XLSX, attachment
-from ..services import catalog_import as imp, lms
+from ..services import catalog_import as imp, lms, program_import
 
 router = APIRouter(prefix="/api/import", tags=["Nhập môn học, lớp học phần, phân công bằng Excel"])
 
@@ -15,7 +15,7 @@ MAX_BYTES = 5 * 1024 * 1024
 @router.get("/template.xlsx")
 def template(scope: str = Query(...), db: Session = Depends(get_db), _=Depends(require("admin"))):
     try:
-        data = imp.template_xlsx(db, scope)
+        data = program_import.template_xlsx(db) if scope == program_import.SCOPE else imp.template_xlsx(db, scope)
     except imp.ImportFileError as ex:
         raise HTTPException(422, str(ex))
     return Response(data, media_type=XLSX, headers=attachment(f"Mau_nhap_{scope}.xlsx"))
@@ -29,7 +29,7 @@ async def import_catalog(scope: str = Query(...), file: UploadFile = File(...), 
     if not raw.startswith(b"PK"):
         raise HTTPException(422, "Cần file Excel định dạng .xlsx (không phải .xls hoặc .csv)")
     try:
-        out = imp.run_import(db, raw, apply=not dry_run, scope=scope)
+        out = program_import.run_import(db, raw, apply=not dry_run) if scope == program_import.SCOPE else imp.run_import(db, raw, apply=not dry_run, scope=scope)
     except imp.ImportFileError as ex:
         raise HTTPException(422, str(ex))
     out["moodle_configured"] = lms.configured()

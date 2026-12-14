@@ -16,7 +16,7 @@ Hệ thống dành cho **giảng viên / bộ môn**; sinh viên làm bài và x
 
 | Góp ý | Đã làm |
 |---|---|
-| Quản lý theo CTĐT, đề cương chi tiết | Nạp sẵn 4 CTĐT **CNTT 2026**, **CNTT hệ Việt – Nhật 2026**, **KTDL 2026** và **ATTT 2026** từ quyết định ban hành của khoa (`tools/ctdt_2026/doc_ctdt.py` → `database/04_ctdt_2026.sql`): 7 PLO, 17 PI (trình độ năng lực), 79/57 học phần (tín chỉ LT/TH, cấu trúc, tiên quyết, khối kiến thức, học kỳ, mô tả), ma trận học phần – PI. Trang *Chương trình đào tạo* và **Đề cương chi tiết** từng học phần (in được). |
+| Quản lý theo CTĐT, đề cương chi tiết | Nạp sẵn 3 CTĐT **CNTT 2026**, **KTDL 2026** và **ATTT 2026** từ file PDF của khoa (`tools/ctdt_2026/doc_ctdt.py` → `database/04_ctdt_2026.sql`): 7 PLO, 17 PI (trình độ năng lực), 79/57 học phần (tín chỉ LT/TH, cấu trúc, tiên quyết, khối kiến thức, học kỳ, mô tả), ma trận học phần – PI. Trang *Chương trình đào tạo* và **Đề cương chi tiết** từng học phần (in được). |
 | GV không sửa học phần, CLO | Học phần, chương, CLO, ma trận PI do **Bộ môn** quản lý; GV chỉ xem (API trả 403). |
 | Giao diện | Thanh điều hướng trên cùng, tên GV góc phải; luồng **Môn học → các lớp GV dạy → bài KT**; bấm môn xem đề cương, lớp, kết quả CĐR của môn. |
 | Lớp ⇄ Moodle | Tự gắn lớp với khóa học Moodle **trùng mã lớp** (một nút cho cả môn, kèm cập nhật SV); liên kết mở khóa học Moodle từ lớp; nút *Phân tích CĐR* trên Moodle mở đúng lớp. **Dùng một đề cho nhiều lớp** cùng môn và tạo Quiz cho từng lớp. |
@@ -42,8 +42,6 @@ Hệ thống dành cho **giảng viên / bộ môn**; sinh viên làm bài và x
 | `database/04_ctdt_2026.sql` | CTĐT CNTT 2026, KTDL 2026 đọc từ PDF (sinh bởi `tools/ctdt_2026/doc_ctdt.py`) |
 | `database/05_ctdt_attt_2026.sql` | CTĐT An toàn thông tin 2026 (7 PLO, 17 PI, 57 học phần, 274 ô ma trận) lấy từ PDF của khoa |
 | `database/06_attt_dieu_chinh_theo_bm3.sql` | Điều chỉnh ánh xạ học phần – PI của ATTT 2026 theo bảng BM3 thầy gửi (6 học phần) và kế hoạch đo PLO lần 1 năm học 2024-2025 (chỉ tiêu 75%) cho ba CTĐT 2026 |
-| `database/07_ctdt_cntt_viet_nhat_2026.sql` | CTĐT Công nghệ thông tin hệ Việt – Nhật 2026 (7 PLO, 17 PI, 84 học phần, 147 ô ma trận) lấy từ quyết định 3136; các điểm không nhất quán của quyết định ghi trong `docs/DOI_CHIEU_CTDT_2026.md` |
-| `database/08_clo_tu_de_cuong.sql` | CLO (417 CĐR môn học của 43 học phần) lấy từ đề cương chi tiết, kèm ánh xạ CLO–PI gợi ý trong ma trận học phần – PI của từng CTĐT; nạp tự động khi hệ thống khởi động nếu học phần chưa có CLO |
 | `database/00_moodle_subset_for_test.sql` | 22 bảng Moodle 4.4 (từ install.xml) – chỉ dùng cho kiểm thử tự động |
 | `backend/` | FastAPI + SQLAlchemy 2 + Pandas (Analysis Engine), xuất Excel/Word |
 | `frontend/` | React 19 + Vite + Chart.js |
@@ -147,6 +145,7 @@ Nội dung CLO, câu hỏi, danh sách sinh viên và bài làm của môn DBMS3
 - **Biểu đồ theo chuẩn**: tỷ lệ đạt CLO có khoảng tin cậy 95% (Wilson) và vạch chỉ tiêu; phổ điểm dạng cột liền; biểu đồ độ khó – độ phân biệt có vùng lý tưởng.
 - **Vòng cải tiến**: hành động cải tiến cho CLO chưa đạt, xu hướng CLO qua các học kỳ, cảnh báo cỡ mẫu nhỏ.
 - **Nhập từ Excel** (quản trị, menu Đào tạo → *Nhập từ Excel*): một file gồm năm sheet *Giảng viên*, *Môn học*, *Lớp học phần*, *Phân công*, *Sinh viên* (MSSV, họ tên, lớp sinh hoạt, mã lớp HP để ghi danh) (`services/catalog_import.py`). Tải file mẫu đã điền sẵn dữ liệu hiện có; ở sheet lớp và phân công, gõ mã môn / mã giảng viên thì tên tự hiện (công thức tra), hoặc chỉ gõ tên giảng viên thì hệ thống tra mã. Hệ thống kiểm tra trước (không ghi), báo lỗi theo từng sheet và dòng; chỉ khi không có lỗi và người dùng xác nhận mới ghi, toàn bộ trong một giao dịch. Nhập lại cùng file là an toàn (tạo / cập nhật / giữ nguyên). Học kỳ chưa có được tạo kèm ngày mặc định. Giảng viên tạo từ Excel chưa có tài khoản Moodle cho tới khi đăng nhập lần đầu nên lớp của họ chỉ nối Moodle được sau đó. Các ô chọn giảng viên và môn học trong giao diện đều gõ được mã hoặc tên. Trang từng lớp cũng nhận danh sách sinh viên dạng Excel (.xlsx, có file mẫu) lẫn CSV.
+- **Nhập chương trình đào tạo từ Excel** (mục *6. Chương trình đào tạo* trong *Nhập từ Excel*): bảy sheet *CTĐT*, *PLO*, *PI*, *Học phần CTĐT*, *Đóng góp PI*, *CLO*, *CLO-PI*; file mẫu điền sẵn dữ liệu hiện có (tải xuống, sửa, nhập lại không đổi gì nếu không sửa). Xem trước từng dòng tạo/cập nhật, có lỗi thì không lưu gì; không xóa dữ liệu nào chỉ vì thiếu dòng trong file; CLO có trong sheet CLO-PI thì danh sách PI của CLO được thay bằng đúng các dòng trong file và kết quả PI/PLO của môn được tính lại. Hệ thống không tự đọc file PDF/Word của quyết định.
 - **Học liệu theo lớp** (làm lại bởi nhánh QuocThi): lấy PDF từ khóa học Moodle của lớp, gợi ý trang cần đọc cho câu sinh viên làm sai.
 
 ### Tải học liệu từ hệ thống (nhánh Tanyen)
