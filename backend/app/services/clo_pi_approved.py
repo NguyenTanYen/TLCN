@@ -4,8 +4,11 @@ from pathlib import Path
 from sqlalchemy import text
 
 
+MIGRATION = "clo-pi-approved-2026-v2"
+
+
 def seed_approved_links(conn) -> tuple[int, int]:
-    claimed = conn.execute(text("INSERT IGNORE INTO data_migrations (name) VALUES ('clo-pi-approved-2026-v1')"))
+    claimed = conn.execute(text("INSERT IGNORE INTO data_migrations (name) VALUES (:name)"), {"name": MIGRATION})
     if not claimed.rowcount:
         return 0, 0
 
@@ -43,4 +46,6 @@ def seed_approved_links(conn) -> tuple[int, int]:
             if conn.execute(insert_link, values).rowcount:
                 added += 1
                 conn.execute(raise_parent, values)
+    if missing:
+        conn.execute(text("DELETE FROM data_migrations WHERE name = :name"), {"name": MIGRATION})
     return added, missing

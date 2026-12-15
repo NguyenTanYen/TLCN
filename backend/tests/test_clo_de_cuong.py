@@ -56,9 +56,46 @@ def test_clo_plo_mapping_derived_from_pi_mapping():
 def test_upgrade_does_not_reload_clos():
     from app import migrate
     before = _q("SELECT COUNT(*) FROM clos")[0][0]
-    assert not any("CLO" in x for x in migrate.upgrade_schema())
+    assert not any(x.startswith("đối chiếu đề cương:") for x in migrate.upgrade_schema())
     assert before > 300
     assert _q("SELECT COUNT(*) FROM clos")[0][0] == before
+
+
+def test_approved_links_retry_when_assignment_is_restored():
+    from app.services.clo_pi_approved import MIGRATION, seed_approved_links
+    from app.services.clo_sources import source_for
+
+    with engine.connect() as conn:
+        transaction = conn.begin()
+        try:
+            course = conn.execute(text("SELECT id FROM courses WHERE course_code='DBMS330284'")).scalar_one()
+            for clo in source_for("DBMS330284")["clos"]:
+                if clo["code"] in {"G2.1", "G4.1", "G4.2"}:
+                    conn.execute(text("INSERT IGNORE INTO clos (course_id, clo_code, description) VALUES (:course,:code,:description)"),
+                                 {"course": course, "code": clo["code"], "description": clo["text"]})
+            conn.execute(text("DELETE FROM data_migrations WHERE name=:name"), {"name": MIGRATION})
+            assert seed_approved_links(conn)[1] == 0
+            pid, cid, kid, level = conn.execute(text("""
+                SELECT pi.id, c.id, k.id, x.level
+                FROM pi_courses x JOIN courses c ON c.id=x.course_id
+                JOIN clos k ON k.course_id=c.id AND k.clo_code='G4.1'
+                JOIN performance_indicators pi ON pi.id=x.pi_id AND pi.pi_code='PI3.1'
+                JOIN plos pl ON pl.id=pi.plo_id JOIN programs p ON p.id=pl.program_id
+                WHERE c.course_code='NSEC430880' AND p.code='ATTT-2026'
+            """)).one()
+            excluded = {"pi": pid, "course": cid, "clo": kid, "level": level}
+            conn.execute(text("INSERT IGNORE INTO data_migrations (name) VALUES ('clo-pi-approved-2026-v1')"))
+            conn.execute(text("DELETE FROM data_migrations WHERE name=:name"), {"name": MIGRATION})
+            conn.execute(text("DELETE FROM clo_pi_mapping WHERE pi_id=:pi AND clo_id=:clo"), excluded)
+            conn.execute(text("DELETE FROM pi_courses WHERE pi_id=:pi AND course_id=:course"), excluded)
+            assert seed_approved_links(conn) == (0, 1)
+            assert not conn.execute(text("SELECT 1 FROM data_migrations WHERE name=:name"), {"name": MIGRATION}).scalar()
+            conn.execute(text("INSERT INTO pi_courses (pi_id,course_id,level) VALUES (:pi,:course,:level)"), excluded)
+            assert seed_approved_links(conn) == (1, 0)
+            assert conn.execute(text("SELECT level FROM clo_pi_mapping WHERE pi_id=:pi AND clo_id=:clo"), excluded).scalar_one() == "M"
+            assert seed_approved_links(conn) == (0, 0)
+        finally:
+            transaction.rollback()
 
 
 def test_clo_source_preserves_the_table_and_page_continuation():

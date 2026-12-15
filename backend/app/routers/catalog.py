@@ -1,7 +1,7 @@
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import Response
-from sqlalchemy import bindparam, text
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -297,11 +297,14 @@ def assign_students_program(cs_id: int, body: StudentProgramIn, u: User = Depend
     if chosen - ids:
         raise HTTPException(422, "Có sinh viên không thuộc lớp")
     if chosen:
-        db.execute(text("UPDATE students SET program_id=:p WHERE id IN :ids").bindparams(bindparam("ids", expanding=True)),
-                   {"p": body.program_id, "ids": sorted(chosen)})
-    cs = db.execute(text("SELECT course_id, semester_id FROM class_sections WHERE id=:cs"), {"cs": cs_id}).one()
+        students = db.query(Student).filter(Student.id.in_(chosen)).order_by(Student.id).with_for_update().all()
+        changed = set()
+        for student in students:
+            if student.program_id != body.program_id:
+                student.program_id = body.program_id
+                changed.add(student.id)
+        results.recompute_pi_for_students(db, changed)
     db.commit()
-    results.recompute_pi_plans(db, course_id=cs.course_id, semester_id=cs.semester_id)
     return {"updated": len(chosen)}
 
 
@@ -326,23 +329,24 @@ async def import_students(cs_id: int, file: UploadFile = File(...), u: User = De
     unknown = {r["program_code"] for r in records if r.get("program_code") and r["program_code"] not in programs}
     if unknown:
         raise HTTPException(422, f"Mã CTĐT không có học phần của lớp: {', '.join(sorted(unknown))}")
+    changed = set()
     for r in records:
         code = r["student_code"]
         if not code:
             continue
         if len(code) > 100:
             raise HTTPException(422, f"Mã SV quá dài: {code[:30]}…")
-        s = db.query(Student).filter_by(student_code=code).first()
+        query = db.query(Student).filter_by(student_code=code)
+        s = (query.with_for_update() if r.get("program_code") else query).first()
         if not s:
             s = Student(student_code=code, full_name=(r.get("full_name") or code)[:100], class_name=(r.get("class_name") or None),
                         program_id=programs.get(r.get("program_code") or ""))
             db.add(s); db.flush()
-        elif r.get("program_code"):
+        elif r.get("program_code") and s.program_id != programs[r["program_code"]]:
             s.program_id = programs[r["program_code"]]
+            changed.add(s.id)
         if not db.get(Enrollment, (cs_id, s.id)):
             db.add(Enrollment(class_section_id=cs_id, student_id=s.id)); n += 1
+    results.recompute_pi_for_students(db, changed)
     db.commit()
-    if any(r.get("program_code") for r in records):
-        cs = db.execute(text("SELECT course_id, semester_id FROM class_sections WHERE id=:cs"), {"cs": cs_id}).one()
-        results.recompute_pi_plans(db, course_id=cs.course_id, semester_id=cs.semester_id)
     return {"added": n}

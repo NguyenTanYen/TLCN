@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from ..models import AssessmentAssignment, ClassSection, Course, Enrollment, Lecturer, Program, Student
 from ..models import Department, DepartmentHead, User
-from . import accounts, departments
+from . import accounts, departments, results
 from .semesters import ensure_semester, semester_name
 from .units import FACULTY_UNIT
 
@@ -290,7 +290,7 @@ class Run:
         self.seen: dict[str, set] = {k: set() for k in ORDER}
         self.new_sections: list[int] = []
         self.lecturer_changed: list[int] = []
-        self.pi_scopes: set[tuple[int, int]] = set()
+        self.pi_student_ids: set[int] = set()
         self.new_courses: list[str] = []
         self.unsynced: list[int] = []
         self.warnings: list[str] = []
@@ -749,9 +749,7 @@ class Run:
                         raise RowError(f"Môn của lớp {cs.section_code} không thuộc CTĐT {prog.code}")
                     if st.program_id != prog.id:
                         ch.append(f"CTĐT → {prog.code}"); st.program_id = prog.id
-                        self.pi_scopes.update(self.db.execute(text("SELECT DISTINCT cs.course_id, cs.semester_id FROM enrollments e JOIN class_sections cs ON cs.id=e.class_section_id WHERE e.student_id=:s"), {"s": st.id}).all())
-                        if cs:
-                            self.pi_scopes.add((cs.course_id, cs.semester_id))
+                        self.pi_student_ids.add(st.id)
                 if cs:
                     en = self.db.get(Enrollment, (cs.id, st.id))
                     if not en:
@@ -813,11 +811,8 @@ def run_import(db: Session, data: bytes, apply: bool, scope: str) -> dict:
         if run.errors or not apply:
             db.rollback()
         else:
+            results.recompute_pi_for_students(db, run.pi_student_ids)
             db.commit()
-            if run.pi_scopes:
-                from . import results
-                for course_id, semester_id in sorted(run.pi_scopes):
-                    results.recompute_pi_plans(db, course_id=course_id, semester_id=semester_id)
     except SQLAlchemyError as ex:
         db.rollback()
         run.errors.append({"sheet": "", "key": "", "row": None, "message": f"Lỗi cơ sở dữ liệu: {str(getattr(ex, 'orig', ex))[:300]}"})

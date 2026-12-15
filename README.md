@@ -9,7 +9,7 @@ BM6a–6d (CĐR môn học, cả BM6c riêng từng bài kiểm tra) và BM2a–
 Hệ thống dành cho **giảng viên / bộ môn**; sinh viên làm bài và xem kết quả phân tích trên **Moodle**. Hai hệ thống nối với nhau qua plugin Moodle `local_clo` (nút *Phân tích CĐR* đăng nhập một lần, Web Service tạo Quiz / Offline Quiz và nhận kết quả) và cầu nối CSDL chỉ đọc để kéo bài làm – xem `HUONG_DAN_CAI_DAT.md`.
 
 > **Cài trên Windows + XAMPP:** xem `HUONG_DAN_CAI_DAT.md` (các tệp trong `scripts\`). Sau khi cập nhật bản 15/10 cần chạy lại **scripts\cai_dat.bat**
-> (thư viện mới: reportlab, opencv-python-headless) và chép lại plugin `moodle/local/clo` (phiên bản 1.4.0 – Web Service đồng bộ câu hỏi; Quiz tạo mới đặt 1 câu/trang để lấy thời gian từng câu; giới hạn Quiz phụ đạo cho SV được giao), sau đó vào Moodle → Quản trị trang để nâng cấp.
+> (thư viện reportlab, opencv-python-headless) và chép lại plugin `moodle/local/clo` phiên bản 1.15.0, sau đó vào Moodle → Quản trị trang để nâng cấp. Plugin hỗ trợ đồng bộ câu hỏi, Quiz một câu mỗi trang để đo thời gian trả lời và giới hạn Quiz phụ đạo cho sinh viên được giao.
 > Bài trực tuyến đã đồng bộ trước bản thời gian làm bài: bấm **Đồng bộ lại** để lấy thời điểm trả lời từng câu.
 
 ### Bổ sung theo góp ý 15/10
@@ -119,15 +119,16 @@ Cả ba mức dùng cùng một quy tắc đếm lượt sinh viên đạt (`ana
 
 1. **Điểm CLO của một bài làm** = tổng (điểm đạt × trọng số câu–CLO) / tổng (điểm tối đa × trọng số) × 100. Bài làm **đạt CLO** khi điểm này không thấp hơn ngưỡng của CLO (mặc định 60%, chỉnh trong kế hoạch CLO).
 2. **CLO của lớp học phần (BM6b, BM6d)** = số bài làm đạt / số bài làm được đánh giá, cộng dồn qua các bài kiểm tra được chọn làm minh chứng (có thể lọc theo loại bài). Đạt khi tỷ lệ không thấp hơn chỉ tiêu (mặc định 70%).
-3. **PI (BM3c, BM6c)** = mỗi sinh viên được đếm **một lần** cho mỗi kế hoạch đo PI: cộng điểm đạt và điểm tối đa các câu đo các CLO minh chứng của kế hoạch (qua các bài được chọn, có lọc loại bài), sinh viên đạt khi tổng điểm đạt không thấp hơn tổng (điểm tối đa × ngưỡng của từng CLO). Tỷ lệ PI = số sinh viên đạt / số sinh viên được đánh giá. Nếu kế hoạch không chọn CLO thì lấy các CLO của môn gắn với PI đó, rồi đến các CLO gắn với PLO của PI.
+3. **PI (BM3c, BM6c)** = mỗi sinh viên được đếm **một lần** cho mỗi kế hoạch đo PI. Hệ thống cộng điểm đạt và điểm tối đa từ các CLO minh chứng của kế hoạch qua các bài phù hợp. Sinh viên đạt khi tổng điểm đạt không thấp hơn tổng (điểm tối đa × ngưỡng của từng CLO). Tỷ lệ PI = số sinh viên đạt / số sinh viên được đánh giá. Khi kế hoạch chưa chọn CLO, dùng các CLO của học phần gắn trực tiếp với PI đó. Kế hoạch thiếu CLO hoặc bài làm có minh chứng sẽ chưa có kết quả. Khi đổi CTĐT của sinh viên, hệ thống tính lại PI và PLO ở các học phần và học kỳ có minh chứng của sinh viên đó.
 4. **PLO (BM2, BM3c dòng tổng)** = cộng dồn kết quả các PI thuộc PLO trong một năm học; đạt khi không thấp hơn chỉ tiêu của PLO (kế hoạch đo năm học, nếu không có thì chỉ tiêu mặc định của PLO).
 
 CLO cộng dồn theo lượt bài làm, PI tính theo sinh viên, PLO cộng dồn kết quả các PI; không lấy trung bình các tỷ lệ và không có trọng số riêng giữa các PI. Nếu trường quy định cách khác (trọng số, trung bình có trọng số), chỉ cần đổi `analysis.aggregate` và `recompute_pi_plans` / `recompute_plo`.
 
 ## Dữ liệu minh họa
 
-PLO/PI lấy từ văn bản CTĐT 2026 của khoa (CNTT, KTDL, ATTT). Mỗi học phần có cột `managing_unit` (đơn vị quản lý): học phần do khoa khác phụ trách (Lý luận chính trị, Toán, Vật lý, Ngoại ngữ, Điện – Điện tử…) được tách riêng trong màn hình CTĐT, không lập CLO và không lấy minh chứng đo PI tại khoa. Khi khởi động, ứng dụng tự phân loại theo mã học phần và tự bỏ CTĐT KTDL cũ nếu còn trong CSDL.
-Hai CTĐT 2026 (CNTT, KTDL) được đọc từ văn bản chương trình đào tạo chính thức (PDF). Lớp `DBMS330284_02` (cùng GV) có bài tự luận nhập điểm để minh họa gộp bài và nhập điểm.
+PLO và PI lấy từ quyết định CTĐT 2026 của CNTT, CNTT Việt–Nhật, KTDL và ATTT. Học phần do khoa khác phụ trách được đánh dấu theo đơn vị quản lý, vẫn có thể đối chiếu CLO theo đề cương nguồn. Luồng lập kế hoạch đo PI tại khoa giới hạn ở học phần thuộc khoa quản lý. Lớp `DBMS330284_02` có bài tự luận nhập điểm để minh họa gộp bài và nhập điểm.
+
+Bộ dữ liệu 2026 có 41 liên kết CLO–PI đã chốt. Migration bổ sung liên kết khi có đủ học phần, CLO và PI tương ứng, đồng thời ưu tiên mức đã lưu. Các dòng còn thiếu dữ liệu tham chiếu được thử lại ở lần nâng cấp tiếp theo. Danh sách và căn cứ nằm trong [dữ liệu CLO–PI](backend/app/data/clo_pi_approved_2026.json).
 Nội dung CLO, câu hỏi, danh sách sinh viên và bài làm của môn DBMS330284 là **dữ liệu giả lập** để minh họa
 (năng lực SV sinh theo mô hình IRT 1 tham số; câu 24 được cố ý làm "câu bẫy" để thấy DI âm).
 

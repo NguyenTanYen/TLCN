@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import pandas as pd
-from sqlalchemy import text
+from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
 from ..config import settings
@@ -230,6 +230,24 @@ def recompute_pi_plans(db: Session, course_id: int | None = None, semester_id: i
         db.commit()
     for plo_id, year in years:
         recompute_plo(db, plo_id, year, commit=commit)
+
+
+def recompute_pi_for_students(db: Session, student_ids: set[int]) -> None:
+    if not student_ids:
+        return
+    db.flush()
+    scopes = db.execute(text("""
+        SELECT DISTINCT cs.course_id, cs.semester_id
+        FROM exam_attempts a
+        JOIN exams e ON e.id = a.exam_id
+        JOIN class_sections cs ON cs.id = e.class_section_id
+        WHERE a.student_id IN :ids AND a.status = 'finished'
+          AND e.status = 'Analyzed' AND e.counts_for_clo = 1
+          AND EXISTS (SELECT 1 FROM attempt_clo_results r WHERE r.attempt_id = a.id)
+        ORDER BY cs.course_id, cs.semester_id
+    """).bindparams(bindparam("ids", expanding=True)), {"ids": sorted(student_ids)}).all()
+    for course_id, semester_id in scopes:
+        recompute_pi_plans(db, course_id=course_id, semester_id=semester_id, commit=False)
 
 
 def recompute_plo(db: Session, plo_id: int, academic_year: str, *, commit: bool = True) -> None:
