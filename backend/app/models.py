@@ -366,6 +366,7 @@ class Exam(Base):
     moodle_offlinequiz_id: Mapped[Optional[int]] = mapped_column(BigInteger)
     status: Mapped[str] = mapped_column(String(20), default="Draft")
     publish_flag: Mapped[bool] = mapped_column(Boolean, default=False)
+    moodle_results_state: Mapped[str | None] = mapped_column(String(10))
     review_mode: Mapped[str] = mapped_column(String(10), default="full")
     quiz_timeopen: Mapped[Optional[int]] = mapped_column(BigInteger)
     quiz_timeclose: Mapped[Optional[int]] = mapped_column(BigInteger)

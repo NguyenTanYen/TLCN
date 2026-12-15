@@ -235,6 +235,7 @@ function Scan({ e, st, reload }) {
   const [busy, setBusy] = useState(false)
   const [filter, setFilter] = useState(null)
   const [cur, setCur] = useState(null)
+  const locked = e.publish_flag || e.moodle_results_state === 'failed'
   const detailRef = useRef(null)
   const [edit, setEdit] = useState(null)
   useEffect(() => { if (cur && detailRef.current) detailRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' }) }, [cur?.id])
@@ -274,15 +275,16 @@ function Scan({ e, st, reload }) {
       refresh(); r.status === 'saved' ? (setCur(null), setEdit(null)) : open(cur.id) } catch (x) { toast(x.message, 'red') }
   }
   return <>
-    <div className="row gap wrap">
+    {locked && <p className="alert amber small">Thu hồi kết quả trên Moodle thành công trước khi tải, sửa hoặc xóa phiếu.</p>}
+    {!locked && <div className="row gap wrap">
       <FileButton className="btn primary" accept="image/*,.pdf" label="⬆ Tải ảnh phiếu / PDF đã quét" onPick={f => bulk([f])} />
       <label className="btn">📷 Chụp bằng điện thoại / chọn nhiều ảnh
         <input type="file" accept="image/*,.pdf" capture="environment" multiple hidden onChange={ev => { const f = [...ev.target.files]; ev.target.value = ''; f.length && bulk(f) }} /></label>
       <button className="btn primary" onClick={() => setCam(c => !c)}>{cam ? '✕ Đóng camera' : 'Quét bằng camera (tự động chấm)'}</button>
       <span className="muted small">Quét là chấm và lưu ngay. Ảnh JPG/PNG hoặc PDF nhiều trang; chụp thẳng, đủ 4 góc phiếu, đủ sáng.</span>
       {busy && <span className="muted small">Đang đọc phiếu…</span>}
-    </div>
-    {cam && <CameraPane examId={e.id} onShot={shot} last={last} />}
+    </div>}
+    {cam && !locked && <CameraPane examId={e.id} onShot={shot} last={last} />}
     {errs.map((x, i) => <div key={i} className="alert red small mt">{x.source_name}: {x.error}</div>)}
     {list.loading && !d ? <Loading /> : d && <>
       <div className="stats mt"><Stat label="Đã chấm vào kết quả lớp" value={d.n_saved} tone="green" />
@@ -315,16 +317,18 @@ function Scan({ e, st, reload }) {
               className={`${v.length > 1 || !v ? 'warn' : ''} ${k && v && v !== k.answer ? 'wrong' : ''}`}
               onChange={x => setEdit({ ...edit, answers: { ...edit.answers, [p]: x.target.value.toUpperCase().replace(/[^A-F]/g, '') } })} /></label> })}</div>
           <p className="muted small">Ô vàng: bỏ trống hoặc tô nhiều ô (tính sai); chữ đỏ: khác đáp án. Sửa trực tiếp nếu máy đọc nhầm; MSSV phải thuộc lớp thì phiếu mới được chấm vào kết quả.</p>
-          <div className="row gap"><button className="btn primary sm" onClick={save}>Lưu sửa &amp; chấm lại</button>
-            <ActionButton className="btn sm ghost" confirm="Xóa phiếu này? Nếu đã chấm vào kết quả lớp thì kết quả đó cũng bị gỡ." okMsg={() => 'Đã xóa phiếu'}
+          <div className="row gap"><button className="btn primary sm" disabled={locked} onClick={save}>Lưu sửa &amp; chấm lại</button>
+            <ActionButton className="btn sm ghost" disabled={locked} confirm="Xóa phiếu này? Nếu đã chấm vào kết quả lớp thì kết quả đó cũng bị gỡ." okMsg={() => 'Đã xóa phiếu'}
               onRun={async () => { await api.del(`/api/exams/${e.id}/scan/sheets/${cur.id}`); setCur(null); setEdit(null); refresh(); return {} }}>Xóa phiếu</ActionButton>
             {cur.status === 'saved' && e.status === 'Analyzed' && studentId(cur.student_code) &&
               <Link className="btn sm" to={`/sections/${e.class_section_id}/students/${studentId(cur.student_code)}?exam=${e.id}`}>Xem hồ sơ & từng câu đúng/sai của SV</Link>}
             <button className="btn sm ghost" onClick={() => { setCur(null); setEdit(null) }}>Đóng</button></div>
         </div>
       </div>}
-      <div className="row gap mt"><span className="grow" />
-        <ActionButton className="btn primary" disabled={!d.n_saved} confirm={d.n_review ? `Còn ${d.n_review} phiếu chưa xử lý (không tính vào kết quả). Vẫn hoàn tất?` : undefined}
+      <div className="row gap wrap mt">
+        {d.n_review > 0 && <span className="small muted">Sửa hoặc xóa các phiếu chờ soát trước khi tính vắng và phân tích.</span>}
+        <span className="grow" />
+        <ActionButton className="btn primary" disabled={locked || busy || !d.n_saved || d.n_review > 0}
           okMsg={r => `Đã hoàn tất: ${r.saved} bài${r.absent ? `, ${r.absent} SV vắng` : ''}${r.analysis ? ' – đã phân tích' : ''}`}
           onRun={async () => { const r = await api.post(`/api/exams/${e.id}/scan/finish`, {}); refresh(); return r }}>
           Hoàn tất: tính vắng &amp; phân tích</ActionButton></div>

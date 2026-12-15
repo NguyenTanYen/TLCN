@@ -15,7 +15,7 @@ def _rows(db, sql, **p):
 
 def _lecturer_todos(db, lid):
     todos = []
-    for e in _rows(db, """SELECT e.id, e.exam_title, e.exam_type, e.status, e.publish_flag, e.moodle_quiz_id, e.moodle_offlinequiz_id,
+    for e in _rows(db, """SELECT e.id, e.exam_title, e.exam_type, e.status, e.publish_flag, e.moodle_results_state, e.moodle_quiz_id, e.moodle_offlinequiz_id,
                                  cs.id AS cs_id, cs.section_code
                           FROM exams e JOIN class_sections cs ON cs.id=e.class_section_id
                           WHERE cs.lecturer_id=:l ORDER BY cs.section_code, e.id""", l=lid):
@@ -24,8 +24,11 @@ def _lecturer_todos(db, lid):
             todos.append({"kind": "exam", "step": 1, "title": "Tạo bài trắc nghiệm trên Moodle", "where": where, "to": f"/exams/{e['id']}"})
         elif e["status"] in ("Draft", "Published", "Synced") and (e["moodle_quiz_id"] or e["moodle_offlinequiz_id"] or e["exam_type"] != "online"):
             todos.append({"kind": "exam", "step": 2, "title": "Lấy bài làm / nhập điểm và phân tích", "where": where, "to": f"/exams/{e['id']}"})
-        elif e["status"] == "Analyzed" and not e["publish_flag"]:
-            todos.append({"kind": "exam", "step": 3, "title": "Công bố kết quả cho sinh viên", "where": where, "to": f"/exams/{e['id']}"})
+        elif e["status"] == "Analyzed":
+            if e["moodle_results_state"] in ("failed", "partial") or (e["publish_flag"] and not e["moodle_results_state"]):
+                todos.append({"kind": "exam", "step": 3, "title": "Kiểm tra và gửi lại trạng thái công bố lên Moodle", "where": where, "to": f"/exams/{e['id']}"})
+            elif not e["publish_flag"]:
+                todos.append({"kind": "exam", "step": 3, "title": "Công bố kết quả cho sinh viên", "where": where, "to": f"/exams/{e['id']}"})
     for r in _rows(db, """SELECT cs.id AS cs_id, cs.section_code, c.clo_code FROM clo_results r JOIN class_sections cs ON cs.id=r.class_section_id
                           JOIN clos c ON c.id=r.clo_id
                           WHERE cs.lecturer_id=:l AND r.is_achieved=0
@@ -52,7 +55,8 @@ def dashboard(u: User = Depends(require("admin", "lecturer")), db: Session = Dep
         stats = {"sections": _count(db, "SELECT COUNT(*) FROM class_sections WHERE lecturer_id=:l", l=lid),
                  "exams": _count(db, "SELECT COUNT(*) FROM exams e JOIN class_sections cs ON cs.id=e.class_section_id WHERE cs.lecturer_id=:l", l=lid),
                  "analyzed": _count(db, "SELECT COUNT(*) FROM exams e JOIN class_sections cs ON cs.id=e.class_section_id WHERE cs.lecturer_id=:l AND e.status='Analyzed'", l=lid),
-                 "published": _count(db, "SELECT COUNT(*) FROM exams e JOIN class_sections cs ON cs.id=e.class_section_id WHERE cs.lecturer_id=:l AND e.publish_flag=1", l=lid)}
+                 "published": _count(db, """SELECT COUNT(*) FROM exams e JOIN class_sections cs ON cs.id=e.class_section_id
+                                            WHERE cs.lecturer_id=:l AND e.publish_flag=1 AND e.moodle_results_state='synced'""", l=lid)}
         return {"role": "lecturer", "todos": todos, "stats": stats}
     checks = []
 
@@ -71,7 +75,8 @@ def dashboard(u: User = Depends(require("admin", "lecturer")), db: Session = Dep
     add("section", "Lớp học phần đã gắn khóa học Moodle", "Lớp chưa gắn Moodle thì sinh viên chưa xem được kết quả.",
         _count(db, "SELECT COUNT(*) FROM class_sections WHERE moodle_course_id IS NULL"), "/sections", _count(db, "SELECT COUNT(*) FROM class_sections"))
     add("publish", "Bài đã phân tích được công bố cho sinh viên", "Giảng viên bấm Công bố sau khi kiểm tra kết quả.",
-        _count(db, "SELECT COUNT(*) FROM exams WHERE status='Analyzed' AND publish_flag=0"), "/sections", _count(db, "SELECT COUNT(*) FROM exams WHERE status='Analyzed'"))
+        _count(db, """SELECT COUNT(*) FROM exams WHERE status='Analyzed'
+                      AND (publish_flag=0 OR COALESCE(moodle_results_state, '')<>'synced')"""), "/sections", _count(db, "SELECT COUNT(*) FROM exams WHERE status='Analyzed'"))
     add("loop", "Mọi CLO chưa đạt đều có hành động cải tiến", "Đóng vòng đánh giá: ghi hành động, người phụ trách, hạn.",
         _count(db, """SELECT COUNT(*) FROM clo_results r WHERE r.is_achieved=0 AND NOT EXISTS
                       (SELECT 1 FROM improvement_actions a WHERE a.class_section_id=r.class_section_id AND a.clo_id=r.clo_id AND a.status<>'verified')"""), "/sections",

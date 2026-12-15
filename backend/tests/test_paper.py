@@ -178,6 +178,12 @@ def test_quet_la_cham_luon_phieu_sai_cho_gv_xu_ly(client, gv, gv_other):
     assert float(tot[studs[0]]) == 6 and float(tot[studs[1]]) == 5 and len(tot) == 2
     lst = client.get(f"/api/exams/{eid}/scan/sheets", headers=gv).json()
     assert lst["n_saved"] == 2 and lst["n_review"] == 2 and lst["sheets"][0]["status"] == "review" and len(lst["roster"]) >= 4
+    base = f"/api/exams/{eid}"
+    for path in ("/scan/finish", "/analyze"):
+        assert client.post(base + path, headers=gv).status_code == 409
+    assert client.patch(base + "/publish", headers=gv, json={"publish": True}).status_code == 409
+    assert client.get(f"/api/reports/exams/{eid}/bm6c.xlsx", headers=gv).status_code == 409
+    assert not _q("SELECT id FROM exam_attempts WHERE exam_id=:e AND status='absent'", e=eid)
     bad_out = next(s for s in lst["sheets"] if s["student_code"] == "99999999")
     short = next(s for s in lst["sheets"] if s["status"] == "review" and s["student_code"] != "99999999")
     assert any("không có trong danh sách lớp" in t or "chưa đủ" in t for t in bad_out["issues"])

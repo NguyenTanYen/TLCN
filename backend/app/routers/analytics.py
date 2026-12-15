@@ -15,7 +15,7 @@ from ..database import get_db
 from ..deps import check_section_access, get_exam_for, require
 from ..models import CLOResult, ExamQuestion, MaterialPage, MaterialPageReview, MaterialPassage, SectionMaterial, User
 from ..schemas import ExplanationReviewIn, NarrativeIn, PageReviewIn
-from ..services import analysis, lms, timing
+from ..services import analysis, lms, results, timing
 from ..services.rag import explain, ocr, semantic, suggest
 from ..http_utils import attachment
 from fastapi.responses import Response
@@ -223,10 +223,14 @@ def exam_students(exam_id: int, u: User = Depends(require("admin", "lecturer")),
 
 @router.get("/exams/{exam_id}/clo-summary")
 def exam_clo_summary(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
-    get_exam_for(db, u, exam_id)
-    return rows(db, """SELECT c.clo_code, COUNT(*) AS n_evaluated, SUM(r.is_achieved) AS n_achieved
+    exam = get_exam_for(db, u, exam_id)
+    thresholds, _, _ = results.clo_thresholds(db, exam.class_section_id)
+    summary = rows(db, """SELECT c.id AS clo_id, c.clo_code, COUNT(*) AS n_evaluated, SUM(r.is_achieved) AS n_achieved
                        FROM attempt_clo_results r JOIN exam_attempts a ON a.id=r.attempt_id JOIN clos c ON c.id=r.clo_id
-                       WHERE a.exam_id=:e AND a.status='finished' GROUP BY c.clo_code ORDER BY c.clo_code""", e=exam_id)
+                       WHERE a.exam_id=:e AND a.status='finished' GROUP BY c.id, c.clo_code ORDER BY c.clo_code""", e=exam_id)
+    for row in summary:
+        row["pass_threshold_pct"] = thresholds.get(row.pop("clo_id"), settings.default_pass_threshold)
+    return summary
 
 
 @router.get("/class-sections/{cs_id}/clo-results")

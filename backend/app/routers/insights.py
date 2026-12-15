@@ -14,7 +14,7 @@ from .analytics import rows
 router = APIRouter(prefix="/api", tags=["UC-04 Hồ sơ SV & thống kê lớp"])
 
 def _analyzed_exams(db, cs_id):
-    return rows(db, """SELECT id, exam_title, assessment_type, exam_type, exam_date, max_score, publish_flag
+    return rows(db, """SELECT id, exam_title, assessment_type, exam_type, exam_date, max_score, publish_flag, moodle_results_state
                        FROM exams WHERE class_section_id=:cs AND status='Analyzed' ORDER BY COALESCE(exam_date, created_at), id""",
                 cs=cs_id)
 

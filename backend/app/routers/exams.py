@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..http_utils import attachment
-from ..deps import check_course_access, check_moodle_course, check_section_access, get_exam_for, require, lecturer_only
+from ..deps import check_course_access, check_moodle_course, check_section_access, get_exam_for, require, lecturer_only, require_reviewed_paper
 from ..models import ClassSection, Exam, ExamQuestion, Question, User
 from ..schemas import BlueprintIn, ExamIn, LinkQuizIn, PublishIn, QuizTimesIn, ReviewModeIn
 from ..services import blueprint as bp, lms, moodle, xml_export
@@ -23,6 +23,7 @@ def exam_dict(db: Session, e: Exam) -> dict:
             "exam_date": e.exam_date, "duration_minutes": e.duration_minutes, "max_score": float(e.max_score),
             "moodle_quiz_id": e.moodle_quiz_id, "moodle_offlinequiz_id": e.moodle_offlinequiz_id, "status": e.status, "publish_flag": e.publish_flag, "review_mode": e.review_mode or "full", "quiz_timeopen": e.quiz_timeopen, "quiz_timeclose": e.quiz_timeclose,
             "last_synced_at": e.last_synced_at, "class_section_id": e.class_section_id, "section_code": cs.section_code if cs else None,
+            "moodle_results_state": e.moodle_results_state,
             "is_template": cs is None, "source_exam_id": e.source_exam_id,
             "counts_for_clo": e.counts_for_clo, "parent_exam_id": e.parent_exam_id, "target_students": e.target_students,
             "moodle_course_id": cs.moodle_course_id if cs else None,
@@ -289,21 +290,18 @@ def link_quiz(exam_id: int, body: LinkQuizIn, u: User = Depends(lecturer_only), 
 @router.patch("/exams/{exam_id}/publish")
 def publish(exam_id: int, body: PublishIn, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
     e = get_exam_for(db, u, exam_id)
+    if body.publish:
+        require_reviewed_paper(db, e)
     if body.publish and e.status != "Analyzed":
         raise HTTPException(409, "Chỉ công bố được bài KT đã phân tích")
-    e.publish_flag = body.publish
-    db.commit()
-    out = {"id": exam_id, "publish_flag": e.publish_flag}
-    if not lms.configured():
-        out["moodle_error"] = "chưa cấu hình Web Service Moodle (MOODLE_URL, MOODLE_WS_TOKEN)"
-    elif not e.class_section.moodle_course_id:
-        out["moodle_error"] = "lớp học phần chưa gắn khóa học Moodle"
-    elif e.status == "Analyzed":
-        try:
-            out["moodle"] = lms.push_results(db, e)
-        except lms.MoodleWSError as ex:
-            out["moodle_error"] = str(ex)
-    return out
+    if not body.publish and e.status != "Analyzed" and not e.publish_flag and e.moodle_results_state is None:
+        return {"id": exam_id, "publish_flag": False, "moodle_results_state": None}
+    out = {"id": exam_id}
+    try:
+        out["moodle"] = lms.push_results(db, e, publish=body.publish)
+    except lms.MoodleWSError as ex:
+        out["moodle_error"] = str(ex)
+    return {**out, "publish_flag": e.publish_flag, "moodle_results_state": e.moodle_results_state}
 
 
 @router.patch("/exams/{exam_id}/review-mode")

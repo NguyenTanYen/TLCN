@@ -12,7 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..deps import get_exam_for, require, lecturer_only
+from ..deps import get_exam_for, require, lecturer_only, require_reviewed_paper
 from ..http_utils import attachment
 from ..models import Exam, User
 from ..services import omr, paper, results
@@ -54,6 +54,12 @@ def _paper(db: Session, u: User, exam_id: int) -> Exam:
     if e.exam_type != "paper":
         raise HTTPException(422, "Chỉ bài thi giấy mới in đề / chấm phiếu")
     return e
+
+
+def _check_editable_scans(db: Session, exam: Exam) -> None:
+    db.refresh(exam, with_for_update=True)
+    if exam.publish_flag or exam.moodle_results_state == "failed":
+        raise HTTPException(409, "Hãy thu hồi kết quả trên Moodle thành công trước khi thay đổi phiếu.")
 
 
 def _settings(e: Exam) -> dict:
@@ -393,6 +399,7 @@ async def scan_save(exam_id: int, files: list[UploadFile] = File(...), u: User =
 
 
 def _save_sheets(db: Session, e: Exam, exam_id: int, out: list, vs: dict) -> dict:
+    _check_editable_scans(db, e)
     roster, vid = _roster_ids(db, e), {v.version_code: v.id for v in e.versions}
     res = []
     for r in out:
@@ -445,8 +452,18 @@ class SheetPatch(BaseModel):
 @router.patch("/exams/{exam_id}/scan/sheets/{sheet_id}")
 def scan_sheet_fix(exam_id: int, sheet_id: int, body: SheetPatch, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
     e = _paper(db, u, exam_id)
-    if not db.execute(text("SELECT 1 FROM scan_sheets WHERE id=:i AND exam_id=:e"), {"i": sheet_id, "e": exam_id}).scalar():
+    _check_editable_scans(db, e)
+    sheet = db.execute(text("""SELECT status, student_code, version_code FROM scan_sheets
+                              WHERE id=:i AND exam_id=:e FOR UPDATE"""), {"i": sheet_id, "e": exam_id}).one_or_none()
+    if sheet is None:
         raise HTTPException(404, "Không có phiếu này")
+    vs = {v["version_code"]: v for v in paper.versions_data(db, e)}
+    roster = _roster_ids(db, e)
+    if sheet.status == "saved":
+        code = sheet.student_code if body.student_code is None else body.student_code.strip()
+        vcode = sheet.version_code if body.version_code is None else body.version_code.strip()
+        if problems := _problems(code, vcode, vs, roster):
+            raise HTTPException(422, " ".join(problems))
     upd, par = [], {"i": sheet_id}
     if body.student_code is not None:
         upd.append("student_code=:c"); par["c"] = body.student_code.strip()
@@ -456,8 +473,7 @@ def scan_sheet_fix(exam_id: int, sheet_id: int, body: SheetPatch, u: User = Depe
         upd.append("answers=:a"); par["a"] = json.dumps({str(k): (v or "").strip().upper()[:2] for k, v in body.answers.items()})
     if upd:
         db.execute(text(f"UPDATE scan_sheets SET {', '.join(upd)}, status='review' WHERE id=:i"), par)
-    vs = {v["version_code"]: v for v in paper.versions_data(db, e)}
-    out = _apply_sheet(db, e, sheet_id, vs, _roster_ids(db, e), {v.version_code: v.id for v in e.versions})
+    out = _apply_sheet(db, e, sheet_id, vs, roster, {v.version_code: v.id for v in e.versions})
     if out["status"] == "saved":
         _mark_synced(db, e)
     else:
@@ -468,6 +484,7 @@ def scan_sheet_fix(exam_id: int, sheet_id: int, body: SheetPatch, u: User = Depe
 @router.delete("/exams/{exam_id}/scan/sheets/{sheet_id}")
 def scan_sheet_drop(exam_id: int, sheet_id: int, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
     e = _paper(db, u, exam_id)
+    _check_editable_scans(db, e)
     r = db.execute(text("SELECT attempt_id FROM scan_sheets WHERE id=:i AND exam_id=:e"), {"i": sheet_id, "e": exam_id}).first()
     if not r:
         raise HTTPException(404, "Không có phiếu này")
@@ -488,21 +505,29 @@ class FinishIn(BaseModel):
 @router.post("/exams/{exam_id}/scan/finish")
 def scan_finish(exam_id: int, body: FinishIn = FinishIn(), u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
     e = _paper(db, u, exam_id)
+    _check_editable_scans(db, e)
+    if e.moodle_offlinequiz_id:
+        raise HTTPException(409, "Hãy hoàn tất chấm phiếu trên Moodle và đồng bộ kết quả về hệ thống.")
+    require_reviewed_paper(db, e)
+    n_saved = len(db.execute(text("SELECT id FROM scan_sheets WHERE exam_id=:e AND status='saved' FOR UPDATE"),
+                             {"e": exam_id}).all())
+    if not n_saved:
+        raise HTTPException(409, "Chưa có phiếu hợp lệ để hoàn tất chấm.")
     was_analyzed = e.status == "Analyzed"
-    roster = _roster_ids(db, e)
     n_abs = 0
     if body.mark_absent:
-        for code, (sid, _n) in roster.items():
-            if not db.execute(text("SELECT 1 FROM exam_attempts WHERE exam_id=:e AND student_id=:s"), {"e": exam_id, "s": sid}).scalar():
-                db.execute(text("INSERT INTO exam_attempts (exam_id, student_id, source, status, total_score) VALUES (:e, :s, 'scan', 'absent', 0)"),
-                           {"e": exam_id, "s": sid}); n_abs += 1
-    n_saved = db.execute(text("SELECT COUNT(*) FROM scan_sheets WHERE exam_id=:e AND status='saved'"), {"e": exam_id}).scalar()
-    n_review = db.execute(text("SELECT COUNT(*) FROM scan_sheets WHERE exam_id=:e AND status='review'"), {"e": exam_id}).scalar()
+        n_abs = db.execute(text("""
+            INSERT INTO exam_attempts (exam_id, student_id, source, status, total_score)
+            SELECT :e, en.student_id, 'scan', 'absent', 0
+            FROM enrollments en
+            WHERE en.class_section_id=:cs AND NOT EXISTS (
+                SELECT 1 FROM exam_attempts a WHERE a.exam_id=:e AND a.student_id=en.student_id)
+        """), {"e": exam_id, "cs": e.class_section_id}).rowcount
     db.execute(text("INSERT INTO sync_runs (exam_id, kind, status, finished_at, n_attempts, n_absent, message) VALUES (:e,'scan','success',NOW(),:n,:a,:m)"),
-               {"e": exam_id, "n": n_saved, "a": n_abs, "m": f"Hoàn tất chấm phiếu: {n_saved} phiếu đã chấm, {n_review} phiếu còn chờ xử lý"})
+               {"e": exam_id, "n": n_saved, "a": n_abs, "m": f"Hoàn tất chấm phiếu: {n_saved} phiếu đã chấm"})
     e.status = "Synced"; e.last_synced_at = datetime.now()
     db.commit()
-    res = {"saved": n_saved, "review": n_review, "absent": n_abs}
+    res = {"saved": n_saved, "review": 0, "absent": n_abs}
     if (body.analyze and n_saved) or was_analyzed:
         res["analysis"] = results.analyze_exam(db, exam_id)
     return res
@@ -511,6 +536,10 @@ def scan_finish(exam_id: int, body: FinishIn = FinishIn(), u: User = Depends(lec
 @router.post("/exams/{exam_id}/scan/commit")
 def scan_commit(exam_id: int, body: CommitIn, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
     e = _paper(db, u, exam_id)
+    _check_editable_scans(db, e)
+    if e.moodle_offlinequiz_id:
+        raise HTTPException(409, "Hãy chấm phiếu trên Moodle và đồng bộ kết quả về hệ thống.")
+    require_reviewed_paper(db, e)
     was_analyzed = e.status == "Analyzed"
     vs = {v["version_code"]: v for v in paper.versions_data(db, e)}
     vid = {v.version_code: v.id for v in e.versions}

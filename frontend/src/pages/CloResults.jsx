@@ -31,7 +31,7 @@ export default function CloResults() {
           <h1>Kết quả chuẩn đầu ra môn học – lớp {cs?.section_code}</h1><p className="muted">{r.course} · {r.semester} · GV {cs?.lecturer}</p></div>
         <ActionButton className="btn primary" onRun={() => api.download(`/api/reports/class-sections/${id}/bm6.xlsx`, `BM6_${cs?.section_code || id}.xlsx`)}>⬇ Xuất biểu mẫu kết quả của lớp (.xlsx)</ActionButton>
       </div>
-      <PageHelp id="cloresults"><p>Trang này cho biết <b>cả lớp</b> đã đạt từng chuẩn đầu ra môn học (CLO) hay chưa: có bao nhiêu sinh viên đạt so với chỉ tiêu. Hệ thống không chấm CLO riêng cho từng sinh viên.</p>
+      <PageHelp id="cloresults"><p>Hệ thống đối chiếu điểm trên các câu đo CLO của từng sinh viên với ngưỡng đạt, rồi tổng hợp số lượt đạt của lớp để so với chỉ tiêu.</p>
       <ul><li><b>BM6a</b>: đặt kế hoạch (ngưỡng đạt, chỉ tiêu, bài nào được tính).</li><li><b>BM6b</b>: kết quả tổng hợp của lớp.</li><li><b>BM6c/6d</b>: bảng điểm làm minh chứng. Nút "Xuất bộ BM6" tải về các biểu mẫu này dạng Excel.</li></ul></PageHelp>
       {!r.has_data && <div className="alert amber">Lớp chưa có bài kiểm tra nào được phân tích – kết quả CĐR sẽ xuất hiện sau khi đồng bộ/nhập phiếu và phân tích.</div>}
       <Flow steps={[
@@ -129,23 +129,33 @@ function Evidence({ cs, clo, onClose }) {
 
 function PlanForm({ clo, semester_id, onClose, onSaved }) {
   const p = clo.plan || {}
-  const [f, setF] = useState({ assessments_text: p.assessments_text || '', evidence_type: p.evidence_type || 'final', method: p.method || 'Bài KT trắc nghiệm',
-    cycle: p.cycle || '1 lần/HK', pass_threshold_pct: p.pass_threshold_pct ?? 60, target_pct: p.target_pct ?? 70 })
+  const initial = { assessments_text: p.assessments_text || '', evidence_type: p.evidence_type || 'final', method: p.method || 'Bài KT trắc nghiệm',
+    cycle: p.cycle || '1 lần/HK', pass_threshold_pct: p.pass_threshold_pct ?? 60, target_pct: p.target_pct ?? 70 }
+  const [f, setF] = useState(initial)
   const set = k => e => setF({ ...f, [k]: e.target.value })
+  const validPct = value => String(value).trim() !== '' && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100
+  const passOk = validPct(f.pass_threshold_pct), targetOk = validPct(f.target_pct)
+  const changed = Object.keys(initial).some(k => String(initial[k]) !== String(f[k]))
+  const close = () => {
+    if (!changed || window.confirm('Bỏ các thay đổi chưa lưu trong kế hoạch đánh giá?')) onClose()
+  }
   return (
-    <Modal title={`Kế hoạch đánh giá ${clo.clo_code}`} onClose={onClose}>
+    <Modal title={`Kế hoạch đánh giá ${clo.clo_code}`} onClose={close}>
       <Field label="Các bài kiểm tra có CĐR"><input value={f.assessments_text} onChange={set('assessments_text')} /></Field>
       <Field label="Bài KT lấy minh chứng"><select value={f.evidence_type} onChange={set('evidence_type')}>
         {Object.entries(EVID).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
       <div className="grid2">
         <Field label="Phương pháp"><input value={f.method} onChange={set('method')} /></Field>
         <Field label="Chu kỳ"><input value={f.cycle} onChange={set('cycle')} /></Field>
-        <Field label="Ngưỡng đạt của SV (% điểm tối đa)"><input type="number" min="0" max="100" value={f.pass_threshold_pct} onChange={set('pass_threshold_pct')} /></Field>
-        <Field label="Chỉ tiêu mong muốn (% SV đạt)"><input type="number" min="0" max="100" value={f.target_pct} onChange={set('target_pct')} /></Field>
+        <Field label="Ngưỡng đạt của SV (% điểm tối đa)" hint={!passOk && 'Nhập một số từ 0 đến 100.'}><input type="number" min="0" max="100" step="0.01"
+          required aria-invalid={!passOk} value={f.pass_threshold_pct} onChange={set('pass_threshold_pct')} /></Field>
+        <Field label="Chỉ tiêu mong muốn (% SV đạt)" hint={!targetOk && 'Nhập một số từ 0 đến 100.'}><input type="number" min="0" max="100" step="0.01"
+          required aria-invalid={!targetOk} value={f.target_pct} onChange={set('target_pct')} /></Field>
       </div>
       <p className="muted">Khi lưu, hệ thống tự phân tích lại các bài kiểm tra đã phân tích của môn trong học kỳ để kết quả CLO – PI – PLO áp dụng ngưỡng/chỉ tiêu mới.</p>
       <div className="row"><span className="grow" /><ActionButton className="btn primary"
-        disabled={!(Number(f.pass_threshold_pct) >= 0 && Number(f.pass_threshold_pct) <= 100 && Number(f.target_pct) >= 0 && Number(f.target_pct) <= 100) || !f.method.trim() || !f.cycle.trim()}
+        disabled={!passOk || !targetOk || !f.method.trim() || !f.cycle.trim()}
+        confirm="Lưu kế hoạch và tính lại các bài đã phân tích của môn trong học kỳ này?"
         okMsg={r => `Đã lưu kế hoạch${r?.reanalyzed_exams ? ` · phân tích lại ${r.reanalyzed_exams} bài kiểm tra` : ''}`}
         onRun={async () => { const r = await api.put('/api/clo-plans', { ...f, clo_id: clo.id, semester_id, pass_threshold_pct: Number(f.pass_threshold_pct), target_pct: Number(f.target_pct) }); onSaved(); return r }}>Lưu</ActionButton></div>
     </Modal>

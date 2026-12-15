@@ -32,6 +32,17 @@ def test_level_thresholds():
     assert relevance.level(0.25) == "off"
 
 
+def test_syllabus_requires_a_whole_phrase_or_acronym_for_data_warehouse():
+    code = "DAWH430784"
+    assert relevance.syllabus_hit(code, ["Phân tích MÔ HÌNH\nĐA CHIỀU"])
+    assert relevance.syllabus_hit(code, ["Run an ETL-based job"])
+    assert not relevance.syllabus_hit(code, ["Footnote about retention and a star-shaped logo"])
+    assert not relevance.syllabus_hit(code, ["Athletic assessment and data analysis"])
+    assert relevance.syllabus_hit("OTHER", ["General assessment"]) is None
+    assert relevance._level(0.9, False) == "off"
+    assert relevance._level(0.9, None) == "ok"
+
+
 def test_generic_english_words_are_not_course_specific_terms():
     for t in ("where", "while", "system", "allow", "error_message"):
         assert not relevance.specific(t)

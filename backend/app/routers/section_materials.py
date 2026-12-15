@@ -155,8 +155,8 @@ def accept_material(cs_id: int, material_id: int, db: Session = Depends(get_db),
     m = db.get(SectionMaterial, material_id)
     if not m or m.class_section_id != cs_id:
         raise HTTPException(404, "Không tìm thấy học liệu của lớp học phần này")
-    if m.status != "rejected":
-        raise HTTPException(409, "Học liệu này không ở trạng thái bị từ chối")
+    if m.status != "rejected" and (m.status != "ready" or relevance.verdict(db, m) is None):
+        raise HTTPException(409, "Chỉ xác nhận học liệu đang được cảnh báo không đúng môn")
     m.status, m.error, m.relevance_ok = "ready", None, True
     db.commit()
     index.enqueue(cs_id)
@@ -233,11 +233,13 @@ async def upload_material(cs_id: int, file: UploadFile = File(...), title: str =
     except index.MaterialError:
         passages = []
     by_page: dict[int, list[str]] = {}
+    bodies: dict[int, list[str]] = {}
     for ps in passages:
         if ps.body.strip():
             by_page.setdefault(ps.page, []).append(f"{ps.title} {ps.body}")
+            bodies.setdefault(ps.page, []).append(ps.body)
     texts = [" ".join(v) for v in by_page.values()]
-    warn_topic = relevance.check_upload(db, cs_id, texts) if texts else None
+    warn_topic = relevance.check_upload(db, cs_id, texts, body_pages=[" ".join(v) for v in bodies.values()]) if texts else None
     sh = duplicate.shingles(texts) if texts else frozenset()
     ttl = (title.strip() or name.rsplit(".", 1)[0])[:255]
     if not confirm:
@@ -251,12 +253,13 @@ async def upload_material(cs_id: int, file: UploadFile = File(...), title: str =
 
     def push(cs):
         if original is None:
-            out = publish.push_to_class(db, cs, data, name, ttl, material_type, max(0, week), u.id)
+            out = publish.push_to_class(db, cs, data, name, ttl, material_type, max(0, week), u.id,
+                                        relevance_ok=bool(warn_topic))
         else:
             odata, oname, ohash = original
             out = publish.push_to_class(db, cs, data, convert.pdf_name(oname), ttl, material_type, max(0, week), u.id,
                                         resource_name=ttl[:250 - len(convert.PDF_SUFFIX)] + convert.PDF_SUFFIX,
-                                        origin_name=oname, origin_hash=ohash)
+                                        origin_name=oname, origin_hash=ohash, relevance_ok=bool(warn_topic))
             try:
                 publish.push_original(cs, odata, oname, ttl, max(0, week))
                 out["note"] += " (đã đổi sang PDF, kèm tệp gốc)"
@@ -264,9 +267,6 @@ async def upload_material(cs_id: int, file: UploadFile = File(...), title: str =
                 out["note"] += f" (đã đổi sang PDF, nhưng chưa đăng được tệp gốc: {ex})"
             if warning:
                 out["note"] += f". Lưu ý: {warning}"
-        if warn_topic and (m := db.get(SectionMaterial, out["material_id"])):
-            m.relevance_ok = True
-            db.commit()
         return out
     return {"results": _run(db, targets, push)}
 

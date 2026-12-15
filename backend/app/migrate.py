@@ -1,5 +1,6 @@
 from sqlalchemy import text
 
+from .config import settings
 from .database import engine
 
 
@@ -37,6 +38,7 @@ NEW_COLUMNS = [
     ("program_courses", "knowledge_block", "VARCHAR(150) NULL COMMENT 'Khối kiến thức, VD Kiến thức cơ sở ngành'"),
     ("program_courses", "is_elective", "BOOLEAN NOT NULL DEFAULT FALSE COMMENT '1 = học phần tự chọn'"),
     ("pi_courses", "level", "VARCHAR(2) NULL COMMENT 'Mức đáp ứng của học phần với PI: I, R, M hoặc trình độ 1–6 (Phụ lục II)'"),
+    ("exams", "moodle_results_state", "VARCHAR(10) NULL AFTER publish_flag"),
     ("exams", "review_mode", "VARCHAR(10) NOT NULL DEFAULT 'full' COMMENT 'Sau khi làm xong SV được xem: full = đủ (đúng/sai, đáp án, lời giải); result = điểm và đúng/sai; score = chỉ điểm' AFTER publish_flag"),
     ("exams", "quiz_timeopen", "BIGINT NULL COMMENT 'Giờ mở Quiz trên Moodle (unix, NULL = không giới hạn)' AFTER review_mode"),
     ("exams", "quiz_timeclose", "BIGINT NULL COMMENT 'Giờ đóng Quiz trên Moodle (unix, NULL = không đóng)' AFTER quiz_timeopen"),
@@ -363,6 +365,8 @@ def run() -> None:
         if done:
             print("Đã nâng cấp CSDL:", "; ".join(done))
     except Exception as ex:
+        if settings.app_env == "production":
+            raise
         print("Bỏ qua nâng cấp CSDL:", ex)
         return
     try:

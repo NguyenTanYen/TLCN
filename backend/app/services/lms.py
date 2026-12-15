@@ -371,7 +371,29 @@ def student_view(data: dict, review_mode: str | None) -> dict:
     return out
 
 
-def push_results(db: Session, exam: Exam) -> dict:
+def push_results(db: Session, exam: Exam, *, publish: bool | None = None) -> dict:
+    # Serialize sends and withdrawals for the same exam. Otherwise an earlier
+    # request can reach Moodle after a later one and undo its visibility change.
+    db.refresh(exam, with_for_update=True)
+    if publish is not None:
+        exam.publish_flag = publish
+    try:
+        res = _send_results(db, exam)
+    except MoodleWSError:
+        exam.moodle_results_state = "failed"
+        db.commit()
+        raise
+    # The Moodle plugin updates visibility for the whole exam even when some
+    # student accounts could not be matched. That still confirms a withdrawal.
+    exam.moodle_results_state = (
+        "partial" if exam.publish_flag and (res["saved"] < res["sent"] or res["notfound"]) else "synced"
+    )
+    state = exam.moodle_results_state
+    db.commit()
+    return {**res, "moodle_results_state": state}
+
+
+def _send_results(db: Session, exam: Exam) -> dict:
     cs = exam.class_section
     if not cs.moodle_course_id:
         raise MoodleWSError("Lớp học phần chưa gắn với khóa học Moodle (moodle_course_id)")

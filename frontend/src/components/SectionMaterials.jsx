@@ -93,12 +93,15 @@ export default function SectionMaterials({ cs, canEdit }) {
             <td><Badge tone={tone}>{label}</Badge>
               {m.status === 'ready' && m.indexed_at && <div className="muted small">{fmtTime(m.indexed_at)}</div>}
               {m.status === 'ready' && m.relevance?.level === 'low' && <div className="small neg">Ít liên quan đến môn ({Math.round(m.relevance.share * 100)}% số trang) – kiểm tra lại tệp có đúng môn không.</div>}
-              {m.status === 'ready' && m.relevance?.level === 'off' && <div className="small neg">Có vẻ không thuộc môn này (chỉ {Math.round(m.relevance.share * 100)}% số trang liên quan) – hệ thống không dùng tệp này để gợi ý trang ôn tập. Nên bỏ chọn nếu là tệp của môn khác.</div>}
+              {m.status === 'ready' && m.relevance?.level === 'off' && <div className="small neg">
+                {m.relevance.syllabus_hit === false ? 'Chưa thấy thuật ngữ đặc trưng của môn trong nội dung.' :
+                  `Chỉ ${Math.round(m.relevance.share * 100)}% số trang có từ khóa liên quan.`} Hệ thống chưa dùng tệp này để gợi ý ôn tập.
+              </div>}
               {m.status === 'ready' && m.duplicate && <div className="small neg">Trùng {Math.round(m.duplicate.share * 100)}% nội dung với “{m.duplicate.title}” – hệ thống không dùng bản này để gợi ý trang (tránh hiện hai lần cùng một trang). Nên bỏ chọn một trong hai.</div>}
               {m.error && <div className="small neg" title={m.error}>{m.error.length > 140 ? `${m.error.slice(0, 140)}…` : m.error}</div>}</td>
             <td className="num-c">{m.n_pages ?? '—'}</td>
             {canEdit && <td className="row gap">
-              {m.status === 'rejected' && <ActionButton className="btn sm" okMsg="Đã dùng học liệu này"
+              {(m.status === 'rejected' || (m.status === 'ready' && m.relevance?.level === 'off')) && <ActionButton className="btn sm" okMsg="Đã dùng học liệu này"
                 confirm="Tài liệu này bị đánh giá là không đúng môn. Vẫn dùng để gợi ý trang ôn tập?"
                 onRun={async () => { await api.post(`/api/class-sections/${id}/materials/${m.id}/accept`); list.reload() }}>Vẫn dùng</ActionButton>}
               {['ready', 'failed'].includes(m.status) && m.source === 'moodle' && <ActionButton className="btn sm" title="Nạp lại (sau khi sửa tệp trên Moodle hoặc khi nạp bị lỗi)"

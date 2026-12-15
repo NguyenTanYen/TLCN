@@ -341,7 +341,9 @@ def _render_evidence(ws, c: dict, cs: dict, unit: str, *, with_names=False, extr
         if varying:
             f_cnt = f"=SUMPRODUCT(({rng}<>\"\")*({rng}+1E-9>={L(jm)}{top + 3}:{L(jm)}{end}*{thr:g}/100))"
         else:
-            f_cnt = f'=COUNTIF({rng},">={round(t["qmax"] * thr / 100, 4):g}")'
+            # A decimal embedded in COUNTIF's text criterion is parsed using the
+            # spreadsheet application's locale. Compare numbers directly instead.
+            f_cnt = f'=SUMPRODUCT(ISNUMBER({rng})*({rng}>={t["qmax"]:g}*{thr:g}/100-1E-9))'
         _put(ws, f"{L(jq)}{cnt}", f_cnt, bold=True, italic=True, align=CENTER, box=True)
         _put(ws, f"{L(jq)}{rate}", f"=IF({n_ref}>0,{L(jq)}{cnt}/{n_ref},0)", bold=True, italic=True, align=CENTER, box=True).number_format = "0.00%"
         for i, (lab, f) in enumerate([(f"Tổng số SV thực hiện bài KT{k + 1}", f"={n_ref}"),

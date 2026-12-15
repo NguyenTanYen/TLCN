@@ -94,7 +94,9 @@ fieldset.field { border: 0; padding: 0; margin-inline: 0; min-width: 0; } fields
 .bar { background: #f2f4f7; height: 12px; border-radius: 6px; overflow: hidden; } .bar i { display: block; height: 100%; background: #f59e0b; } .bar i.ok { background: var(--green); }
 .path { padding-left: 18px; } .path > li { margin-bottom: 14px; } .prio { background: var(--amber-soft); color: var(--amber); border-radius: 6px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
 
-.modal-bg { position: fixed; inset: 0; background: rgba(16,24,40,.45); display: grid; grid-template-columns: minmax(0, 1fr); place-items: start center; padding: 40px 16px; overflow: auto; z-index: 50; }
+.modal-bg { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; color: inherit; background: transparent; padding: 40px 16px; overflow: auto; }
+.modal-bg[open] { display: grid; grid-template-columns: minmax(0, 1fr); place-items: start center; }
+.modal-bg::backdrop { background: rgba(16,24,40,.45); }
 .modal { background: #fff; border-radius: 12px; width: min(620px, 100%); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
 .modal.wide { width: min(1180px, 100%); }
 .modal.sm { width: min(440px, 100%); } .modal.md { width: min(860px, 100%); }
@@ -387,6 +389,7 @@ body { background: var(--bg); }
 .puser b { display: block; font-size: 13.5px; } .puser small { display: block; opacity: .9; }
 .puser .avatar { width: 44px; height: 44px; flex: none; font-size: 15px; }
 .pnav { padding: 10px 0 24px; }
+.pnav-toggle, .exam-next-mobile { display: none; }
 .pgroup { padding: 12px 0 4px; }
 .pcap { display: block; padding: 0 16px 6px; font-size: 12.5px; font-weight: 700; color: var(--accent); text-transform: uppercase; }
 .pgroup a { display: block; padding: 9px 16px 9px 28px; color: #fff; font-size: 14px; border-left: 4px solid transparent; }
@@ -416,10 +419,18 @@ body { background: var(--bg); }
   .portal { grid-template-columns: 1fr; }
   .psb { position: static; height: auto; flex-direction: row; align-items: center; flex-wrap: wrap; padding: 6px 10px; gap: 4px 12px; }
   .plogo { padding: 4px 0; border: 0; } .plogo small, .puser { display: none; }
-  .pnav { display: flex; flex-direction: row; flex: 1 0 100%; overflow-x: auto; white-space: nowrap; padding: 0; }
-  .pgroup { display: flex; flex-direction: row; } .pcap { display: none; } .pnav a { padding: 8px 12px; border-left: 0; border-bottom: 3px solid transparent; } .pnav a.active { border-bottom-color: var(--accent); }
+  .pnav-toggle { display: grid; text-align: left; gap: 2px; margin-left: auto; max-width: 55%; padding: 7px 12px; font: inherit; color: #fff; background: transparent; border: 1px solid #fff9; border-radius: 4px; cursor: pointer; }
+  .pnav-toggle small { color: var(--accent); }
+  .pnav { display: none; flex: 1 0 100%; padding: 0 0 8px; }
+  .pnav.expanded { display: block; }
+  .pnav a { padding: 8px 12px 8px 20px; }
+  .pnav-toggle:focus-visible, .pnav a:focus-visible { outline-color: #fff; outline-offset: -2px; }
   .ptop { padding-left: 16px; } .ptitle { font-size: 15px; }
   .pmain .main { padding: 16px; }
+}
+@media (max-width: 600px) {
+  .section-exams .exam-next-desktop { display: none; }
+  .exam-next-mobile { display: block; margin-top: 8px; }
 }
 
 /* ===== Giao diện quản trị: bảng cân đối, thanh lọc thẳng hàng ===== */

@@ -4,7 +4,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..deps import get_exam_for, require
+from ..deps import get_exam_for, require, require_reviewed_paper
 from ..models import User
 from ..services import lms, moodle, results
 
@@ -83,7 +83,8 @@ def sync_moodle(exam_id: int, analyze: bool = True, u: User = Depends(require("a
 
 @router.post("/exams/{exam_id}/analyze")
 def analyze(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
-    get_exam_for(db, u, exam_id)
+    e = get_exam_for(db, u, exam_id)
+    require_reviewed_paper(db, e)
     if not db.execute(text("SELECT COUNT(*) FROM exam_attempts WHERE exam_id=:e"), {"e": exam_id}).scalar():
         raise HTTPException(409, "Chưa có dữ liệu bài làm – hãy đồng bộ kết quả từ Moodle trước")
     return results.analyze_exam(db, exam_id)

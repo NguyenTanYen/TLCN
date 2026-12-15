@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Badge, Card, Loading, Stat } from '../components/ui'
+import { Badge, Card, Loading, Stat, publicationStatus } from '../components/ui'
 import { RadarChart } from '../components/ChartKit'
 import { useApi } from '../hooks'
 
@@ -72,7 +72,7 @@ function ExamBlock({ e }) {
         <Stat label="Điểm" value={`${e.score} / ${e.max_score}`} sub={`TB lớp ${e.class_mean}`} tone={e.score >= e.max_score / 2 ? 'green' : 'red'} />
         <Stat label="Xếp hạng trong lớp" value={`${e.rank}/${e.n_finished}`} sub="theo điểm, SV dự thi" />
         <Stat label="Trả lời" value={`${cnt('correct')} đúng`} sub={`${cnt('wrong')} sai · ${cnt('blank')} bỏ trống`} />
-        <Stat label="Hiển thị cho SV trên Moodle" value={e.publish_flag ? 'Đã công bố' : 'Đang bảo lưu'} sub={e.source === 'paper' || e.source === 'scan' ? 'bài làm trên giấy' : 'bài làm Moodle'} tone={e.publish_flag ? 'green' : ''} />
+        <Stat label="Trạng thái công bố của bài" value={publicationStatus(e)[0]} sub={e.source === 'paper' || e.source === 'scan' ? 'bài làm trên giấy' : 'bài làm Moodle'} tone={publicationStatus(e)[1]} />
       </div>
       {e.review?.length > 0 && <PaperReview e={e} />}
       <Mesh e={e} byChap={byChap} />

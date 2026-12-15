@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..http_utils import attachment
-from ..deps import check_section_access, current_user, get_exam_for, require
+from ..deps import check_section_access, current_user, get_exam_for, require, require_reviewed_paper
 from ..models import PLOResult, User
 from ..schemas import PLONarrativeIn
 from ..services import reports_excel, reports_word, results
@@ -25,6 +25,7 @@ def bm6(cs_id: int, u: User = Depends(require("admin", "lecturer")), db: Session
 @router.get("/exams/{exam_id}/bm6c.xlsx")
 def bm6_exam(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
     e = get_exam_for(db, u, exam_id)
+    require_reviewed_paper(db, e)
     if e.status != "Analyzed":
         raise HTTPException(409, "Bài kiểm tra chưa được phân tích – đồng bộ/nhập phiếu và phân tích trước khi xuất bảng minh chứng")
     cs = check_section_access(db, u, e.class_section_id)

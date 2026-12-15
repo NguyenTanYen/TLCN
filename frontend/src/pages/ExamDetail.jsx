@@ -4,7 +4,7 @@ import { Histogram, ItemScatter } from '../components/ChartKit'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, auth, coursesLabel, fmtNum, fmtPct } from '../api'
 import { C } from '../charts'
-import { Achieved, ActionButton, Badge, Card, Crumbs, Field, Flow, Loading, Stat, diClass, pClass } from '../components/ui'
+import { Achieved, ActionButton, Badge, Card, Crumbs, Field, Flow, Loading, Stat, diClass, pClass, publicationStatus, useToast } from '../components/ui'
 import { ManualGrades } from '../components/ManualExam'
 import { RubricGrades } from '../components/Rubric'
 import PaperSystem from '../components/PaperSystem'
@@ -89,6 +89,8 @@ export default function ExamDetail() {
   const [copy, setCopy] = useState(false)
   const [step, setStep] = useState(null)
   const first = useRef(null)
+  const toast = useToast()
+  const [sending, setSending] = useState(false)
   const e = exam.data
   if (!e) return <Loading {...exam} />
   if (e.is_template) return <ExamTemplate e={e} reload={exam.reload} />
@@ -108,13 +110,31 @@ export default function ExamDetail() {
     !manual && !paper && { k: 'collect', label: 'Lấy bài làm & phân tích', sub: `${e.n_attempts} bài làm · ${e.n_absent} vắng`, done: analyzed },
     { k: 'results', label: 'Kết quả', sub: analyzed ? 'Điểm, câu hỏi, chuẩn đầu ra, sinh viên' : 'Có sau khi phân tích', done: analyzed },
   ]
+  const [publishLabel, publishTone] = publicationStatus(e)
+  const needsRetry = ['failed', 'partial'].includes(e.moodle_results_state) || (e.publish_flag && !e.moodle_results_state)
+  const setPublication = async publish => {
+    setSending(true)
+    try {
+      const r = await api.patch(`/api/exams/${e.id}/publish`, { publish })
+      await exam.reload()
+      if (r.moodle_error) toast(`Moodle chưa xác nhận: ${r.moodle_error}`, 'red')
+      else if (r.moodle_results_state === 'partial') toast(`Moodle chỉ nhận ${r.moodle.saved}/${r.moodle.sent} kết quả. Kiểm tra tài khoản rồi gửi lại.`, 'amber')
+      else toast(publish ? 'Moodle đã nhận công bố' : 'Moodle đã nhận thu hồi')
+    } catch (error) {
+      toast(error.message, 'red')
+      await exam.reload()
+    } finally { setSending(false) }
+  }
   const publish = <div className="pub">
     <span className="small muted">Công bố cho SV</span>
-    {e.publish_flag ? <Badge tone="amber">SV đã xem được kết quả</Badge> : <Badge>Đang bảo lưu kết quả</Badge>}
+    <span role="status"><Badge tone={publishTone}>{publishLabel}</Badge></span>
     {!manual && <ReviewMode e={e} onDone={exam.reload} />}
-    <ActionButton className={e.publish_flag ? 'btn sm' : 'btn sm primary'} disabled={!analyzed} title={analyzed ? 'Gửi kết quả CLO sang Moodle để SV xem tại khóa học' : 'Cần phân tích bài trước'}
-      okMsg={r => (r.publish_flag ? 'Đã công bố cho SV' : 'Đã thu hồi') + (r.moodle ? ` – Moodle đã nhận ${r.moodle.saved} kết quả` : r.moodle_error ? ` – chưa gửi được lên Moodle: ${r.moodle_error}` : '')}
-      onRun={async () => { const r = await api.patch(`/api/exams/${e.id}/publish`, { publish: !e.publish_flag }); exam.reload(); return r }}>{e.publish_flag ? 'Thu hồi công bố' : 'Công bố kết quả lên Moodle'}</ActionButton>
+    {(needsRetry || e.publish_flag) && <button type="button" className={needsRetry ? 'btn sm primary' : 'btn sm'} disabled={!analyzed || sending}
+      onClick={() => setPublication(e.publish_flag)}>Gửi lại lên Moodle</button>}
+    <button type="button" className={e.publish_flag || needsRetry ? 'btn sm' : 'btn sm primary'} disabled={!analyzed || sending}
+      title={analyzed ? undefined : 'Cần phân tích bài trước'} onClick={() => setPublication(!e.publish_flag)}>
+      {sending ? 'Đang gửi…' : e.publish_flag ? 'Thu hồi công bố' : 'Công bố kết quả lên Moodle'}
+    </button>
   </div>
   return (
     <>
@@ -224,7 +244,7 @@ function Collect({ e, reload, onDone }) {
     <p className="mt"><b>{e.n_attempts}</b> bài làm · <b>{e.n_absent}</b> vắng{e.last_synced_at && <span className="muted"> · đồng bộ lần gần nhất {e.last_synced_at.replace('T', ' ')}</span>}</p>
     <div className="row gap wrap mt">
       <ActionButton className="btn sm" disabled={e.status !== 'Analyzed' || !e.moodle_course_id} okMsg={r => `Moodle đã nhận ${r.saved}/${r.sent} kết quả${r.notfound.length ? ` – không tìm thấy: ${r.notfound.join(', ')}` : ''}`}
-        onRun={() => api.post(`/api/exams/${e.id}/moodle/push-results`)}>⇪ Gửi lại kết quả lên Moodle</ActionButton>
+        onRun={async () => { try { return await api.post(`/api/exams/${e.id}/moodle/push-results`) } finally { await reload() } }}>⇪ Gửi lại kết quả lên Moodle</ActionButton>
     </div>
     <MoreActions e={e} reload={reload} />
   </Card>
@@ -261,7 +281,7 @@ function CloTrace({ e, reload }) {
   const qs = e.questions.filter(q => !q.is_cancelled)
   const total = qs.reduce((a, q) => a + q.points, 0) || 1
   const codes = [...new Set(qs.flatMap(q => (q.clos || '').split(', ').filter(Boolean)))].sort()
-  const rate = c => { const r = (st.data || []).find(x => x.clo_code === c); return r && r.n_evaluated ? { n: Number(r.n_evaluated), ok: Number(r.n_achieved) } : null }
+  const rate = c => (st.data || []).find(x => x.clo_code === c && x.n_evaluated)
   return <Card title="Câu hỏi → chuẩn đầu ra (CLO) → kết quả của lớp" actions={<ActionButton className={`btn sm ${e.counts_for_clo ? '' : 'ghost'}`} title="Gộp bài này vào kết quả CLO của lớp (PI, PLO)"
     okMsg={r => r.counts_for_clo ? 'Bài này được tính vào kết quả của lớp' : 'Bài này không còn được tính vào kết quả của lớp'}
     onRun={async () => { const r = await api.patch(`/api/exams/${e.id}/evidence`, { counts_for_clo: !e.counts_for_clo }); reload(); return r }}>
@@ -274,7 +294,8 @@ function CloTrace({ e, reload }) {
         <div className="qchips">{q.map(x => <span key={x.question_id} className="qchip" title={x.content}>C{x.order_index}</span>)}</div>
         <div><b>{c}</b>{b?.description && <small className="clip2">{b.description}</small>}</div>
         <div><b>{Math.round(pts * 100) / 100} đ</b><small>{Math.round(100 * pts / total)}% bài</small></div>
-        <div>{r ? <><b>{r.ok}/{r.n} SV · {Math.round(100 * r.ok / r.n)}%</b><small>đạt khi ≥ {Number(b?.pass_threshold_pct ?? 50)}% điểm CLO</small></>
+        <div>{r ? <><b>{r.n_achieved}/{r.n_evaluated} SV · {Math.round(100 * r.n_achieved / r.n_evaluated)}%</b>
+          <small>{r.pass_threshold_pct == null ? 'Chưa tải được ngưỡng đạt' : `đạt khi ≥ ${r.pass_threshold_pct}% điểm CLO`}</small></>
           : <span className="muted small">{analyzed ? '—' : 'chưa phân tích'}</span>}</div>
         <div>{b?.n_evaluated ? <><b>{fmtPct(b.achieved_pct)}</b> <Achieved ok={Number(b.achieved_pct) + 1e-9 >= Number(b.target_pct)} /><small>chỉ tiêu {Number(b.target_pct)}% SV</small></>
           : <span className="muted small">{analyzed && e.counts_for_clo && b?.evidence_type && b.evidence_type !== 'any' && b.evidence_type !== e.assessment_type
@@ -383,7 +404,7 @@ function PageRow({ e, r, p, openPage, onReview }) {
       [{p.found_by === 'bm25' ? 'BM25' : 'Embedding'}{p.cosine != null ? ` · cos ${p.cosine.toFixed(2)}` : p.gate === 'lexical' ? ' · cổng từ khóa' : ''}]</span>
     {p.verdict === 'ok' ? <><Badge tone="green">GV xác nhận đúng</Badge><ActionButton className="btn sm ghost" okMsg="Đã bỏ đánh giá" onRun={put(null)}>↺</ActionButton></>
       : <><ActionButton className="btn sm ghost" title="Trang này giúp ôn đúng kiến thức của câu" okMsg="Đã ghi: trang đúng" onRun={put('ok')}>✓ Đúng</ActionButton>
-        <ActionButton className="btn sm ghost" title="Trang không liên quan: bỏ khỏi gợi ý, hệ thống lấy trang kế tiếp" okMsg={e.publish_flag ? 'Đã bỏ trang – bấm Công bố lại để SV thấy thay đổi' : 'Đã bỏ trang – SV sẽ không nhận trang này khi công bố'} onRun={put('reject')}>✕ Sai</ActionButton></>}
+        <ActionButton className="btn sm ghost" title="Trang không liên quan: bỏ khỏi gợi ý, hệ thống lấy trang kế tiếp" okMsg={e.publish_flag ? 'Đã bỏ trang – bấm Gửi lại lên Moodle để sinh viên thấy thay đổi' : 'Đã bỏ trang – SV sẽ không nhận trang này khi công bố'} onRun={put('reject')}>✕ Sai</ActionButton></>}
   </div>
 }
 

@@ -1,5 +1,6 @@
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from .database import get_db
@@ -74,6 +75,15 @@ def get_exam_for(db: Session, user: User, exam_id: int, allow_template: bool = F
         return exam
     check_section_access(db, user, exam.class_section_id)
     return exam
+
+
+def require_reviewed_paper(db: Session, exam: Exam) -> None:
+    if exam.exam_type != "paper" or exam.moodle_offlinequiz_id:
+        return
+    db.refresh(exam, with_for_update=True)
+    if db.execute(text("SELECT id FROM scan_sheets WHERE exam_id=:e AND status='review' LIMIT 1 FOR UPDATE"),
+                  {"e": exam.id}).scalar() is not None:
+        raise HTTPException(409, "Còn phiếu chờ soát. Hãy sửa hoặc xóa phiếu trước khi chốt kết quả.")
 
 
 def check_moodle_course(db: Session, user: User, cs: ClassSection, course_id: int) -> None:

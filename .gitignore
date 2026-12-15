@@ -33,6 +33,8 @@ backend/cau_hinh.env
 scripts/cau_hinh_may.bat
 backend/.env
 .env
+deploy/docker-compose.override.yml
+deploy/nginx/active.conf
 backend/.jwt_secret
 *.pem
 

@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..database import engine, get_db
 from ..http_utils import attachment
-from ..deps import check_moodle_course, check_section_access, get_exam_for, require, lecturer_only
+from ..deps import check_moodle_course, check_section_access, get_exam_for, require, lecturer_only, require_reviewed_paper
 from ..models import User
 from ..schemas import QuizTimesIn
 from ..services import lms
@@ -253,6 +253,8 @@ def results_preview(exam_id: int, u: User = Depends(require("admin", "lecturer")
 @router.post("/exams/{exam_id}/moodle/push-results")
 def push_results(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
     e = get_exam_for(db, u, exam_id)
+    if e.publish_flag:
+        require_reviewed_paper(db, e)
     if e.status != "Analyzed":
         raise HTTPException(409, "Chưa có dữ liệu phân tích – hãy đồng bộ và phân tích trước")
     try:

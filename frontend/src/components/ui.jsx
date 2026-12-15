@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 export const ploLabel = c => (/^PLO/i.test(String(c || '')) ? c : `PLO ${c}`)
@@ -18,6 +18,13 @@ export function Stat({ label, value, sub, tone }) {
 
 export const Badge = ({ tone = 'gray', children }) => <span className={`badge ${tone}`}>{children}</span>
 
+export function publicationStatus({ publish_flag, moodle_results_state }) {
+  if (moodle_results_state === 'failed') return [publish_flag ? 'Công bố chưa đồng bộ' : 'Thu hồi chưa đồng bộ', 'red']
+  if (moodle_results_state === 'partial') return ['Moodle chỉ nhận một phần kết quả', 'amber']
+  if (moodle_results_state === 'synced') return publish_flag ? ['Moodle đã nhận công bố', 'green'] : ['Moodle đã nhận thu hồi', 'gray']
+  return publish_flag ? ['Công bố chưa được Moodle xác nhận', 'amber'] : ['Đang bảo lưu kết quả', 'gray']
+}
+
 export const Achieved = ({ ok }) => ok === null || ok === undefined
   ? <Badge>Chưa đo</Badge> : ok ? <Badge tone="green">Đạt</Badge> : <Badge tone="red">Không đạt</Badge>
 
@@ -29,18 +36,37 @@ export function Loading({ error, loading }) {
 
 export function Modal({ title, onClose, children, wide, size }) {
   const hid = useId()
-  useEffect(() => {
-    const onKey = e => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  const dialog = useRef(null)
+  useLayoutEffect(() => {
+    const node = dialog.current
+    const trigger = document.activeElement
+    node.showModal()
+    return () => {
+      node.close()
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true })
+    }
+  }, [])
+  const wrapTab = e => {
+    if (e.key !== 'Tab') return
+    const controls = [...e.currentTarget.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')]
+      .filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length)
+    const edge = e.shiftKey ? controls.at(0) : controls.at(-1)
+    if (edge && document.activeElement === edge) {
+      e.preventDefault()
+      const next = e.shiftKey ? controls.at(-1) : controls.at(0)
+      next.focus()
+    }
+  }
   return (
-    <div className="modal-bg" onMouseDown={onClose}>
-      <div className={`modal ${wide ? 'wide' : size || ''}`} role="dialog" aria-modal="true" aria-labelledby={hid} onMouseDown={e => e.stopPropagation()}>
-        <header className="card-h"><h3 id={hid}>{title}</h3><button className="btn ghost" aria-label="Đóng" autoFocus onClick={onClose}>✕</button></header>
+    <dialog ref={dialog} className="modal-bg" aria-labelledby={hid}
+      onCancel={e => { e.preventDefault(); e.stopPropagation(); onClose() }}
+      onKeyDown={wrapTab}
+      onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className={`modal ${wide ? 'wide' : size || ''}`}>
+        <header className="card-h"><h3 id={hid}>{title}</h3><button type="button" className="btn ghost" aria-label="Đóng" onClick={onClose}>✕</button></header>
         <div className="card-b">{children}</div>
       </div>
-    </div>
+    </dialog>
   )
 }
 
@@ -74,6 +100,7 @@ export function ActionButton({ onRun, children, className = 'btn', okMsg, disabl
   const [busy, setBusy] = useState(false)
   const [asking, setAsking] = useState(false)
   const run = async () => {
+    if (disabled || busy) return
     setAsking(false)
     setBusy(true)
     try { const r = await onRun(); if (okMsg) toast(typeof okMsg === 'function' ? okMsg(r) : okMsg) }
@@ -82,7 +109,7 @@ export function ActionButton({ onRun, children, className = 'btn', okMsg, disabl
   if (asking) return (
     <span className="confirm-inline" role="alertdialog" aria-label="Xác nhận">
       <span className="small">{confirm}</span>{' '}
-      <button type="button" className={className} onClick={run}>Xác nhận</button>{' '}
+      <button type="button" className={className} disabled={disabled || busy} onClick={run}>Xác nhận</button>{' '}
       <button type="button" className="btn sm ghost" onClick={() => setAsking(false)}>Hủy</button>
     </span>
   )

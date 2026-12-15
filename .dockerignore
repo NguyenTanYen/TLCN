@@ -7,5 +7,7 @@ backend/cau_hinh.env
 .venv
 **/.venv
 **/.env
+deploy/docker-compose.override.yml
+deploy/nginx/active.conf
 *.pem
 **/*.log

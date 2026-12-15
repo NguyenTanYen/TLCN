@@ -59,17 +59,24 @@ function UserMenu({ user, moodle }) {
 function Shell({ user, children }) {
   const moodle = useMoodleUrl()
   const loc = useLocation()
+  const [openMenuAt, setOpenMenuAt] = useState(null)
+  const open = openMenuAt === loc.key
   const active = ([to, , also = []]) => (to === '/' ? loc.pathname === '/' : loc.pathname.startsWith(to)) || (also || []).some(p => loc.pathname.startsWith(p))
+  const groups = MENUS[user.role]
+  const current = groups.flatMap(([, items]) => items).find(active)?.[1]
   const initials = (user.full_name || user.username).split(' ').filter(Boolean).slice(-2).map(w => w[0]).join('').toUpperCase()
   return (
     <div className="portal">
       <aside className="psb" aria-label="Chức năng">
         <NavLink to="/" className="plogo" aria-label="Trang chủ"><span className="plogo-mark">HCM-UTE</span><small>Đánh giá chuẩn đầu ra</small></NavLink>
         <div className="puser"><span className="avatar">{initials}</span><div><b>{user.full_name}</b><small>{user.username}</small><small>({ROLE_VI[user.role]})</small></div></div>
-        <nav className="pnav">
-          {MENUS[user.role].map(([g, items]) => <div className="pgroup" key={g} role="group" aria-label={g}>
+        <button type="button" className="pnav-toggle" aria-expanded={open} aria-controls="portal-navigation"
+          onClick={() => setOpenMenuAt(open ? null : loc.key)}>☰ Chức năng{current && <small>{current}</small>}</button>
+        <nav id="portal-navigation" className={`pnav${open ? ' expanded' : ''}`} aria-label="Điều hướng chính">
+          {groups.map(([g, items]) => <div className="pgroup" key={g} role="group" aria-label={g}>
             <span className="pcap">{g}</span>
-            {items.map(m => <NavLink key={m[0]} to={m[0]} title={m[3]} className={() => (active(m) ? 'active' : '')} end={m[0] === '/'}>{m[1]}</NavLink>)}
+            {items.map(m => <NavLink key={m[0]} to={m[0]} title={m[3]} className={() => (active(m) ? 'active' : '')} end={m[0] === '/'}
+              onClick={() => setOpenMenuAt(null)}>{m[1]}</NavLink>)}
           </div>)}
         </nav>
       </aside>
