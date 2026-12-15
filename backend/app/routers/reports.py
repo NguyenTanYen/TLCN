@@ -76,7 +76,9 @@ def plo_summary(pid: int, academic_year: str, _=Depends(academic_user), db: Sess
 
 @router.post("/programs/{pid}/recompute")
 def recompute(pid: int, _=Depends(require("admin")), db: Session = Depends(get_db)):
-    results.recompute_pi_plans(db)
+    if not db.execute(text("SELECT 1 FROM programs WHERE id=:p"), {"p": pid}).scalar():
+        raise HTTPException(404, "Không tìm thấy chương trình đào tạo")
+    results.recompute_pi_plans(db, program_id=pid)
     return {"ok": True}
 
 

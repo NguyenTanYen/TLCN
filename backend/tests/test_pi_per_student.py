@@ -80,3 +80,130 @@ def test_pooling_matches_form_totals():
 def test_threshold_decision_is_greater_or_equal_with_zero_scores_counted():
     ev = _ev([(1, 1, 0.0, 2.0, 60), (2, 1, 1.2, 2.0, 60), (3, 1, 1.19, 2.0, 60), (4, 1, 2.0, 2.0, 60)])
     assert results._student_counts(ev, [1]) == (4, 2)
+
+def test_pi_and_plo_recompute_from_intended_evidence_only(client, admin):
+    year = "2096-2097"
+    with engine.begin() as c:
+        def run(sql, **params):
+            return c.execute(text(sql), params)
+
+        def add(sql, **params):
+            return run(sql, **params).lastrowid
+
+        program = add("INSERT INTO programs(code,name,target_pct) VALUES ('TST-IRM-A','CTĐT demo A',60)")
+        other = add("INSERT INTO programs(code,name) VALUES ('TST-IRM-B','CTĐT demo B')")
+        plo = add("""INSERT INTO plos(program_id,group_no,plo_code,description,target_pct)
+                     VALUES (:p,1,'PLO1','PLO demo',75)""", p=program)
+        run("INSERT INTO plo_measurement_plans VALUES (:p,1,:y,60)", p=plo, y=year)
+        pi_a, pi_b, no_evidence_pi = [
+            add("INSERT INTO performance_indicators(plo_id,pi_code,description) VALUES (:p,:code,'PI demo')",
+                p=plo, code=f"PI1.{i}") for i in (1, 2, 3)
+        ]
+        semester = add("""INSERT INTO semesters(academic_year,term,name,start_date,end_date)
+                          VALUES (:y,1,'HK demo I/R/M','2096-08-01','2096-12-01')""", y=year)
+        lecturer = run("SELECT MIN(id) FROM lecturers").scalar_one()
+        shared, single = [
+            add("INSERT INTO courses(course_code,course_name,credits) VALUES (:code,'Học phần demo',3)", code=code)
+            for code in ("TSTIRM01", "TSTIRM02")
+        ]
+        for p, course in ((program, shared), (program, single), (other, shared)):
+            run("INSERT INTO program_courses(program_id,course_id) VALUES (:p,:c)", p=p, c=course)
+        clo_a, clo_b, clo_c = [
+            add("INSERT INTO clos(course_id,clo_code,description) VALUES (:c,:code,'CLO demo')", c=course, code=code)
+            for course, code in ((shared, "CLO1"), (shared, "CLO2"), (single, "CLO1"))
+        ]
+        for clo, level, threshold in ((clo_a, "I", 50), (clo_b, "M", 80), (clo_c, "R", 60)):
+            run("""INSERT INTO clo_assessment_plans(clo_id,semester_id,evidence_type,pass_threshold_pct)
+                   VALUES (:c,:s,'final',:t)""", c=clo, s=semester, t=threshold)
+            run("INSERT INTO clo_plo_mapping(clo_id,plo_id,level) VALUES (:c,:p,:l)", c=clo, p=plo, l=level)
+            if clo != clo_c:
+                run("INSERT INTO clo_pi_mapping(clo_id,pi_id,level) VALUES (:c,:p,:l)", c=clo, p=pi_a, l=level)
+
+        plan_a, plan_b, plan_c = [
+            add("""INSERT INTO pi_assessment_plans(pi_id,course_id,semester_id,method,target_pct)
+                   VALUES (:p,:c,:s,'Bài KT demo',:t)""", p=pi, c=course, s=semester, t=target)
+            for pi, course, target in ((pi_a, shared, 50), (pi_b, single, 100), (no_evidence_pi, shared, 75))
+        ]
+        run("INSERT INTO pi_plan_clos(plan_id,clo_id) VALUES (:p,:c)", p=plan_b, c=clo_c)
+
+        student_ids = [
+            add("INSERT INTO students(student_code,full_name,program_id) VALUES (:code,'Sinh viên demo',:p)",
+                code=f"TSTIRMS{i}", p=p) for i, p in enumerate((program, program, program, program, other, None), 1)
+        ]
+
+        def exam(course, code, kind, section=None):
+            section = section or add("""INSERT INTO class_sections(course_id,semester_id,lecturer_id,section_code)
+                                        VALUES (:c,:s,:l,:code)""", c=course, s=semester, l=lecturer, code=code)
+            return section, add("""INSERT INTO exams(class_section_id,exam_title,exam_type,assessment_type,status)
+                                   VALUES (:s,:title,'manual',:kind,'Analyzed')""", s=section, title=code, kind=kind)
+
+        def evidence(exam_id, student, scores, status="finished"):
+            attempt = add("""INSERT INTO exam_attempts(exam_id,student_id,source,status)
+                             VALUES (:e,:s,'manual',:status)""", e=exam_id, s=student, status=status)
+            for clo, points in scores:
+                run("""INSERT INTO attempt_clo_results(attempt_id,clo_id,score_earned,score_max,score_pct,is_achieved)
+                       VALUES (:a,:c,:v,10,:pct,0)""", a=attempt, c=clo, v=points, pct=10 * points)
+
+        section, final_a = exam(shared, "TSTIRM-A", "final")
+        _, process_a = exam(shared, "TSTIRM-A-PROCESS", "process", section)
+        _, final_b = exam(single, "TSTIRM-B", "final")
+        for i, (s, scores) in enumerate(zip(student_ids, ((5,8),(7,5),(0,0),(),(10,10),(10,10)))):
+            evidence(final_a, s, list(zip((clo_a,clo_b),scores)), status="absent" if i == 3 else "finished")
+        evidence(process_a, student_ids[1], [(clo_a,10),(clo_b,10)])
+        evidence(final_b, student_ids[0], [(clo_c,6)])
+        evidence(final_b, student_ids[-1], [(clo_c,7)])
+
+    def check():
+        response = client.post(f"/api/reports/programs/{program}/recompute", headers=admin)
+        assert response.status_code == 200, response.text
+        response = client.get("/api/pi-plans", headers=admin, params={"program_id": program, "academic_year": year})
+        assert response.status_code == 200, response.text
+        rows = {r["id"]: r for r in response.json()}
+        for pid, expected in (
+            (plan_a, (1, 3, 33.33, 0)), (plan_b, (2, 2, 100, 1)), (plan_c, (None, None, None, None)),
+        ):
+            assert tuple(rows[pid][k] for k in ("n_achieved","n_evaluated","achieved_pct","is_achieved")) == expected
+        summary = client.get(f"/api/reports/programs/{program}/plo-summary", headers=admin,
+                             params={"academic_year": year})
+        assert summary.status_code == 200, summary.text
+        measured = summary.json()["plos"][0]
+        assert (measured["n_achieved"], measured["n_evaluated"], measured["achieved_pct"], measured["is_achieved"]) == (3,5,60,1)
+        assert summary.json()["program_result"]["achieved_pct"] == 60
+
+    try:
+        check()
+        with engine.begin() as c:
+            c.execute(text("UPDATE clo_pi_mapping SET level='R' WHERE pi_id=:p"), {"p":pi_a})
+        check()
+    finally:
+        with engine.begin() as c:
+            statements = (
+                """DELETE r FROM attempt_clo_results r JOIN exam_attempts a ON a.id=r.attempt_id
+                   JOIN exams e ON e.id=a.exam_id JOIN class_sections cs ON cs.id=e.class_section_id
+                   WHERE cs.semester_id=:s""",
+                """DELETE a FROM exam_attempts a JOIN exams e ON e.id=a.exam_id
+                   JOIN class_sections cs ON cs.id=e.class_section_id WHERE cs.semester_id=:s""",
+                """DELETE e FROM exams e JOIN class_sections cs ON cs.id=e.class_section_id WHERE cs.semester_id=:s""",
+                "DELETE FROM class_sections WHERE semester_id=:s",
+                "DELETE FROM pi_results WHERE plan_id IN (:pa,:pb,:pc)",
+                "DELETE FROM pi_plan_clos WHERE plan_id IN (:pa,:pb,:pc)",
+                "DELETE FROM pi_assessment_plans WHERE id IN (:pa,:pb,:pc)",
+                "DELETE FROM clo_pi_mapping WHERE pi_id IN (:pia,:pib,:pic)",
+                "DELETE FROM clo_plo_mapping WHERE plo_id=:plo",
+                "DELETE FROM clo_assessment_plans WHERE semester_id=:s",
+                "DELETE FROM plo_results WHERE plo_id=:plo",
+                "DELETE FROM plo_measurement_plans WHERE plo_id=:plo",
+                "DELETE FROM clos WHERE course_id IN (:a,:b)",
+                "DELETE FROM performance_indicators WHERE id IN (:pia,:pib,:pic)",
+                "DELETE FROM plos WHERE id=:plo",
+                "DELETE FROM program_courses WHERE program_id IN (:p,:q)",
+                "DELETE FROM programs WHERE id IN (:p,:q)",
+                "DELETE FROM courses WHERE id IN (:a,:b)",
+                "DELETE FROM semesters WHERE id=:s",
+                "DELETE FROM students WHERE student_code LIKE 'TSTIRMS%'",
+            )
+            params = {"s": semester, "pia": pi_a, "pib": pi_b, "pic": no_evidence_pi,
+                      "pa": plan_a, "pb": plan_b, "pc": plan_c, "plo": plo,
+                      "p": program, "q": other, "a": shared, "b": single}
+            for statement in statements:
+                c.execute(text(statement), params)

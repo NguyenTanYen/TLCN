@@ -86,15 +86,16 @@ export default function LecturerAccounts({ scoped = false }) {
   const verifyMoodle = async l => {
     const result = await api.post(`/api/lecturer-accounts/${l.id}/moodle-account`)
     setNote(accNote(result)); reload()
+    return result
   }
 
   return <>
     <div className="page-h"><div><h1>{scoped ? 'Tài khoản giảng viên trong bộ môn' : 'Giảng viên và tài khoản'}</h1><p className="muted">{scoped
-      ? 'Cấp tài khoản cho hồ sơ đã có email xác nhận. Giảng viên có thể khôi phục mật khẩu trên Moodle qua email sau khi được xác minh.'
+      ? `${departments?.[0] || 'Bộ môn được giao'} · Cấp tài khoản cho hồ sơ có email do quản lý xác nhận. Moodle xác minh định danh ở bước cấp tài khoản.`
       : 'Cấp tài khoản đăng nhập cho giảng viên, đặt lại mật khẩu, khóa tài khoản và đồng bộ lớp của giảng viên lên Moodle.'}</p></div>
       {!scoped && <div className="row gap wrap">
         <ExcelImport scope="lecturer_profiles" label="Nhập hồ sơ chờ cấp" onApplied={reload} />
-        <ExcelImport scope="lecturers" label="Nhập Excel và cấp ngay" onApplied={reload} />
+        <ExcelImport scope="lecturers" label="Nhập và cấp tài khoản ngay" onApplied={reload} />
         <button className="btn primary" onClick={() => setForm({})}>+ Thêm giảng viên</button>
       </div>}</div>
     {note && <div className={`alert ${note.ok ? 'green' : 'red'} mt`}>{note.text}</div>}
@@ -103,8 +104,8 @@ export default function LecturerAccounts({ scoped = false }) {
       <p>Mật khẩu tạm chỉ hiện một lần khi tạo hoặc đặt lại. Nhập phân công hàng loạt ngay tại màn hình “Lớp học phần”.</p>
     </PageHelp>}
     <Loading error={error} loading={loading} />
-    {noAcc > 0 && <div className="alert amber">{noAcc} giảng viên chưa có tài khoản đăng nhập nên lớp của họ chưa đồng bộ được lên Moodle.</div>}
-    <Card title={`Danh sách giảng viên (${list.length})`} actions={<div className="row gap wrap"><select value={dep} onChange={e => setDep(e.target.value)} aria-label="Lọc theo bộ môn"><option value="">Tất cả bộ môn ({(data || []).length})</option>{(departments || []).map(d => <option key={d} value={d}>{d} ({(data || []).filter(l => l.department === d).length})</option>)}{data?.some(l => !l.department) && <option value="__none">Chưa có bộ môn ({data.filter(l => !l.department).length})</option>}</select><input placeholder="Tìm mã, tên, tài khoản, bộ môn…" value={q} onChange={e => setQ(e.target.value)} /></div>}>
+    {noAcc > 0 && <div className="alert amber">{noAcc} giảng viên chưa được cấp tài khoản.</div>}
+    <Card title={`Danh sách giảng viên (${list.length})`} actions={<div className="row gap wrap">{!scoped && <select value={dep} onChange={e => setDep(e.target.value)} aria-label="Lọc theo bộ môn"><option value="">Tất cả bộ môn ({(data || []).length})</option>{(departments || []).map(d => <option key={d} value={d}>{d} ({(data || []).filter(l => l.department === d).length})</option>)}{data?.some(l => !l.department) && <option value="__none">Chưa có bộ môn ({data.filter(l => !l.department).length})</option>}</select>}<input aria-label="Tìm giảng viên" placeholder="Tìm mã, tên, tài khoản…" value={q} onChange={e => setQ(e.target.value)} /></div>}>
       <div style={{ overflowX: 'auto' }}><table className="tbl compact"><thead><tr><th>Mã GV</th><th>Họ và tên</th><th>Bộ môn</th><th>Tài khoản</th>{!scoped && <th className="num-c">Lớp</th>}<th>Moodle</th><th /></tr></thead>
         <tbody>{list.map(l => <tr key={l.id}>
           <td><b>{l.lecturer_code}</b></td><td>{l.full_name}</td><td className="small">{l.department || <Badge tone="amber">Chưa chọn</Badge>}</td>
@@ -121,9 +122,13 @@ export default function LecturerAccounts({ scoped = false }) {
             {!scoped && <button className="btn sm" onClick={() => setForm(l)}>Sửa</button>}
             {l.moodle_identity_verified != null && !l.moodle_identity_verified && l.is_active &&
               <ActionButton className="btn sm" onRun={() => verifyMoodle(l)}>Thử xác minh Moodle</ActionButton>}
-            {!l.user_id ? <ActionButton className="btn sm primary" disabled={scoped && !l.has_contact_email} onRun={() => give(l)} okMsg="Đã cấp tài khoản">Cấp tài khoản</ActionButton> : !scoped && <>
+            {!l.user_id ? <ActionButton className="btn sm primary" disabled={scoped && !l.has_contact_email}
+              confirm={scoped ? `Cấp tài khoản cho ${l.full_name} theo email đã xác nhận trong hồ sơ?` : undefined}
+              onRun={() => give(l)} okMsg="Đã cấp tài khoản trên hệ thống">Cấp tài khoản</ActionButton> : !scoped && <>
               <ActionButton className="btn sm" confirm="Đặt lại mật khẩu? Mật khẩu cũ sẽ mất hiệu lực." onRun={() => reset(l)}>Đặt lại mật khẩu</ActionButton>
-              {l.n_sections > 0 && <ActionButton className="btn sm" onRun={() => toMoodle(l)} okMsg={r => r.skipped ? 'Chưa cấu hình kết nối Moodle' : `Đã đồng bộ ${r.n_ok}/${r.sections.length} lớp lên Moodle`}>Đồng bộ Moodle</ActionButton>}</>}
+              {l.n_sections > 0 && <ActionButton className="btn sm" disabled={!l.is_active || (l.moodle_identity_verified != null && !l.moodle_identity_verified)}
+                title="Đồng bộ các lớp được phân công sau khi tài khoản Moodle đã sẵn sàng"
+                onRun={() => toMoodle(l)} okMsg={r => r.skipped ? 'Chưa cấu hình kết nối Moodle' : `Đã đồng bộ ${r.n_ok}/${r.sections.length} lớp lên Moodle`}>Đồng bộ lớp lên Moodle</ActionButton>}</>}
           </div></td></tr>)}
           {!list.length && !loading && <tr><td colSpan={scoped ? 6 : 7} className="muted">Không có giảng viên nào.</td></tr>}</tbody></table></div>
     </Card>

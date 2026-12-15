@@ -11,29 +11,30 @@ function Counts({ counts }) {
       <td>{c['lỗi'] ? <span className="pill" style={{ background: 'var(--red-soft)', color: '#991b1b' }}>{c['lỗi']}</span> : 0}</td></tr>)}</tbody></table>
 }
 
-function Provision({ ids }) {
-  const [res, setRes] = useState(null)
-  const [running, setRunning] = useState(false)
+function Provision({ ids, busy, setBusy, onApplied }) {
+  const [results, setResults] = useState({})
+  const remaining = ids.filter(id => !results[id]?.ok)
+  const errors = Object.values(results).filter(r => !r.ok)
   const run = async () => {
-    setRunning(true)
-    const out = []
-    for (const id of ids) {
-      try { const r = await api.post(`/api/class-sections/${id}/moodle-provision`); out.push({ id, ok: true, r }) }
-      catch (e) { out.push({ id, ok: false, msg: e.message }) }
-      setRes([...out])
+    setBusy('moodle')
+    try {
+      for (const id of remaining) {
+        try {
+          await api.post(`/api/class-sections/${id}/moodle-provision`)
+          setResults(current => ({ ...current, [id]: { id, ok: true } }))
+        } catch (e) { setResults(current => ({ ...current, [id]: { id, ok: false, msg: e.message } })) }
+      }
+      onApplied?.()
+    } finally {
+      setBusy('')
     }
-    setRunning(false)
-    return out
   }
-  const bad = (res || []).filter(x => !x.ok)
   return <div className="mt">
-    {running && <div className="alert">Đang tạo khóa học và ghi danh giảng viên trên Moodle… {res?.length || 0}/{ids.length} lớp</div>}
-    {!running && <ActionButton className="btn" onRun={run} okMsg={r => `Đã đồng bộ ${r.filter(x => x.ok).length}/${r.length} lớp lên Moodle`}>
-      {res ? 'Đồng bộ lại các lớp lỗi và toàn bộ' : `Tạo khóa học Moodle cho ${ids.length} lớp vừa nhập`}</ActionButton>}
-    {res && !running && <>
-      {!bad.length && <div className="alert green mt">Đã đồng bộ {res.length}/{ids.length} lớp: khóa học Moodle đã có, giảng viên được ghi danh làm giáo viên.</div>}
-      {bad.length > 0 && <div className="alert red mt">{bad.length} lớp chưa đồng bộ được:<ul className="small">{bad.map(x => <li key={x.id}>Lớp #{x.id}: {x.msg}</li>)}</ul></div>}
-    </>}
+    {busy === 'moodle' && <div className="alert" role="status">Đang đồng bộ khóa học và ghi danh lên Moodle…</div>}
+    {!!Object.keys(results).length && <p className="small" role="status">Đã đồng bộ {ids.length - remaining.length}/{ids.length} lớp.</p>}
+    {!busy && remaining.length > 0 && <ActionButton className="btn" onRun={run}>
+      {errors.length ? `Thử lại ${remaining.length} lớp chưa đồng bộ` : `Đồng bộ ${ids.length} lớp lên Moodle`}</ActionButton>}
+    {!busy && errors.length > 0 && <div className="alert red mt"><ul className="small">{errors.map(x => <li key={x.id}>Lớp #{x.id} · {x.msg}</li>)}</ul></div>}
   </div>
 }
 
@@ -64,47 +65,54 @@ const KINDS = [
 
 export default function ExcelImport({ scope, label = 'Nhập Excel', className = 'btn', onApplied }) {
   const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState('')
+  const [hasSecrets, setHasSecrets] = useState(false)
   const title = KINDS.find(k => k.id === scope).title.replace(/^\d\. /, '')
+  const close = () => {
+    if (hasSecrets && !window.confirm('Mật khẩu tạm sẽ ẩn sau khi đóng. Bạn đã lưu thông tin cần thiết?')) return
+    setHasSecrets(false)
+    setOpen(false)
+  }
   return <>
     <button type="button" className={className} onClick={() => setOpen(true)}>{label}</button>
-    {open && <Modal title={`Nhập Excel · ${title}`} wide onClose={() => setOpen(false)}>
-      <WorkbookImport kind={scope} onApplied={onApplied} />
+    {open && <Modal title={`Nhập Excel · ${title}`} wide onClose={close} busy={!!busy}>
+      <WorkbookImport kind={scope} onApplied={onApplied} busy={busy} setBusy={setBusy} setHasSecrets={setHasSecrets} />
     </Modal>}
   </>
 }
 
-function WorkbookImport({ kind, onApplied }) {
+function WorkbookImport({ kind, onApplied, busy, setBusy, setHasSecrets }) {
   const [file, setFile] = useState(null)
   const [pre, setPre] = useState(null)
   const [done, setDone] = useState(null)
   const [onlyChanged, setOnlyChanged] = useState(true)
   const [err, setErr] = useState('')
-  const [busy, setBusy] = useState(false)
   const cur = KINDS.find(k => k.id === kind)
 
   const check = async f => {
-    setFile(f); setPre(null); setDone(null); setErr(''); setBusy(true)
+    setFile(f); setPre(null); setDone(null); setErr(''); setBusy('preview')
     try { setPre(await api.upload(`/api/import/catalog?scope=${kind}&dry_run=true`, f)) }
-    catch (e) { setErr(e.message) } finally { setBusy(false) }
+    catch (e) { setErr(e.message) } finally { setBusy('') }
   }
   const rows = pre ? (onlyChanged ? pre.rows.filter(r => r.action !== 'giữ nguyên') : pre.rows) : []
   const provision = done ? [...new Set([...done.new_section_ids, ...done.lecturer_changed_ids, ...(done.unsynced_section_ids || [])])] : []
+  const resumeSync = kind === 'teaching' && !!pre?.n_unsynced_sections && !!pre?.moodle_configured
 
   return <>
-    <Card>
+    {!done && <Card>
       <p className="small">{cur.help}</p>
-      <div className="row gap">
+      <div className="row gap wrap">
         <ActionButton className="btn" onRun={() => api.download(`/api/import/template.xlsx?scope=${kind}`, `Mau_nhap_${kind}.xlsx`)}>Tải file Excel mẫu</ActionButton>
-        <FileButton label="Chọn file đã điền (.xlsx)" accept=".xlsx" onPick={check} disabled={busy} />
+        <FileButton label="Chọn file đã điền (.xlsx)" accept=".xlsx" onPick={check} disabled={!!busy} />
         {file && <span className="muted small">{file.name}</span>}
       </div>
-    </Card>
+    </Card>}
 
-    {busy && <div className="alert">Đang kiểm tra file…</div>}
+    {(busy === 'preview' || busy === 'apply') && <div className="alert" role="status">{busy === 'preview' ? 'Đang kiểm tra file…' : 'Đang ghi dữ liệu vào hệ thống…'}</div>}
     {err && <div className="alert red">{err}</div>}
 
-    {pre && <Card title="Kết quả kiểm tra">
-      <Counts counts={pre.counts} />
+    {pre && !done && <Card title="Xem trước kết quả nhập">
+      <div className="scroll"><Counts counts={pre.counts} /></div>
       {pre.n_errors > 0 ? <>
         <div className="alert red mt">File có {pre.n_errors} lỗi nên chưa thể nhập. Sửa trong Excel rồi chọn lại file.</div>
         <div style={{ maxHeight: 320, overflow: 'auto' }}><table className="tbl compact"><thead><tr><th>Sheet</th><th>Dòng</th><th>Lỗi</th></tr></thead>
@@ -121,21 +129,23 @@ function WorkbookImport({ kind, onApplied }) {
             <td><span className={`pill ${TONE[r.action] === 'green' ? 'blue' : ''}`}>{r.action}</span></td><td>{r.label}</td><td className="small muted">{r.detail}</td></tr>)}
             {!rows.length && <tr><td colSpan="5" className="muted">Không có dòng nào thay đổi.</td></tr>}</tbody></table></div>
         {(rows.length > SHOWN || pre.truncated) && <p className="muted small">Chỉ hiển thị {SHOWN} dòng đầu; toàn bộ dòng vẫn được xử lý.</p>}
-        {!done && <div className="mt"><ActionButton className="btn primary" disabled={!pre.changes || busy} confirm={`Ghi ${pre.changes} thay đổi vào hệ thống?`}
+        <div className="mt"><ActionButton className="btn primary" disabled={(!pre.changes && !resumeSync) || !!busy}
+          confirm={pre.changes ? `Ghi ${pre.changes} thay đổi vào hệ thống?` : undefined}
           onRun={async () => {
-            setBusy(true)
+            setBusy('apply'); setErr('')
             try {
               const result = await api.upload(`/api/import/catalog?scope=${kind}&dry_run=false`, file)
               if (!result.applied) { setPre(result); return }
+              setHasSecrets(!!(result.accounts?.length || result.head_accounts?.length))
               setDone(result); onApplied?.()
-            } finally { setBusy(false) }
-          }}>Nhập vào hệ thống ({pre.changes} thay đổi)</ActionButton>
-          {!pre.changes && <span className="muted small"> Không có gì mới để nhập.</span>}</div>}
+            } catch (e) { setErr(e.message) } finally { setBusy('') }
+          }}>{pre.changes ? `Nhập vào hệ thống (${pre.changes} thay đổi)` : resumeSync ? 'Tiếp tục bước đồng bộ Moodle' : 'Nhập vào hệ thống'}</ActionButton>
+          {!pre.changes && !resumeSync && <span className="muted small"> Không có gì mới để nhập.</span>}</div>
       </>}
     </Card>}
 
     {done && <Card title="Đã nhập xong">
-      <div className="alert green">Đã ghi {done.changes} thay đổi.</div>
+      <div className="alert green" role="status">{done.changes ? `Đã ghi ${done.changes} thay đổi.` : 'Dữ liệu lớp trên hệ thống đã khớp với tệp.'}</div>
       {kind === 'students' && <p className="muted small">Sinh viên mới được ghi danh vào hệ thống; để ghi danh lên Moodle, vào từng lớp và bấm nút đồng bộ Moodle.</p>}
       {done.warnings?.length > 0 && <div className="alert amber mt"><b>Cần bổ sung sau:</b><ul className="small">{done.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul></div>}
       {done.new_courses?.length > 0 && <p className="small">Môn học mới được tạo: {done.new_courses.join('; ')}. Hãy vào mục Học phần bổ sung đề cương và chuẩn đầu ra.</p>}
@@ -148,7 +158,7 @@ function WorkbookImport({ kind, onApplied }) {
       </>}
       {done.moodle_accounts?.status === 'error' && <div className="alert red mt">Chưa tạo được tài khoản giảng viên trên Moodle: {done.moodle_accounts.message}. Tài khoản sẽ được tạo khi đồng bộ lớp.</div>}
       {(kind === 'teaching' || kind === 'all') && provision.length > 0 && (done.moodle_configured
-        ? <Provision ids={provision} />
+        ? <Provision ids={provision} busy={busy} setBusy={setBusy} onApplied={onApplied} />
         : <div className="alert amber mt">Chưa cấu hình kết nối Moodle (MOODLE_URL, MOODLE_WS_TOKEN) nên {provision.length} lớp mới chỉ có trên hệ thống; cấu hình xong sẽ đồng bộ ở mục Giảng viên và tài khoản hoặc nhập lại file.</div>)}
     </Card>}
   </>

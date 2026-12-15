@@ -187,6 +187,7 @@ class CLO(Base):
     course_id: Mapped[int] = mapped_column(ForeignKey("courses.id"))
     clo_code: Mapped[str] = mapped_column(String(10))
     description: Mapped[str] = mapped_column(Text)
+    source_reference: Mapped[Optional[str]] = mapped_column(String(500))
     bloom_level_id: Mapped[Optional[int]] = mapped_column(ForeignKey("bloom_levels.id"))
     course: Mapped[Course] = relationship(back_populates="clos")
     pi_links: Mapped[list["CLOPIMapping"]] = relationship(back_populates="clo", cascade="all, delete-orphan")
@@ -204,6 +205,7 @@ class CLOPIMapping(Base):
     clo_id: Mapped[int] = mapped_column(ForeignKey("clos.id"), primary_key=True)
     pi_id: Mapped[int] = mapped_column(ForeignKey("performance_indicators.id"), primary_key=True)
     level: Mapped[str] = mapped_column(String(1), default="R")
+    source_reference: Mapped[Optional[str]] = mapped_column(String(500))
     clo: Mapped[CLO] = relationship(back_populates="pi_links")
     pi: Mapped["PerformanceIndicator"] = relationship()
 

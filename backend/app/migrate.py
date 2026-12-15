@@ -64,7 +64,7 @@ NEW_COLUMNS = [
 NEW_TABLES = ("question_moodle_links", "course_syllabi", "syllabus_references", "syllabus_assessments", "syllabus_assessment_clos", "outline_clos",
               "scan_sheets", "improvement_actions", "rubrics", "rubric_criteria", "rubric_levels", "exam_rubrics",
               "exam_rubric_items", "rubric_grades", "section_materials", "material_pages", "material_passages",
-              "material_explanations", "material_page_reviews", "lecturer_programs")
+              "material_explanations", "material_page_reviews", "lecturer_programs", "data_migrations")
 
 NEW_CHECKS = [
     ("question_bank", "ck_qb_type", "question_type IN ('multichoice','manual')", "manual"),
@@ -285,6 +285,10 @@ def upgrade_schema() -> list[str]:
         if not c.execute(text("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='exams'")).scalar():
             return done
         _upgrade_departments(c, done)
+        for table in ("clos", "clo_pi_mapping"):
+            if _col(c, table, "source_reference") is None:
+                c.execute(text(f"ALTER TABLE {table} ADD COLUMN source_reference VARCHAR(500) NULL"))
+                done.append(f"{table}.source_reference")
         if _col(c, "question_bank", "bloom_level_id") == "NO":
             c.execute(text("ALTER TABLE question_bank MODIFY bloom_level_id TINYINT NULL COMMENT 'NULL = chưa gán (câu nhập hàng loạt)'"))
             done.append("question_bank.bloom_level_id NULL")
@@ -358,7 +362,11 @@ def upgrade_schema() -> list[str]:
     if need_fix and load_ctdt_2026("06_attt_dieu_chinh_theo_bm3.sql"):
         done.append("điều chỉnh ánh xạ học phần – PI của ATTT 2026 theo BM3")
     with engine.begin() as c:
+        from .services.clo_sources import seed_clos
         from .services.units import classify_courses, seed_measurement_plans
+        added, corrected = seed_clos(c)
+        if added or corrected:
+            done.append(f"đối chiếu đề cương: bổ sung {added} CLO, nối lại {corrected} mô tả CLO bị cắt")
         n = classify_courses(c)
         m = seed_measurement_plans(c)
         if m:

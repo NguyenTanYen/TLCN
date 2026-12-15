@@ -96,6 +96,11 @@ def test_teaching_assignment_needs_lecturers_and_courses_already_in_the_system(c
     assert scalar("SELECT COUNT(*) FROM semesters WHERE academic_year='2091-2092'") == 0
     d = send(client, admin, book(Lớp_học_phần=LOP), "teaching", dry=False).json()
     assert d["ok"] and d["applied"] and len(d["new_section_ids"]) == 2
+    preview = send(client, admin, book(Lớp_học_phần=LOP), "teaching").json()
+    assert preview["changes"] == 0 and preview["n_unsynced_sections"] == 2 and not preview["unsynced_section_ids"]
+    resume = send(client, admin, book(Lớp_học_phần=LOP), "teaching", dry=False).json()
+    assert resume["applied"] and resume["changes"] == 0
+    assert sorted(resume["unsynced_section_ids"]) == sorted(d["new_section_ids"])
     assert scalar("SELECT l.lecturer_code FROM class_sections cs JOIN lecturers l ON l.id=cs.lecturer_id WHERE cs.section_code='ZT102_01'") == "ZT02"
     assert scalar("SELECT name FROM semesters WHERE academic_year='2091-2092' AND term=2") == "HKII 91-92"
     unknown = send(client, admin, book(Lớp_học_phần=[LOP[0], ["ZT101_09", "ZT101", "2091-2092", 1, "ZT77", None]]), "teaching").json()

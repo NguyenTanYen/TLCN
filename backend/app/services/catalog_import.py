@@ -828,7 +828,8 @@ def run_import(db: Session, data: bytes, apply: bool, scope: str) -> dict:
             "errors": run.errors[:500], "n_errors": len(run.errors), "rows": run.rows[:SHOWN_ROWS], "truncated": len(run.rows) > SHOWN_ROWS,
             "new_semesters": run.new_sems if ok else [], "new_section_ids": run.new_sections if ok and apply else [],
             "lecturer_changed_ids": run.lecturer_changed if ok and apply else [],
-            "unsynced_section_ids": run.unsynced if ok and apply else [], "new_courses": run.new_courses if ok else [], "warnings": run.warnings if ok else [], "new_accounts": len(run.accounts) if ok else 0,
+            "unsynced_section_ids": run.unsynced if ok and apply else [], "n_unsynced_sections": len(set(run.unsynced)) if ok else 0,
+            "new_courses": run.new_courses if ok else [], "warnings": run.warnings if ok else [], "new_accounts": len(run.accounts) if ok else 0,
             "accounts": run.accounts if ok and apply else [], "new_head_accounts": len(run.head_accounts) if ok else 0,
             "head_accounts": run.head_accounts if ok and apply else []}
 

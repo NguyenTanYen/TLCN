@@ -196,12 +196,14 @@ def _program_students(db: Session, program_id: int, course_id: int, cache: dict[
     return cache[key]
 
 
-def recompute_pi_plans(db: Session, course_id: int | None = None, semester_id: int | None = None) -> None:
+def recompute_pi_plans(db: Session, course_id: int | None = None, semester_id: int | None = None,
+                       *, program_id: int | None = None, commit: bool = True) -> None:
     plans = _df(db, """SELECT p.id, p.pi_id, p.course_id, p.semester_id, p.target_pct, pi.plo_id, pl.program_id
                        FROM pi_assessment_plans p JOIN performance_indicators pi ON pi.id = p.pi_id
                        JOIN plos pl ON pl.id = pi.plo_id
-                       WHERE (:c IS NULL OR p.course_id = :c) AND (:s IS NULL OR p.semester_id = :s)""",
-                c=course_id, s=semester_id)
+                       WHERE (:c IS NULL OR p.course_id = :c) AND (:s IS NULL OR p.semester_id = :s)
+                         AND (:program IS NULL OR pl.program_id = :program)""",
+                c=course_id, s=semester_id, program=program_id)
     years = set()
     evidence: dict[tuple[int, int], pd.DataFrame] = {}
     members: dict[tuple[int, int], set[int]] = {}
@@ -211,10 +213,6 @@ def recompute_pi_plans(db: Session, course_id: int | None = None, semester_id: i
             clo_ids = [r[0] for r in db.execute(text("""SELECT c.id FROM clos c JOIN clo_pi_mapping m ON m.clo_id = c.id
                                                         WHERE c.course_id = :c AND m.pi_id = :pi"""),
                                                 {"c": p.course_id, "pi": p.pi_id})]
-        if not clo_ids:
-            clo_ids = [r[0] for r in db.execute(text("""SELECT c.id FROM clos c JOIN clo_plo_mapping m ON m.clo_id = c.id
-                                                        WHERE c.course_id = :c AND m.plo_id = :plo"""),
-                                                {"c": p.course_id, "plo": p.plo_id})]
         key = (int(p.course_id), int(p.semester_id))
         if key not in evidence:
             evidence[key] = _pi_evidence(db, *key)
@@ -228,12 +226,13 @@ def recompute_pi_plans(db: Session, course_id: int | None = None, semester_id: i
                         "t": agg.target_pct, "ok": agg.is_achieved})
         y = db.execute(text("SELECT academic_year FROM semesters WHERE id=:s"), {"s": p.semester_id}).scalar()
         years.add((int(p.plo_id), y))
-    db.commit()
+    if commit:
+        db.commit()
     for plo_id, year in years:
-        recompute_plo(db, plo_id, year)
+        recompute_plo(db, plo_id, year, commit=commit)
 
 
-def recompute_plo(db: Session, plo_id: int, academic_year: str) -> None:
+def recompute_plo(db: Session, plo_id: int, academic_year: str, *, commit: bool = True) -> None:
     counts = [(int(a), int(b)) for a, b in db.execute(text("""
         SELECT r.n_evaluated, r.n_achieved FROM pi_results r
         JOIN pi_assessment_plans p ON p.id = r.plan_id
@@ -256,7 +255,8 @@ def recompute_plo(db: Session, plo_id: int, academic_year: str) -> None:
                              data_summary=VALUES(data_summary), computed_at=NOW()"""),
                    {"plo": plo_id, "y": academic_year, "n": agg.n_evaluated, "k": agg.n_achieved, "p": agg.achieved_pct,
                     "t": agg.target_pct, "ok": agg.is_achieved, "ds": summary})
-    db.commit()
+    if commit:
+        db.commit()
 
 
 def reanalyze_course(db: Session, course_id: int, semester_id: int | None = None) -> int:

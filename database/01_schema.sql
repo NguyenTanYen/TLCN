@@ -5,7 +5,7 @@ USE assessment_db;
 
 SET FOREIGN_KEY_CHECKS = 0;
 DROP VIEW IF EXISTS v_question_integrity, v_clo_plo_matrix, v_course_clo_summary, v_student_clo_radar;
-DROP TABLE IF EXISTS material_page_reviews, material_explanations, material_passages, material_pages, section_materials,
+DROP TABLE IF EXISTS data_migrations, material_page_reviews, material_explanations, material_passages, material_pages, section_materials,
   rubric_grades, exam_rubric_items, exam_rubrics, rubric_levels, rubric_criteria, rubrics, improvement_actions, scan_sheets,
   sync_runs, learning_reading_items, material_chunks, course_materials, learning_path_items, personalized_learning_paths,
   plo_results, pi_results, clo_results, attempt_clo_results, item_statistics,
@@ -18,6 +18,10 @@ DROP TABLE IF EXISTS material_page_reviews, material_explanations, material_pass
   lecturer_programs, pi_courses, program_courses, performance_indicators, plo_measurement_plans, plos, programs,
   semesters, students, lecturers, department_heads, users, departments;
 SET FOREIGN_KEY_CHECKS = 1;
+
+CREATE TABLE data_migrations (
+  name VARCHAR(100) PRIMARY KEY
+) ENGINE=InnoDB COMMENT='Dữ liệu khởi tạo đã nạp';
 
 CREATE TABLE users (
   id             INT AUTO_INCREMENT PRIMARY KEY,
@@ -219,6 +223,7 @@ CREATE TABLE clos (
   course_id       INT          NOT NULL,
   clo_code        VARCHAR(10)  NOT NULL COMMENT 'VD G1.1, CLO1',
   description     TEXT         NOT NULL,
+  source_reference VARCHAR(500) NULL,
   bloom_level_id  TINYINT      NULL COMMENT 'Mức nhận thức mục tiêu',
   CONSTRAINT fk_clo_course FOREIGN KEY (course_id)      REFERENCES courses(id)      ON DELETE CASCADE,
   CONSTRAINT fk_clo_bloom  FOREIGN KEY (bloom_level_id) REFERENCES bloom_levels(id) ON DELETE SET NULL,
@@ -239,6 +244,7 @@ CREATE TABLE clo_pi_mapping (
   clo_id  INT     NOT NULL,
   pi_id   INT     NOT NULL,
   level   CHAR(1) NOT NULL DEFAULT 'R' COMMENT 'I = Giới thiệu, R = Củng cố, M = Thành thạo',
+  source_reference VARCHAR(500) NULL,
   PRIMARY KEY (clo_id, pi_id),
   CONSTRAINT fk_cpi_clo FOREIGN KEY (clo_id) REFERENCES clos(id)                   ON DELETE CASCADE,
   CONSTRAINT fk_cpi_pi  FOREIGN KEY (pi_id)  REFERENCES performance_indicators(id) ON DELETE RESTRICT,

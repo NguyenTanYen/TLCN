@@ -5,6 +5,7 @@ import { api, auth } from '../api'
 import { ActionButton, Badge, Card, Crumbs, Field, Loading, Modal, Tabs, fold } from '../components/ui'
 import { useApi } from '../hooks'
 import ExcelImport from '../components/ExcelImport'
+import ProgramOutcomes from '../components/ProgramOutcomes'
 
 const GROUP_VI = { 1: 'Kiến thức', 2: 'Kỹ năng', 3: 'Mức tự chủ và trách nhiệm', 4: 'Nhóm 4' }
 
@@ -48,7 +49,10 @@ export function ProgramDetail() {
     <Tabs value={tab} onChange={t => setSp({ tab: t })} tabs={[['plo', `Chuẩn đầu ra (${p.plos.length} PLO)`], ['courses', `Học phần (${p.courses.filter(c => !c.is_external).length} của khoa · ${p.courses.filter(c => c.is_external).length} khoa khác)`], ['matrix', 'Ma trận học phần – PI'], ['info', 'Mục tiêu']]} />
     {tab === 'plo' && <PloTab p={p} isAdmin={isAdmin} onEdit={setEdit} />}
     {tab === 'courses' && <CoursesTab p={p} />}
-    {tab === 'matrix' && <MatrixTab p={p} isAdmin={isAdmin} reload={prog.reload} />}
+    {tab === 'matrix' && <>
+      <MatrixTab p={p} isAdmin={isAdmin} reload={prog.reload} />
+      {isAdmin && <ProgramOutcomes key={p.id} program={p} onApplied={prog.reload} />}
+    </>}
     {tab === 'info' && <Card title="Mục tiêu chung">{p.objective ? <p style={{ lineHeight: 1.6 }}>{p.objective}</p> : <p className="muted">Chưa có.</p>}
       <p className="muted small">Chỉ tiêu đạt CĐR CTĐT: {p.target_pct}%</p></Card>}
     {edit === 'program' && <ProgramForm p={p} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); prog.reload() }} />}

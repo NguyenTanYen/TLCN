@@ -33,7 +33,21 @@ Nguồn: bốn quyết định ban hành CTĐT 2026 của trường (CNTT, KTDL,
 
 ## CLO lấy từ đề cương chi tiết
 
-- Đề cương hiện có dùng chuẩn ELO đời cũ (phê duyệt 2018), không có mã PI của CTĐT 2026; vì vậy ánh xạ CLO–PI được suy ra: CLO nhóm 3 theo từ khóa làm việc nhóm, trình bày/báo cáo, tiếng Anh; các CLO còn lại chọn PI có mô tả gần nhất trong số PI của học phần ở ma trận CTĐT, mức I/R/M lấy từ ma trận.
-- Ánh xạ này là gợi ý, giảng viên chỉnh lại ở trang CLO của học phần.
-- Chưa nạp: học phần có đề cương nhưng không đọc được bảng CLO (LLCT, MATH, PHED, INMA, LEBU) hoặc mã không có trong CTĐT hiện có.
+- Dữ liệu nguồn nằm trong [clo_sources_2026.json](../backend/app/data/clo_sources_2026.json). Mỗi dòng giữ nguyên mã CLO, nội dung, trang PDF và mã tham chiếu trong đề cương. Trình đọc [doc_clo.py](../tools/ctdt_2026/doc_clo.py) trích theo ô bảng, ghép hàng qua trang và nhận diện mẫu CLO lẫn mẫu G1.1. Bản PDF trùng byte trong các thư mục ngành chỉ được đọc một lần.
+- Migration bổ sung các CLO còn thiếu theo đúng mã học phần khi học phần chưa có CLO hoặc mọi CLO hiện tại đều khớp nguồn hoặc bản seed cũ. Với mô tả bị cắt, chỉ nối phần còn thiếu khi mô tả hiện tại khớp dữ liệu seed cũ và là tiền tố của mô tả gốc. Các mô tả khác và ánh xạ đã lưu được giữ nguyên. Trường trình độ năng lực trong đề cương không được chép tự động sang Bloom hay mức I/R/M.
+- Phụ lục II là nguồn xác định học phần được giao PI nào. Hệ thống gợi ý đối chiếu theo mã tham chiếu trong đề cương hoặc theo mô tả liên quan. Mã PI trùng giữa hai phiên bản cần kiểm tra lại nội dung và chương trình. Gợi ý chưa tham gia tính PI/PLO. Quản lý mở mục 5 của đề cương, chọn CLO và xác nhận mức I/R/M trước khi lưu ánh xạ.
+- Học phần Trí tuệ nhân tạo `ARIN330585` có bốn PI ở Phụ lục II của CNTT và CNTT Việt – Nhật (trang PDF 41 của mỗi quyết định), hai PI ở KTDL (trang PDF 35). Trang PDF 25 của quyết định KTDL xác nhận chủ đề tìm kiếm và học củng cố. [Đề cương công khai 2014](https://fit.hcmute.edu.vn/Resources/Docs/SubDomain/fit/DecuongCT_THCS/6-DeCuong_TTNT_2014.pdf#page=2) đúng mã, có sáu CLO theo CDIO, dùng cấu trúc 3/0/6. Quyết định CTĐT 2026 dùng 2/1/6. Cần đề cương tương ứng hoặc ma trận CLO–PI được phê duyệt để lưu ánh xạ cho 2026. Với `LEBU202979`, bảng CLO tại trang PDF 2 để trống mô tả.
+
+## Rà soát và nhập hàng loạt theo CTĐT
+
+- Mở **Chương trình đào tạo → CTĐT cần xử lý → Ma trận học phần – PI**. Khối **Rà soát CLO, PI và câu hỏi** liệt kê toàn bộ học phần của CTĐT, kể cả môn chưa được giao PI và môn do đơn vị khác quản lý.
+- **Tải bảng rà soát Excel** để xem học phần, CLO nguồn, CLO đã lưu và từng dòng PI. Cột câu hỏi đã gắn đếm câu còn sử dụng và có cả liên kết CLO lẫn mức Bloom.
+- Cập nhật tab **CLO** hoặc **CLO_PI** theo đề cương hoặc ma trận được duyệt. Ghi số văn bản hoặc tên tài liệu và trang trong cột **Minh chứng đã duyệt**. Ở tab **CLO_PI**, cột **Mức CLO** nhận I, R hoặc M của liên kết này. Mức 1–6 hoặc I/R/M ghi trong Phụ lục II là dữ liệu cấp học phần và nằm ở tab đối chiếu.
+- **Nhập CLO và ánh xạ PI** hiển thị kết quả theo dòng trước khi lưu. Nếu có một dòng lỗi, sửa tệp trước khi áp dụng. Cùng mã với mô tả hoặc mức đã lưu khác cần được xử lý tại học phần. Ghi lại nguồn để tra cứu ở đề cương và lần tải bảng rà soát tiếp theo.
+
+## Kết quả đối chiếu từng dòng
+
+- Có 205 dòng PI còn thiếu ánh xạ và có đề cương để kiểm tra. [Dữ liệu đối chiếu](../backend/app/data/clo_pi_review_2026.json) ghi 31 dòng có CLO phù hợp về nội dung, kèm đúng CTĐT, trích mục và trang PDF. Chẳng hạn, NSEC430880 G4.1 nêu cập nhật kỹ thuật mới và lựa chọn giải pháp an ninh mạng cho hệ thống thực, phù hợp nội dung PI3.1 của ATTT. Giao diện kiểm tra lại nội dung PI và đoạn CLO khi hiển thị kết quả đối chiếu.
+- Kiểm tra cả mô tả và cách đánh giá dự kiến. LLCT120205 có PI1.1 ở bảng CLO, còn PI1.1 của CTĐT ATTT nói về xác định vấn đề tính toán. Hai mã trùng nhưng khác nội dung. Các đề cương dùng ELO hoặc CDIO cần bảng chuyển đổi đã duyệt nếu muốn sử dụng các mã đó để xác nhận ánh xạ. Mức I/R/M hoặc trình độ 1–6 trong Phụ lục II mô tả đóng góp của học phần. Ánh xạ đã đối chiếu nội dung vẫn chờ xác nhận mức đóng góp của từng CLO trước khi vào số liệu PI.
+- 399 dòng còn lại thuộc 45 mã. Đã kiểm tra lối tra cứu theo mã trên thư viện. Cả 45 đường dẫn trực tiếp trả HTTP 404 trong lượt kiểm tra. Website Khoa có bản đúng mã của [ARIN330585](https://fit.hcmute.edu.vn/Resources/Docs/SubDomain/fit/DecuongCT_THCS/6-DeCuong_TTNT_2014.pdf#page=2), [DIPR430685](https://fit.hcmute.edu.vn/Resources/Docs/SubDomain/fit/DecuongCT_THCS/5-%20DCCT_XuLyAnh.pdf#page=1) và [NPRO430980](https://fit.hcmute.edu.vn/Resources/Docs/SubDomain/fit/11-Lap%20trinh%20mang.pdf#page=1). Trang học phần hiển thị chúng dưới dạng đề cương tham khảo, với ghi chú về phiên bản.
 

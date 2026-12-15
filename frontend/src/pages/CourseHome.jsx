@@ -9,6 +9,7 @@ import { openMoodle, useMoodleBase } from '../moodle'
 import Combine from '../components/Combine'
 import { RubricsTab } from '../components/Rubric'
 import { Clos, CloForm, CourseInfo, Outlines, SectionForm } from './Courses'
+import { CloSourceDetails, PIMappingCell } from '../components/CloSources'
 import { AssessmentsForm, GeneralForm, OutlineForm, ReferencesForm, SYL_TEXT, TextForm } from '../components/SyllabusForms'
 
 export default function CourseHome() {
@@ -122,19 +123,25 @@ export function Syllabus({ s, isAdmin, onEdit, setVer, reload }) {
     {s.description ? <p className="desc">{s.description}</p> : <p className="muted">Chưa có mô tả.</p>}
     {text(3, 'objectives')}
     <h4>4. Chuẩn đầu ra học phần (CLO)</h4>
+    <CloSourceDetails course={s} canEdit={isAdmin} reload={reload} />
     {s.clos.length ? <table className="tbl"><thead><tr><th>CLO</th><th>Mô tả</th><th>Mức Bloom</th><th>Đóng góp cho PI › PLO (I/R/M)</th><th className="num-c">Câu hỏi</th></tr></thead>
-      <tbody>{s.clos.map(c => <tr key={c.id}><td><b>{c.clo_code}</b></td><td className="wrap-cell">{c.description}</td><td>{c.bloom || '—'}</td>
+      <tbody>{s.clos.map(c => <tr key={c.id}><td><b>{c.clo_code}</b></td><td className="wrap-cell">{c.description}
+        {c.source_reference && <div className="small muted">{c.source_reference}</div>}</td><td>{c.bloom || '—'}</td>
         <td>{c.pis?.length ? c.pis.map(p => <span key={`${p.program_code}${p.pi_id}`} className="chip-l" title={p.program_code}>{p.plo_code} › {p.pi_code} <Lvl v={p.level} /> <small className="muted">{p.program_code}</small></span>)
           : c.plos.length ? <>{c.plos.map(p => <span key={`${p.program_code}${p.plo_id}`} className="chip-l" title={p.program_code}>{p.plo_code} <Lvl v={p.level} /> <small className="muted">{p.program_code}</small></span>)} <Badge tone="amber">Chưa gắn PI</Badge></>
           : <Badge tone="red">Chưa ánh xạ</Badge>}</td>
         <td className="num-c">{c.n_questions}</td></tr>)}</tbody></table> : <p className="muted">Chưa khai báo CLO.</p>}
     <h4>5. Học phần đáp ứng chỉ số PI của CTĐT (Phụ lục II)</h4>
+    {s.clo_reference_outline && <p className="muted small no-print">
+      {s.clo_reference_outline.note} <a href={s.clo_reference_outline.url} target="_blank" rel="noreferrer">Xem bản đề cương công khai</a>
+    </p>}
+    {!s.clo_source && !s.clos.length && s.programs.some(p => p.pis.length) &&
+      <p className="muted small">Phụ lục II xác định PI của học phần. Cần đề cương đúng mã để đối chiếu các CLO trước khi lưu ánh xạ.</p>}
     {s.programs.some(p => p.pis.length) ? s.programs.filter(p => p.pis.length).map(p => <div key={p.id} className="mb">
       <div className="small"><b>{p.code}</b> – {p.name}</div>
       <table className="tbl compact"><thead><tr><th>PLO</th><th>PI</th><th>Nội dung PI</th><th>Mức đáp ứng</th><th>Trình độ năng lực PI</th><th>CLO đáp ứng</th></tr></thead>
         <tbody>{p.pis.map(pi => <tr key={pi.id} className={pi.covered ? '' : 'warn-row'}><td>{pi.plo_code}</td><td><b>{pi.pi_code}</b></td><td className="wrap-cell">{pi.description}</td><td><Lvl v={pi.level} /></td><td>{pi.competency_level ?? '—'}</td>
-          <td>{pi.clos?.length ? pi.clos.map(m => <span key={m.clo_id} className="pill blue">{s.clos.find(c => c.id === m.clo_id)?.clo_code} ({m.level})</span>)
-            : <Badge tone="red" title="CTĐT giao PI này cho học phần nhưng chưa có CLO nào đáp ứng">Chưa có CLO</Badge>}</td></tr>)}</tbody></table>
+          <td><PIMappingCell course={s} program={p} pi={pi} canEdit={isAdmin} reload={reload} /></td></tr>)}</tbody></table>
     </div>) : <p className="muted">Chưa có ma trận học phần – PI.</p>}
     <h4>6. Nội dung chi tiết học phần</h4>
     {s.outlines.length ? <table className="tbl compact"><thead><tr><th>Chương</th><th>Nội dung</th><th className="num-c">LT</th><th className="num-c">TH</th><th>CLO</th>{isAdmin && <th className="no-print" />}</tr></thead>

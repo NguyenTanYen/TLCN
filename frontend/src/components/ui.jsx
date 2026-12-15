@@ -34,7 +34,7 @@ export function Loading({ error, loading }) {
   return null
 }
 
-export function Modal({ title, onClose, children, wide, size }) {
+export function Modal({ title, onClose, children, wide, size, busy = false }) {
   const hid = useId()
   const dialog = useRef(null)
   useLayoutEffect(() => {
@@ -59,11 +59,11 @@ export function Modal({ title, onClose, children, wide, size }) {
   }
   return (
     <dialog ref={dialog} className="modal-bg" aria-labelledby={hid}
-      onCancel={e => { e.preventDefault(); e.stopPropagation(); onClose() }}
+      onCancel={e => { e.preventDefault(); e.stopPropagation(); if (!busy) onClose() }}
       onKeyDown={wrapTab}
-      onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
+      onMouseDown={e => { if (!busy && e.target === e.currentTarget) onClose() }}>
       <div className={`modal ${wide ? 'wide' : size || ''}`}>
-        <header className="card-h"><h3 id={hid}>{title}</h3><button type="button" className="btn ghost" aria-label="Đóng" onClick={onClose}>✕</button></header>
+        <header className="card-h"><h3 id={hid}>{title}</h3><button type="button" className="btn ghost" aria-label="Đóng" disabled={busy} onClick={onClose}>✕</button></header>
         <div className="card-b">{children}</div>
       </div>
     </dialog>

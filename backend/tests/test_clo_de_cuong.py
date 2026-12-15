@@ -59,3 +59,110 @@ def test_upgrade_does_not_reload_clos():
     assert not any("CLO" in x for x in migrate.upgrade_schema())
     assert before > 300
     assert _q("SELECT COUNT(*) FROM clos")[0][0] == before
+
+
+def test_clo_source_preserves_the_table_and_page_continuation():
+    from app.services.clo_sources import source_for
+    source = source_for("DBSY230184")
+    assert len(source["clos"]) == 8
+    first = source["clos"][0]
+    assert first["code"] == "G1.1" and first["pages"] == [1, 2]
+    assert "siêu khóa, khóa chính" in first["text"]
+    assert first["refs"] == ["ELO2(1.2)"]
+    assert source_for("LEBU202979")["clos"] == []
+    assert source_for("ARIN330585") is None
+
+
+def test_reviewed_evidence_uses_exact_program_and_does_not_activate_links(client, admin):
+    cid = _q("SELECT id FROM courses WHERE course_code='NSEC430880'")[0][0]
+    course = client.get(f"/api/courses/{cid}/syllabus", headers=admin).json()
+    pi = next(i for p in course["programs"] if p["code"] == "ATTT-2026"
+              for i in p["pis"] if i["pi_code"] == "PI3.1")
+    evidence = pi["reviewed_evidence"]
+    assert [r["code"] for r in evidence["clos"]] == ["G4.1"]
+    assert evidence["clos"][0]["pages"] == [2]
+    assert pi["covered"] is False and pi["clos"] == []
+    assert all("reviewed_evidence" not in i for p in course["programs"] if p["code"] != "ATTT-2026"
+               for i in p["pis"] if i["pi_code"] == "PI3.1")
+    arin = _q("SELECT id FROM courses WHERE course_code='ARIN330585'")[0][0]
+    reference = client.get(f"/api/courses/{arin}/syllabus", headers=admin).json()
+    assert reference["clo_reference_outline"]["url"].endswith("6-DeCuong_TTNT_2014.pdf#page=2")
+    assert reference["clo_source"] is None
+
+
+def test_syllabus_keeps_pdf_suggestions_separate_and_requires_admin_to_link(client, admin, gv):
+    cid = _q("SELECT id FROM courses WHERE course_code='CAAL230180'")[0][0]
+    url = f"/api/courses/{cid}/syllabus"
+    course = client.get(url, headers=admin).json()
+    source = course["clo_source"]
+    assert source["file"].startswith("CAAL230180") and len(source["clos"]) == 12
+    for program in course["programs"]:
+        for pi in program["pis"]:
+            assert pi["covered"] is bool(pi["clos"])
+    pi = next(pi for p in course["programs"] if p["code"] == "CNTT-2026"
+              for pi in p["pis"] if pi["pi_code"] == "PI1.2")
+    assert pi["suggested_clos"]
+    mapped = {m["clo_id"] for m in pi["clos"]}
+    clo_id = next(c["id"] for c in course["clos"] if c["id"] not in mapped)
+    invalid_pi = _q("""SELECT id FROM performance_indicators WHERE NOT EXISTS (
+                       SELECT 1 FROM pi_courses WHERE course_id=:c AND pi_id=performance_indicators.id) LIMIT 1""", c=cid)[0][0]
+    payload = {"clo_id": clo_id, "pi_id": pi["id"], "level": "R"}
+    assert client.post(url + "/pi-links", headers=gv, json=payload).status_code == 403
+    assert client.post(url + "/pi-links", headers=admin, json={**payload, "pi_id": invalid_pi}).status_code == 422
+    saved = client.post(url + "/pi-links", headers=admin, json=payload)
+    assert saved.status_code == 200 and saved.json()["added"]
+    assert not client.post(url + "/pi-links", headers=admin, json=payload).json()["added"]
+    assert _q("""SELECT 1 FROM clo_plo_mapping m JOIN performance_indicators i ON i.plo_id=m.plo_id
+                WHERE m.clo_id=:c AND i.id=:p""", c=clo_id, p=pi["id"])
+
+def test_program_outcomes_workbook_import_is_scoped_atomic_and_replayable(client, admin, gv):
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+
+    pid = _q("SELECT id FROM programs WHERE code='CNTT-2026'")[0][0]
+    other = _q("SELECT id FROM programs WHERE code='KTDL-2026'")[0][0]
+    url = f"/api/programs/{pid}/outcomes-review"
+    assert client.get(url, headers=gv).status_code == 403
+    audit = client.get(url, headers=admin)
+    assert audit.status_code == 200, audit.text
+    total = _q("SELECT COUNT(*) FROM program_courses WHERE program_id=:p", p=pid)[0][0]
+    assert len(audit.json()) == total
+    arin = next(row for row in audit.json() if row["course_code"] == "ARIN330585")
+    assert arin["pis"] == 4 and arin["linked_pis"] == 0 and not arin["source_file"]
+
+    template = client.get(url + ".xlsx", headers=admin)
+    assert template.status_code == 200
+    wb = load_workbook(BytesIO(template.content))
+    assert set(wb.sheetnames) == {"HuongDan", "CLO", "CLO_PI", "HocPhan", "PI_RaSoat", "CLO_RaSoat"}
+    wb["CLO"].append(["ARIN330585", "TST1", "Mô tả dữ liệu kiểm thử", "Tài liệu demo, trang 1"])
+    wb["CLO_PI"].append(["ARIN330585", "PI1.2", "TST1", "R", "Ma trận demo, trang 2"])
+    wb["CLO_PI"].append(["ARIN330585", "PI9.9", "TST1", "R", "Ma trận demo, trang 2"])
+
+    def send(path=url, *, dry_run=True, headers=admin):
+        data = BytesIO()
+        wb.save(data)
+        return client.post(path + "/import", params={"dry_run": dry_run}, headers=headers,
+                           files={"file": ("backup.xlsx", data.getvalue())})
+
+    assert send(headers=gv).status_code == 403
+    assert send(path=f"/api/programs/{other}/outcomes-review").status_code == 422
+    blocked = send(dry_run=False)
+    assert blocked.status_code == 200, blocked.text
+    assert blocked.json()["errors"] == 1 and not blocked.json()["applied"]
+    wb["CLO_PI"].delete_rows(wb["CLO_PI"].max_row)
+    preview = send()
+    assert preview.status_code == 200, preview.text
+    assert preview.json()["clos"] == preview.json()["links"] == 1
+    assert not _q("SELECT 1 FROM clos WHERE course_id=:c AND clo_code='TST1'", c=arin["id"])
+    saved = send(dry_run=False)
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["applied"]
+    rows = _q("""SELECT c.source_reference, m.source_reference, x.level FROM clos c
+                 JOIN clo_pi_mapping m ON m.clo_id=c.id JOIN performance_indicators i ON i.id=m.pi_id
+                 JOIN clo_plo_mapping x ON x.clo_id=c.id AND x.plo_id=i.plo_id
+                 WHERE c.course_id=:c AND c.clo_code='TST1'""", c=arin["id"])
+    assert [tuple(row) for row in rows] == [("Tài liệu demo, trang 1", "Ma trận demo, trang 2", "R")]
+    replay = send(dry_run=False)
+    assert replay.status_code == 200 and not replay.json()["applied"]
+    assert all(row["status"] == "unchanged" for row in replay.json()["rows"])
