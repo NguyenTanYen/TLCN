@@ -25,15 +25,13 @@ import Remedial from './pages/Remedial'
 import Guide from './components/Help'
 import Home from './pages/Home'
 
-const ROLE_VI = { admin: 'Bộ môn / Quản trị', lecturer: 'Giảng viên' }
-
 function useMoodleUrl() {
   const [url, setUrl] = useState('')
   useEffect(() => { fetch('/api/public-config').then(r => r.json()).then(d => setUrl(d.moodle_url || '')).catch(() => {}) }, [])
   return url
 }
 
-function UserMenu({ user, moodle }) {
+function UserMenu({ username, name, roleLabel, initials, moodle }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
   useEffect(() => {
@@ -41,15 +39,14 @@ function UserMenu({ user, moodle }) {
     document.addEventListener('mousedown', close)
     return () => document.removeEventListener('mousedown', close)
   }, [])
-  const initials = (user.full_name || user.username).split(' ').filter(Boolean).slice(-2).map(w => w[0]).join('').toUpperCase()
   return <div className="usermenu" ref={ref}>
     <button className="userchip" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
       <span className="avatar">{initials}</span>
-      <span className="uname"><b>{user.full_name}</b><small>{ROLE_VI[user.role]}</small></span>
+      <span className="uname"><b>{name}</b>{roleLabel && <small>{roleLabel}</small>}</span>
       <span aria-hidden="true">▾</span>
     </button>
     {open && <div className="menu-pop" role="menu">
-      <div className="menu-h"><b>{user.full_name}</b><small>{user.username} · {ROLE_VI[user.role]}</small></div>
+      <div className="menu-h"><b>{name}</b><small>{username}{roleLabel && ` · ${roleLabel}`}</small></div>
       {moodle && <a role="menuitem" href={moodle} onClick={e => { e.preventDefault(); setOpen(false); openMoodle('/') }}>↗ Mở Moodle (đúng tài khoản này)</a>}
       <button role="menuitem" onClick={() => { auth.clear(); window.location.assign('/login') }}>Đăng xuất</button>
     </div>}
@@ -64,12 +61,14 @@ function Shell({ user, children }) {
   const active = ([to, , also = []]) => (to === '/' ? loc.pathname === '/' : loc.pathname.startsWith(to)) || (also || []).some(p => loc.pathname.startsWith(p))
   const groups = MENUS[user.role]
   const current = groups.flatMap(([, items]) => items).find(active)?.[1]
-  const initials = (user.full_name || user.username).split(' ').filter(Boolean).slice(-2).map(w => w[0]).join('').toUpperCase()
+  const name = user.role === 'admin' ? 'Quản trị hệ thống' : user.full_name || user.username
+  const roleLabel = user.role === 'lecturer' ? 'Giảng viên' : null
+  const initials = name.split(' ').filter(Boolean).slice(-2).map(w => w[0]).join('').toUpperCase()
   return (
     <div className="portal">
       <aside className="psb" aria-label="Chức năng">
         <NavLink to="/" className="plogo" aria-label="Trang chủ"><span className="plogo-mark">HCM-UTE</span><small>Đánh giá chuẩn đầu ra</small></NavLink>
-        <div className="puser"><span className="avatar">{initials}</span><div><b>{user.full_name}</b><small>{user.username}</small><small>({ROLE_VI[user.role]})</small></div></div>
+        <div className="puser"><span className="avatar">{initials}</span><div><b>{name}</b><small>{user.username}</small>{roleLabel && <small>({roleLabel})</small>}</div></div>
         <button type="button" className="pnav-toggle" aria-expanded={open} aria-controls="portal-navigation"
           onClick={() => setOpenMenuAt(open ? null : loc.key)}>☰ Chức năng{current && <small>{current}</small>}</button>
         <nav id="portal-navigation" className={`pnav${open ? ' expanded' : ''}`} aria-label="Điều hướng chính">
@@ -83,7 +82,7 @@ function Shell({ user, children }) {
       <div className="pmain">
         <header className="ptop">
           <span className="ptitle">Trường Đại học Công nghệ Kỹ thuật TP.HCM</span>
-          <UserMenu user={user} moodle={moodle} />
+          <UserMenu username={user.username} name={name} roleLabel={roleLabel} initials={initials} moodle={moodle} />
         </header>
         <main className="main">{children}</main>
         <footer className="sitefoot"><div className="sitefoot-in"><span>Hệ thống đánh giá chuẩn đầu ra học phần · Khoa Công nghệ Thông tin, Trường Đại học Công nghệ Kỹ thuật TP.HCM</span><NavLink to="/huong-dan">Hướng dẫn sử dụng</NavLink></div></footer>
