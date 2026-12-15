@@ -11,7 +11,7 @@ const GV = ['gv.son', 'Gv@123456']
 const GV_KHAC = ['gv.binh', 'Gv@123456']
 const MOODLE_ADMIN = [process.env.UI_MOODLE_ADMIN_USER || 'admin', process.env.UI_MOODLE_ADMIN_PASS || 'Moodle@123456']
 const SV_PASS = 'Sv@123456'
-const DEMO = { code: 'DBMS330284', section: 'DBMS330284_01', moodleCourse: Number(process.env.UI_MOODLE_COURSE || 7), finalExam: 'Thi cuối kỳ (Moodle)' }
+const DEMO = { code: 'DBMS330284', section: 'DBMS330284_01', moodleCourse: Number(process.env.UI_MOODLE_COURSE || 7) }
 
 const STATE_FILE = path.join(__dirname, '..', '.state.json')
 const loadState = () => (fs.existsSync(STATE_FILE) ? JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) : {})
@@ -31,14 +31,16 @@ async function login(page, [user, pass]) {
 }
 
 async function moodleLogin(page, [user, pass]) {
-  await page.goto(MOODLE + '/login/logout.php')
+  await page.goto(MOODLE + '/login/logout.php', { waitUntil: 'domcontentloaded' })
   const btn = page.locator("form[action*='logout.php'] button[type=submit], form[action*='logout.php'] input[type=submit]")
-  if (await btn.count()) await btn.first().click()
-  await page.goto(MOODLE + '/login/index.php')
+  if (await btn.count()) await btn.first().click({ timeout: 40000 })
+  await page.goto(MOODLE + '/login/index.php', { waitUntil: 'domcontentloaded' })
   await page.fill('#username', user)
   await page.fill('#password', pass)
-  await page.click('#loginbtn')
-  await page.waitForLoadState('domcontentloaded')
+  await Promise.all([
+    page.waitForURL(url => !url.pathname.endsWith('/login/index.php'), { waitUntil: 'domcontentloaded', timeout: 45000 }),
+    page.locator('#loginbtn').click({ noWaitAfter: true }),
+  ])
 }
 
 const nav = (page, name) => page.locator('nav.pnav').getByRole('link', { name, exact: true })
@@ -87,5 +89,12 @@ async function api(page, p) {
   }, p)
 }
 
+async function demoFinalExam(page, sectionId) {
+  const exams = await api(page, `/api/class-sections/${sectionId}/exams`)
+  const linked = exams.filter(exam => exam.assessment_type === 'final' && exam.exam_type === 'online' && exam.moodle_quiz_id)
+  expect(linked).toHaveLength(1)
+  return linked[0]
+}
+
 module.exports = { APP, MOODLE, ROOT, ADMIN, GV, GV_KHAC, MOODLE_ADMIN, SV_PASS, DEMO, loadState, saveState, newPage, login,
-  moodleLogin, nav, modal, card, tab, field, pick, toast, see, closeModals, goto, api }
+  moodleLogin, nav, modal, card, tab, field, pick, toast, see, closeModals, goto, api, demoFinalExam }

@@ -4,12 +4,16 @@ import io
 import pytest
 from sqlalchemy import text
 
-from app import cli
+from app import cli, migrate
 from app.database import SessionLocal
 
 
 @pytest.fixture(scope="module")
 def seeded():
+    migrate.upgrade_schema()
+    with SessionLocal() as db:
+        baseline = reference_clos(db)
+    assert len(baseline) == 13
     with contextlib.redirect_stdout(io.StringIO()) as out:
         cli.seed_kho_du_lieu()
         first = out.getvalue()
@@ -17,7 +21,7 @@ def seeded():
         cli.seed_kho_du_lieu()
         second = out.getvalue()
     db = SessionLocal()
-    yield first, second, db
+    yield first, second, db, baseline
     db.close()
 
 
@@ -25,8 +29,14 @@ def scalar(db, sql, **p):
     return db.execute(text(sql), p).scalar()
 
 
+def reference_clos(db):
+    return db.execute(text("""SELECT k.id, k.clo_code, k.description, k.source_reference
+                              FROM clos k JOIN courses c ON c.id=k.course_id
+                              WHERE c.course_code='DAWH430784' ORDER BY k.clo_code""")).all()
+
+
 def test_seeds_once_and_skips_second_run(seeded):
-    first, second, db = seeded
+    first, second, db, _ = seeded
     assert "DAWH430784_01" in first and "40 SV" in first
     assert "bỏ qua" in second
     assert scalar(db, "SELECT COUNT(*) FROM class_sections WHERE section_code='DAWH430784_01'") == 1
@@ -36,6 +46,7 @@ def test_course_data_matches_syllabus(seeded):
     db = seeded[2]
     cid = scalar(db, "SELECT id FROM courses WHERE course_code='DAWH430784'")
     assert scalar(db, "SELECT COUNT(*) FROM clos WHERE course_id=:c", c=cid) == 13
+    assert reference_clos(db) == seeded[3]
     assert scalar(db, "SELECT COUNT(*) FROM course_outlines WHERE course_id=:c", c=cid) == 6
     assert scalar(db, "SELECT SUM(a.weight_pct) FROM syllabus_assessments a JOIN course_syllabi s ON s.id=a.syllabus_id WHERE s.course_id=:c", c=cid) == 100
     assert scalar(db, "SELECT COUNT(*) FROM syllabus_references r JOIN course_syllabi s ON s.id=r.syllabus_id WHERE s.course_id=:c", c=cid) == 7

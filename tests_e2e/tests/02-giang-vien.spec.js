@@ -65,7 +65,7 @@ test('GV1b – SSO: gv.son bấm "Phân tích CĐR" trên Moodle → vào thẳn
   })
   await test.step('Bước 2: mở "Phân tích CĐR" (launch.php) của khóa học demo → hệ thống tự đăng nhập vai trò GV', async () => {
     await p.goto(`${H.MOODLE}/local/clo/launch.php?courseid=${H.DEMO.moodleCourse}`)
-    await p.waitForURL(/localhost:8000/, { timeout: 20000 })
+    await p.waitForURL(url => url.origin === new URL(H.APP).origin, { timeout: 20000 })
     await expect(nav(p, 'Môn học của tôi')).toBeVisible()
   })
   await p.context().close()
@@ -103,12 +103,14 @@ test('GV3 – Nhập danh sách 5 SV vào lớp từ tệp CSV', async ({ page }
   await test.step('Bước 1: tạo tệp ds.csv (UTF-8): student_code, full_name, class_name', async () => {
     fs.writeFileSync(csv, 'student_code,full_name,class_name\n' + STUDENTS.map(([c, n]) => `${c},${n},22KTDL`).join('\n'), 'utf8')
   })
-  await test.step('Bước 2: mở lớp → thẻ "Danh sách SV" → "Nhập CSV …" → chọn tệp', async () => {
+  await test.step('Bước 2: mở lớp, vào thẻ Danh sách SV và chọn tệp CSV để nhập', async () => {
     await goto(page, `/sections/${S.cs}`)
     await page.getByRole('button', { name: /^Danh sách SV/ }).click()
-    const chooser = page.waitForEvent('filechooser')
-    await page.getByRole('button', { name: /Nhập CSV/ }).click()
-    await (await chooser).setFiles(csv)
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.getByRole('button', { name: 'Nhập danh sách (Excel hoặc CSV)', exact: true }).click(),
+    ])
+    await chooser.setFiles(csv)
   })
   await test.step('Bước 3: thông báo đã thêm 5 SV, thẻ hiện "Danh sách SV (5)"', async () => {
     await toast(page, 'Đã thêm 5 SV vào lớp')
@@ -154,8 +156,8 @@ test('GV4 – Soạn câu hỏi, cây PLO → PI → CLO, lọc theo PI, Hủy c
     await page.locator('tr').filter({ hasText: 'Câu hỏi soạn nhầm cần Hủy' }).getByRole('button', { name: 'Chi tiết' }).click()
     const m = modal(page)
     await m.getByPlaceholder('Lý do Hủy câu hỏi…').fill('Đáp án sai, soạn lại')
-    page.once('dialog', d => d.accept())
     await m.getByRole('button', { name: /Hủy câu hỏi/ }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Xác nhận' }).click()
     await toast(page, 'Đã Hủy câu hỏi')
     await H.closeModals(page)
     await expect(page.getByText(/^6 câu hỏi$/)).toBeVisible()
@@ -203,9 +205,21 @@ test('GV5 – Nhập 2 câu từ tệp Aiken → "chưa gán"; gán Chương/Blo
 })
 
 test('GV6 – Đồng bộ câu hỏi 2 chiều: đẩy lên; sửa cả hai bên → "Hai bên khác nhau"; lấy bản Moodle; "Hệ thống mới hơn" @moodle', async ({ page, browser }) => {
+  test.setTimeout(180000)
   const { cid } = await demoIds(page)
   const content = `Lệnh nào xóa toàn bộ dữ liệu của bảng nhưng giữ cấu trúc? (${S.code})`
   let qid
+  const syncOne = async (m, row, action) => {
+    const choices = await m.locator('tbody select').all()
+    for (const choice of choices) await choice.selectOption('')
+    await row.locator('select').selectOption(action)
+    const [response] = await Promise.all([
+      page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === `/api/courses/${cid}/moodle-sync`),
+      m.getByRole('button', { name: 'Đồng bộ', exact: true }).click(),
+    ])
+    expect(response.ok()).toBeTruthy()
+    return response.json()
+  }
   const openSync = async () => {
     await page.getByRole('button', { name: /Đồng bộ với Moodle/ }).click()
     const m = modal(page)
@@ -221,8 +235,9 @@ test('GV6 – Đồng bộ câu hỏi 2 chiều: đẩy lên; sửa cả hai bê
   await test.step('Bước 2: "⇅ Đồng bộ với Moodle" → câu mới "Chỉ có trên hệ thống" → Đồng bộ (đẩy lên)', async () => {
     const { m, row } = await openSync()
     await see(row, 'Chỉ có trên hệ thống')
-    await m.getByRole('button', { name: 'Đồng bộ', exact: true }).click()
-    await toast(page, /Đã đẩy 1 câu/, 60000)
+    await expect(row.locator('select')).toHaveValue('push')
+    expect((await syncOne(m, row, 'push')).pushed).toHaveLength(1)
+    await see(row, 'Đã đồng bộ', 30000)
     await page.keyboard.press('Escape')
   })
   await test.step('Bước 3: mở lại → câu "Đã đồng bộ" (hệ thống ghi mốc dấu vân tay)', async () => {
@@ -241,11 +256,15 @@ test('GV6 – Đồng bộ câu hỏi 2 chiều: đẩy lên; sửa cả hai bê
     const mq = cmp.rows.find(r => r.question_id === qid).moodle_questionid
     const p = await H.newPage(browser)
     await H.moodleLogin(p, H.MOODLE_ADMIN)
-    await p.goto(`${H.MOODLE}/question/bank/editquestion/question.php?courseid=${H.DEMO.moodleCourse}&id=${mq}`)
-    await p.waitForFunction(() => window.tinymce && window.tinymce.get('id_questiontext'))
-    await p.evaluate(() => window.tinymce.get('id_questiontext').setContent('<p>Lệnh nào xóa dữ liệu bảng – sửa trên Moodle?</p>'))
-    await p.click('#id_submitbutton')
-    await p.waitForLoadState('domcontentloaded')
+    await p.goto(`${H.MOODLE}/question/bank/editquestion/question.php?courseid=${H.DEMO.moodleCourse}&id=${mq}`, { waitUntil: 'domcontentloaded' })
+    const saved = await p.locator('#id_submitbutton').evaluate(async button => {
+      const form = button.form
+      const fields = new FormData(form, button)
+      fields.set('questiontext[text]', '<p>Lệnh nào xóa dữ liệu bảng – sửa trên Moodle?</p>')
+      const response = await fetch(form.action, { method: 'POST', body: fields })
+      return { ok: response.ok, redirected: response.redirected }
+    })
+    expect(saved).toEqual({ ok: true, redirected: true })
     await p.context().close()
   })
   await test.step('Bước 6: mở Đồng bộ → "Hai bên khác nhau", mặc định Bỏ qua, có ghi chú cả hai bên đã sửa', async () => {
@@ -256,9 +275,9 @@ test('GV6 – Đồng bộ câu hỏi 2 chiều: đẩy lên; sửa cả hai bê
   })
   await test.step('Bước 7: chọn "⇩ Lấy về hệ thống" → Đồng bộ → câu "Đã đồng bộ", nội dung là bản sửa trên Moodle', async () => {
     const m = modal(page)
-    await m.locator('tr').filter({ hasText: `QB-${qid}` }).locator('select').selectOption('pull')
-    await m.getByRole('button', { name: 'Đồng bộ', exact: true }).click()
-    await toast(page, /cập nhật 1/, 60000)
+    const conflict = m.locator('tr').filter({ hasText: `QB-${qid}` })
+    expect((await syncOne(m, conflict, 'pull')).updated).toHaveLength(1)
+    await see(conflict, 'Đã đồng bộ', 30000)
     await page.keyboard.press('Escape')
     const { row } = await openSync()
     await see(row, 'Đã đồng bộ')
@@ -367,6 +386,7 @@ test('GV8 – Đề giấy: sinh 2 mã đề, tải đề/đáp án, tải ảnh
   await test.step('Bước 6: "Hoàn tất: tính vắng & phân tích" → đã hoàn tất 1 bài', async () => {
     await page.getByRole('button', { name: /Hoàn tất: tính vắng/ }).click()
     await toast(page, /Đã hoàn tất: 1 bài/, 30000)
+    S.paperExam = eid
   })
 })
 
@@ -422,8 +442,8 @@ test('GV9 – Bài nhập điểm: 2 câu gắn CLO, chặn điểm vượt tố
 test('GV10 – Bài thi cuối kỳ demo: "⟳ Lấy bài làm & phân tích" đọc lại bài làm từ CSDL Moodle @moodle', async ({ page }) => {
   await test.step('Bước 1: mở bài "Thi cuối kỳ (Moodle)" của lớp demo → "⟳ Lấy bài làm & phân tích" → đồng bộ N bài làm', async () => {
     const { cs } = await demoIds(page)
-    const exams = await api(page, `/api/class-sections/${cs}/exams`)
-    await goto(page, `/exams/${exams.find(e => e.exam_title === H.DEMO.finalExam).id}`)
+    const exam = await H.demoFinalExam(page, cs)
+    await goto(page, `/exams/${exam.id}`)
     await tab(page, 'Lấy bài làm & phân tích').click()
     await page.getByRole('button', { name: /Lấy bài làm & phân tích/ }).click()
     await toast(page, /Đồng bộ \d+ bài làm/, 60000)
@@ -433,8 +453,8 @@ test('GV10 – Bài thi cuối kỳ demo: "⟳ Lấy bài làm & phân tích" đ
 test('GV11 – Tổng quan điểm, phân tích câu hỏi, kết quả SV, thời gian làm bài; thống kê lớp; hồ sơ SV', async ({ page }) => {
   const { cs } = await demoIds(page)
   await test.step('Bước 1: mở bài "Thi cuối kỳ (Moodle)" → thẻ "Tổng quan điểm": SV dự thi, điểm trung bình', async () => {
-    const exams = await api(page, `/api/class-sections/${cs}/exams`)
-    await goto(page, `/exams/${exams.find(e => e.exam_title === H.DEMO.finalExam).id}`)
+    const exam = await H.demoFinalExam(page, cs)
+    await goto(page, `/exams/${exam.id}`)
     await page.getByRole('button', { name: 'Tổng quan điểm' }).click()
     await see(page, 'SV dự thi')
     await see(page, 'Điểm trung bình')
@@ -465,16 +485,14 @@ test('GV11 – Tổng quan điểm, phân tích câu hỏi, kết quả SV, th�
 })
 
 test('GV11b – Bài giấy 2 mã đề: màn hình chấm → mở phiếu → hồ sơ SV có ảnh phiếu, từng câu theo mã đề, tài liệu cần đọc lại', async ({ page }) => {
-  const { cs } = await demoIds(page)
-  const exams = await api(page, `/api/class-sections/${cs}/exams`)
-  const paper = exams.find(e => e.exam_title === 'Kiểm tra quá trình (giấy)')
-  test.skip(!paper, 'Chưa có bài giấy demo')
-  await test.step('Bước 1: bài giấy → "In đề & chấm phiếu" → "4. Chấm phiếu": mặc định hiện "Tất cả phiếu", bấm phiếu 22130038 → ảnh phiếu và nút xem hồ sơ', async () => {
+  expect(S.paperExam).toBeTruthy()
+  const paper = await api(page, `/api/exams/${S.paperExam}`)
+  await test.step('Bước 1: mở danh sách phiếu của bài giấy vừa chấm và chọn phiếu sinh viên đã nộp', async () => {
     await goto(page, `/exams/${paper.id}`)
     await page.getByText('In đề & chấm phiếu').first().click()
     await page.getByRole('button', { name: '4. Chấm phiếu' }).click()
-    await see(page, /Tất cả phiếu \(\d+\)/)
-    await page.locator('table.tbl.compact tbody tr', { hasText: '22130038' }).first().click()
+    await page.getByRole('button', { name: /Tất cả phiếu/ }).click()
+    await page.locator('table.tbl.compact tbody tr', { hasText: STUDENTS[0][0] }).click()
     await expect(page.locator('.scan-grid img')).toBeVisible()
     await expect(page.getByRole('link', { name: /Xem hồ sơ/ })).toBeVisible()
   })
@@ -482,21 +500,23 @@ test('GV11b – Bài giấy 2 mã đề: màn hình chấm → mở phiếu → 
     await page.getByRole('link', { name: /Xem hồ sơ/ }).click()
     await see(page, /Phiếu bài làm – mã đề \d+/)
     await expect(page.locator('.paper-scan img')).toBeVisible()
-    await expect(page.locator('.paper-qs tbody tr')).toHaveCount(10)
+    await expect(page.locator('.paper-qs tbody tr')).toHaveCount(paper.questions.length)
     await see(page, /Nhãn A, B, C, D theo đúng thứ tự phương án in trên đề mã \d+/)
-    await page.getByRole('button', { name: /^Sai \(\d+\)/ }).click()
-    expect(await page.locator('.paper-qs tbody tr').count()).toBeGreaterThan(0)
     await expect(page.locator('.paper-qs .ans-ok').first()).toBeVisible()
+    const wrong = card(page, /^Phiếu bài làm – mã đề/).getByRole('button', { name: /^Sai \(\d+\)/ })
+    const count = Number((await wrong.innerText()).match(/\d+/)[0])
+    await wrong.click()
+    await expect(page.locator('.paper-qs tbody tr')).toHaveCount(count)
     await see(page, 'Câu làm sai và trang tài liệu cần đọc lại')
   })
 })
 
 test('GV11c – Chọn cho SV xem lại gì sau khi làm xong (Đầy đủ / Điểm và đúng-sai / Chỉ điểm): lưu theo bài, bài nhập điểm không có mục này', async ({ page }) => {
-  const { cs } = await demoIds(page)
-  const exams = await api(page, `/api/class-sections/${cs}/exams`)
-  const paper = exams.find(e => e.exam_title === 'Kiểm tra quá trình (giấy)')
+  const exams = await api(page, `/api/class-sections/${S.cs}/exams`)
+  const paper = exams.find(e => e.id === S.paperExam)
   const manual = exams.find(e => e.exam_type === 'manual')
-  test.skip(!paper, 'Chưa có bài giấy demo')
+  expect(paper).toBeTruthy()
+  expect(manual).toBeTruthy()
   const sel = () => page.getByLabel('SV xem lại sau khi làm xong')
   await test.step('Bước 1: bài giấy → mục "SV xem lại sau khi làm xong" mặc định là Đầy đủ', async () => {
     await goto(page, `/exams/${paper.id}`)
@@ -515,12 +535,10 @@ test('GV11c – Chọn cho SV xem lại gì sau khi làm xong (Đầy đủ / Đ
     await sel().selectOption('full')
     await expect.poll(async () => (await api(page, `/api/exams/${paper.id}`)).review_mode).toBe('full')
   })
-  if (manual) {
-    await test.step('Bước 4: bài nhập điểm không có mục này', async () => {
-      await goto(page, `/exams/${manual.id}`)
-      await expect(page.getByLabel('SV xem lại sau khi làm xong')).toHaveCount(0)
-    })
-  }
+  await test.step('Bước 4: bài nhập điểm không có mục này', async () => {
+    await goto(page, `/exams/${manual.id}`)
+    await expect(sel()).toHaveCount(0)
+  })
 })
 
 test('GV12 – Lớp kiểm thử: lập kế hoạch đánh giá cho CLO1, xem kết quả cả lớp, xuất biểu mẫu Excel', async ({ page }) => {
@@ -534,6 +552,7 @@ test('GV12 – Lớp kiểm thử: lập kế hoạch đánh giá cho CLO1, xem 
     await m.getByLabel('Ngưỡng đạt của SV (% điểm tối đa)').fill('60')
     await m.getByLabel('Chỉ tiêu mong muốn (% SV đạt)').fill('75')
     await m.getByRole('button', { name: 'Lưu' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Xác nhận' }).click()
     await expect(page.locator('.modal')).toHaveCount(0)
   })
   await test.step('Bước 3: thẻ Kết quả cả lớp → CLO1 có tỷ lệ đạt 75% (3/4 SV)', async () => {
@@ -567,18 +586,21 @@ test('GV13 – Môn demo: gộp 2 bài KT → mức đạt CLO; xuất Excel', a
 })
 
 test('GV14 – Phụ đạo: xem câu sai, tạo bài cho 2 SV, tạo Quiz chỉ 2 SV đó làm được @moodle', async ({ page }) => {
+  test.setTimeout(180000)
   const { cs } = await demoIds(page)
   let first, second
   await test.step('Bước 1: trang Phụ đạo lớp demo → chỉ tích bài "Thi cuối kỳ (Moodle)"', async () => {
+    const exam = await H.demoFinalExam(page, cs)
     await goto(page, `/sections/${cs}/remedial`)
     const box = card(page, 'Bài kiểm tra dùng để tính')
     await box.locator('label').first().waitFor()
     for (const lab of await box.locator('label').all()) {
       const cb = lab.locator('input[type=checkbox]')
-      if ((await lab.innerText()).includes(H.DEMO.finalExam)) await cb.check(); else await cb.uncheck()
+      if ((await lab.innerText()).includes(exam.exam_title)) await cb.check(); else await cb.uncheck()
     }
   })
   await test.step('Bước 2: 2 SV sai nhiều nhất ở đầu bảng; "Câu sai ›" của SV đầu → thấy đáp án đúng', async () => {
+    await page.getByRole('button', { name: 'Theo sinh viên', exact: true }).click()
     const rows = card(page, 'Số câu sai của từng sinh viên').locator('tbody tr')
     first = rows.nth(0); second = rows.nth(1)
     S.remedialStudents = [(await first.locator('td').nth(1).innerText()).trim(), (await second.locator('td').nth(1).innerText()).trim()]
@@ -605,33 +627,34 @@ test('GV14 – Phụ đạo: xem câu sai, tạo bài cho 2 SV, tạo Quiz chỉ
   await test.step('Bước 5: trang Phụ đạo → khung tiến bộ có bài vừa tạo, 2 SV "Chưa làm" (SV làm bài ở tệp 03)', async () => {
     await goto(page, `/sections/${cs}/remedial`)
     const box = card(page, 'Bài ôn tập đã giao').locator('details').filter({ has: page.locator(`a[href='/exams/${S.remedialExam}']`) })
-    await box.locator('summary').click()
-    await expect(box.getByText('Chưa làm').first()).toBeVisible()
+    if (await box.getAttribute('open') === null) await box.locator('summary').click()
+    await expect(box.getByText('Chưa làm', { exact: true })).toHaveCount(2)
   })
 })
 
 test('GV15 – Bài thi cuối kỳ demo: thu hồi công bố rồi công bố lại @moodle', async ({ page }) => {
   await test.step('Bước 1: mở bài "Thi cuối kỳ (Moodle)" của lớp demo', async () => {
     const { cs } = await demoIds(page)
-    const exams = await api(page, `/api/class-sections/${cs}/exams`)
-    await goto(page, `/exams/${exams.find(e => e.exam_title === H.DEMO.finalExam).id}`)
+    const exam = await H.demoFinalExam(page, cs)
+    await goto(page, `/exams/${exam.id}`)
     await expect(page.getByRole('button', { name: /Thu hồi công bố|Công bố kết quả lên Moodle/ }).first()).toBeVisible()
   })
-  await test.step('Bước 2: nếu đang công bố → "Thu hồi công bố" → Moodle nhận kết quả, nhãn "Đang bảo lưu kết quả"', async () => {
-    if (await page.getByRole('button', { name: 'Thu hồi công bố' }).count()) {
-      await page.getByRole('button', { name: 'Thu hồi công bố' }).first().click()
-      await toast(page, /Đã thu hồi – Moodle đã nhận \d+ kết quả/, 60000)
-      await see(page, 'Đang bảo lưu kết quả')
+  await test.step('Bước 2: công bố nếu cần, rồi thu hồi và đợi xác nhận từ Moodle', async () => {
+    const publish = page.getByRole('button', { name: 'Công bố kết quả lên Moodle', exact: true })
+    if (await publish.count()) {
+      await publish.click()
+      await expect(page.locator('.pub [role=status]')).toHaveText('Moodle đã nhận công bố', { timeout: 60000 })
     }
+    await page.getByRole('button', { name: 'Thu hồi công bố', exact: true }).click()
+    await expect(page.locator('.pub [role=status]')).toHaveText('Moodle đã nhận thu hồi', { timeout: 60000 })
   })
-  await test.step('Bước 3: "Công bố kết quả lên Moodle" → nhãn "SV đã xem được kết quả"', async () => {
+  await test.step('Bước 3: công bố lại và đợi xác nhận từ Moodle', async () => {
     await page.getByRole('button', { name: 'Công bố kết quả lên Moodle' }).first().click()
-    await toast(page, /Đã công bố cho SV – Moodle đã nhận \d+ kết quả/, 60000)
-    await see(page, 'SV đã xem được kết quả')
+    await expect(page.locator('.pub [role=status]')).toHaveText('Moodle đã nhận công bố', { timeout: 60000 })
   })
 })
 
-test('AD8b – Sau GV8 + GV9: kế hoạch đo PI7.1 của môn kiểm thử = 4/5 = 80% → Đạt (chỉ tiêu 70%)', async ({ browser }) => {
+test('AD8b – PI7.1 gộp minh chứng theo từng sinh viên: 3/4 = 75%, đạt chỉ tiêu 70%', async ({ browser }) => {
   const p = await H.newPage(browser)
   await H.login(p, H.ADMIN)
   await test.step('Bước 1: Bộ môn → Tổng hợp PLO → KTDL-2026, năm 2024-2025 → Tính lại', async () => {
@@ -641,12 +664,11 @@ test('AD8b – Sau GV8 + GV9: kế hoạch đo PI7.1 của môn kiểm thử = 4
     await p.getByRole('button', { name: 'Tính lại' }).click()
     await toast(p, 'Đã tính lại')
   })
-  await test.step('Bước 2: Kế hoạch đo PI → dòng PI7.1 của môn kiểm thử: 4/5 = 80%, Đạt (gộp bài giấy GV8 và bài nhập điểm GV9; tự lấy CLO2 gắn PI7.1)', async () => {
+  await test.step('Bước 2: lấy minh chứng CLO2 từ hai bài, loại sinh viên vắng và chỉ đếm một lần sinh viên làm cả hai bài', async () => {
     await nav(p, 'Kế hoạch đo chỉ báo (PI)').click()
     await pick(p.getByLabel('Chương trình đào tạo').first(), 'KTDL-2026')
     const row = card(p, 'Kế hoạch năm học').locator('tbody tr').filter({ hasText: S.code }).filter({ hasText: 'PI7.1' })
-    await see(row, '4/5')
-    await see(row, '80')
+    await expect(row).toContainText('3/4 = 75.00%')
     await see(row, 'Đạt')
   })
   await p.context().close()
@@ -673,8 +695,8 @@ test('GV16 – Kết quả CLO: so sánh qua các học kỳ; ghi hành động 
     await expect(ac().locator('tr', { hasText: 'kiểm thử UI' }).locator('select')).toHaveValue('doing')
   })
   await test.step('Bước 4: "Xóa" → hành động biến mất', async () => {
-    page.once('dialog', d => d.accept())
     await ac().locator('tr', { hasText: 'kiểm thử UI' }).getByRole('button', { name: 'Xóa' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Xác nhận' }).click()
     await expect(ac().locator('tr', { hasText: 'kiểm thử UI' })).toHaveCount(0)
   })
 })

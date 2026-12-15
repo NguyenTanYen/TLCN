@@ -1,6 +1,7 @@
 import hashlib
 import io
 import zipfile
+from pathlib import Path
 
 import pymupdf
 import pytest
@@ -104,10 +105,9 @@ def test_unreadable_and_slow_conversions_fail_cleanly(monkeypatch):
     assert not glob.glob(os.path.join(tempfile.gettempdir(), "doi_pdf_*"))
 
 
-DEJAVU = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+DEJAVU = Path(__file__).resolve().parents[1] / "app" / "assets" / "fonts" / "DejaVuSans.ttf"
 
 
-@pytest.mark.skipif(not __import__("os").path.exists(DEJAVU), reason="không có phông DejaVu")
 def test_quality_note_flags_shredded_vietnamese_lines():
     d = pymupdf.open()
     page = d.new_page()

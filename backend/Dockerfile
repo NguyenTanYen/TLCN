@@ -15,7 +15,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 ARG SEMANTIC=1
 RUN if [ "$SEMANTIC" = "1" ]; then pip install --no-cache-dir -r requirements-semantic.txt \
       --extra-index-url https://download.pytorch.org/whl/cpu; fi
-RUN useradd --create-home --uid 10001 appuser
+RUN useradd --create-home --uid 10001 appuser && chown appuser:appuser /app/backend
 COPY --chown=appuser:appuser database /app/database
 COPY --chown=appuser:appuser backend /app/backend
 COPY --chown=appuser:appuser --from=web /web/dist /app/frontend/dist

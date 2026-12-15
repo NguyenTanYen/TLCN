@@ -73,7 +73,7 @@ def test_clo_source_preserves_the_table_and_page_continuation():
     assert source_for("ARIN330585") is None
 
 
-def test_reviewed_evidence_uses_exact_program_and_does_not_activate_links(client, admin):
+def test_approved_clo_pi_links_are_available_only_in_their_program(client, admin):
     cid = _q("SELECT id FROM courses WHERE course_code='NSEC430880'")[0][0]
     course = client.get(f"/api/courses/{cid}/syllabus", headers=admin).json()
     pi = next(i for p in course["programs"] if p["code"] == "ATTT-2026"
@@ -81,7 +81,10 @@ def test_reviewed_evidence_uses_exact_program_and_does_not_activate_links(client
     evidence = pi["reviewed_evidence"]
     assert [r["code"] for r in evidence["clos"]] == ["G4.1"]
     assert evidence["clos"][0]["pages"] == [2]
-    assert pi["covered"] is False and pi["clos"] == []
+    assert pi["covered"] is True
+    assert _q("""SELECT m.level, m.source_reference FROM clo_pi_mapping m
+                 JOIN clos k ON k.id=m.clo_id WHERE k.course_id=:c AND k.clo_code='G4.1' AND m.pi_id=:p""",
+              c=cid, p=pi["id"])[0][0] == "M"
     assert all("reviewed_evidence" not in i for p in course["programs"] if p["code"] != "ATTT-2026"
                for i in p["pis"] if i["pi_code"] == "PI3.1")
     arin = _q("SELECT id FROM courses WHERE course_code='ARIN330585'")[0][0]

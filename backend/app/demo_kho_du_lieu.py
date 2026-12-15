@@ -10,7 +10,7 @@ from sqlalchemy import text
 from .database import SessionLocal
 from .models import (CLO, ClassSection, Course, CourseOutline, CourseSyllabus, CLOAssessmentPlan, Enrollment, Exam, ExamQuestion,
                      Lecturer, Question, QuestionCLO, QuestionOption, Student, SyllabusAssessment, SyllabusReference)
-from .services import manual, outcomes, results
+from .services import clo_sources, manual, outcomes, results
 
 COURSE_CODE = "DAWH430784"
 SECTION_CODE = "DAWH430784_01"
@@ -52,10 +52,12 @@ def _outline(db, course, spec) -> dict[int, CourseOutline]:
     return rows
 
 
-def _clos(db, course, spec, sem, outlines) -> dict[str, CLO]:
-    rows = {code: CLO(course_id=course.id, clo_code=code, description=desc, bloom_level_id=bloom) for code, desc, bloom in spec["clos"]}
-    db.add_all(rows.values())
+def _clos(db, course, spec, sem, outlines, existing) -> dict[str, CLO]:
+    added = {code: CLO(course_id=course.id, clo_code=code, description=desc, bloom_level_id=bloom)
+             for code, desc, bloom in spec["clos"] if code not in existing}
+    db.add_all(added.values())
     db.flush()
+    rows = {**existing, **added}
     for n, *_rest, codes in spec["chapters"]:
         outlines[n].clos = [rows[c] for c in codes]
     db.add_all(CLOAssessmentPlan(clo_id=rows[code].id, semester_id=sem, assessments_text=txt, evidence_type="any", method=method,
@@ -174,18 +176,21 @@ PI_MAP = (
 )
 
 
-def _pi_plans(db, course, clos, sem, lecturer) -> None:
+def _pi_plans(db, course, clos, existing, sem, lecturer) -> None:
     pis = dict(db.execute(text("""SELECT pi.pi_code, pi.id FROM performance_indicators pi JOIN plos pl ON pl.id=pi.plo_id
                                   JOIN programs p ON p.id=pl.program_id WHERE p.code=:p"""), {"p": PI_PROGRAM}).all())
     by_clo: dict[str, list[tuple[int, str]]] = {}
     for code, level, codes, _method in PI_MAP:
         if code in pis:
             for c in codes:
-                by_clo.setdefault(c, []).append((pis[code], level))
+                if c not in existing:
+                    by_clo.setdefault(c, []).append((pis[code], level))
     for c, maps in by_clo.items():
         outcomes.set_clo_pis(db, clos[c], maps)
+    planned = set(db.execute(text("SELECT pi_id FROM pi_assessment_plans WHERE course_id=:c AND semester_id=:s"),
+                             {"c": course.id, "s": sem}).scalars())
     for code, _level, codes, method in PI_MAP:
-        if code not in pis:
+        if code not in pis or pis[code] in planned:
             continue
         pid = db.execute(text("""INSERT INTO pi_assessment_plans (pi_id, course_id, semester_id, method, cycle, target_pct, lecturer_id)
                                  VALUES (:pi, :c, :s, :m, '1 lần/HK', 75, :l)"""),
@@ -248,21 +253,26 @@ def _rubric(db, course, spec, clos, user_id) -> None:
 def seed_kho_du_lieu() -> None:
     db = SessionLocal()
     try:
-        course = db.query(Course).filter_by(course_code=COURSE_CODE).one_or_none()
+        course = db.query(Course).filter_by(course_code=COURSE_CODE).with_for_update().one_or_none()
         lecturer = db.query(Lecturer).filter_by(full_name=LECTURER).one_or_none()
         if course is None or lecturer is None or lecturer.user_id is None:
             raise SystemExit("Chưa có môn Kho dữ liệu hoặc tài khoản giảng viên Trần Trọng Bình: chạy init-db và seed-demo trước.")
         if db.query(ClassSection).filter_by(section_code=SECTION_CODE).count():
             print(f"Lớp {SECTION_CODE} đã có dữ liệu minh họa, bỏ qua.")
             return
-        if db.query(CLO).filter_by(course_id=course.id).count():
-            raise SystemExit("Môn Kho dữ liệu đã có chuẩn đầu ra, không nạp thêm để tránh trùng.")
         spec = _load("de_cuong.json")
+        existing = {clo.clo_code: clo for clo in db.query(CLO).filter_by(course_id=course.id).all()}
+        demo_texts = {code: desc for code, desc, _ in spec["clos"]}
+        source = clo_sources.source_for(COURSE_CODE)
+        source_texts = {row["code"]: row["text"] for row in source["clos"]} if source else {}
+        if any(code not in demo_texts or clo.description not in (demo_texts[code], source_texts.get(code))
+               for code, clo in existing.items()):
+            raise SystemExit("Chuẩn đầu ra môn Kho dữ liệu đã thay đổi, không nạp dữ liệu minh họa.")
         admin_id = db.execute(text("SELECT id FROM users WHERE role='admin' ORDER BY id LIMIT 1")).scalar()
         user_id = lecturer.user_id
         sem = _semester(db)
         outlines = _outline(db, course, spec)
-        clos = _clos(db, course, spec, sem, outlines)
+        clos = _clos(db, course, spec, sem, outlines, existing)
         course.clo_target_pct = 70
         course.description = course.description or spec["course_description"]
         db.execute(text("""INSERT IGNORE INTO assessment_assignments (semester_id, course_id, lecturer_id, note)
@@ -274,7 +284,7 @@ def seed_kho_du_lieu() -> None:
         by_quiz = _questions(db, course, outlines, clos, user_id)
         quizzes = _quiz_exams(db, cs, by_quiz, user_id)
         _rubric(db, course, spec, clos, user_id)
-        _pi_plans(db, course, clos, sem, lecturer)
+        _pi_plans(db, course, clos, existing, sem, lecturer)
         roster = _roster(db, cs)
         process = _manual_exam(db, cs, course, "Điểm quá trình (50%)", "process", date(2026, 11, 20),
                                [(t, p, m) for t, _k, p, m in PROCESS_ITEMS], clos, user_id, spec, outlines)
@@ -286,6 +296,6 @@ def seed_kho_du_lieu() -> None:
         _grades(db, final, roster, _final_scores)
         n_q = sum(len(v) for v in by_quiz.values())
         print(f"Đã tạo dữ liệu minh họa môn Kho dữ liệu: lớp {SECTION_CODE} ({len(roster)} SV), {len(clos)} CĐR, {n_q} câu hỏi trong ngân hàng, "
-              f"bài #{process.id} (điểm quá trình), #{final.id} (project cuối kỳ), rubric 6 tiêu chí.")
+              f"bài {process.id} (điểm quá trình), {final.id} (project cuối kỳ), rubric 6 tiêu chí.")
     finally:
         db.close()

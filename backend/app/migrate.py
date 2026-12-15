@@ -362,11 +362,15 @@ def upgrade_schema() -> list[str]:
     if need_fix and load_ctdt_2026("06_attt_dieu_chinh_theo_bm3.sql"):
         done.append("điều chỉnh ánh xạ học phần – PI của ATTT 2026 theo BM3")
     with engine.begin() as c:
+        from .services.clo_pi_approved import seed_approved_links
         from .services.clo_sources import seed_clos
         from .services.units import classify_courses, seed_measurement_plans
         added, corrected = seed_clos(c)
         if added or corrected:
             done.append(f"đối chiếu đề cương: bổ sung {added} CLO, nối lại {corrected} mô tả CLO bị cắt")
+        linked, missing = seed_approved_links(c)
+        if linked or missing:
+            done.append(f"nạp {linked} ánh xạ CLO–PI đã chốt, {missing} dòng thiếu CLO hoặc PI học phần")
         n = classify_courses(c)
         m = seed_measurement_plans(c)
         if m:

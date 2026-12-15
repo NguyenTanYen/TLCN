@@ -46,7 +46,7 @@ test('AD1b – SSO: admin Moodle bấm "Phân tích CĐR" → vào thẳng hệ 
     await p.goto(`${H.MOODLE}/local/clo/launch.php?courseid=${H.DEMO.moodleCourse}`)
   })
   await test.step('Bước 3: hệ thống nhận vé, tự đăng nhập và hiện menu của Bộ môn', async () => {
-    await p.waitForURL(/localhost:8000/, { timeout: 20000 })
+    await p.waitForURL(url => url.origin === new URL(H.APP).origin, { timeout: 20000 })
     await expect(nav(p, 'Kế hoạch đo chỉ báo (PI)')).toBeVisible()
   })
   await p.context().close()
@@ -126,12 +126,12 @@ test('AD3 – Tạo học phần mới trong KTDL-2026, chặn trùng mã, mô t
       await expect(row.locator('td').nth(idx)).toHaveText(level)
     }
   })
-  await test.step('Bước 6: đề cương mục 5 có 2 PI, đều tô đỏ "Chưa có CLO" (chưa khai báo CLO)', async () => {
+  await test.step('Bước 6: đề cương mục 5 cảnh báo hai PI chưa có CLO và thiếu đề cương đúng mã', async () => {
     await goto(page, `/courses/${S.cid}?tab=syllabus`)
     for (const pi of [PI_A, PI_B]) {
       const r = page.locator('tr.warn-row').filter({ hasText: pi })
       await expect(r).toBeVisible()
-      await see(r, 'Chưa có CLO')
+      await see(r, 'Thiếu đề cương đúng mã')
     }
   })
 })
@@ -324,8 +324,8 @@ test('AD7 – Kế hoạch đo PI7.1 tại môn (không chọn CLO → lấy CLO
     await expect(plans.locator('tbody tr').first()).toBeVisible()
     const old = plans.locator('tbody tr').filter({ hasText: PI_B }).filter({ hasText: /UI\d{6}/ })
     while (await old.count()) {
-      page.once('dialog', d => d.accept())
       await old.first().getByRole('button', { name: '✕' }).click()
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Xác nhận' }).click()
       await toast(page, 'Đã xóa')
       await page.waitForTimeout(500)
     }

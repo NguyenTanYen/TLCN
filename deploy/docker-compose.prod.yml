@@ -39,7 +39,6 @@ services:
       MOODLE_URL: https://lms.${IP_CONG_KHAI}.sslip.io
       JWT_SECRET: ${JWT_SECRET}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
-      DEMO_DATA: ${DEMO_DATA:-0}
       APP_ENV: production
     depends_on:
       db: {condition: service_healthy}
