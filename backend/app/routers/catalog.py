@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..deps import check_course_access, check_section_access, current_user, require
+from ..deps import check_course_access, check_section_access, academic_user, require
 from ..models import (AssessmentAssignment, CLO, CLOAssessmentPlan, CLOPLOMapping, Course, Enrollment, PIAssessmentPlan,
                       PIPlanCLO, PLO, Program, Student, User)
 from ..http_utils import XLSX, attachment
@@ -24,17 +24,17 @@ def rows(db: Session, sql: str, **p) -> list[dict]:
 
 
 @router.get("/semesters")
-def semesters(db: Session = Depends(get_db), _=Depends(current_user)):
+def semesters(db: Session = Depends(get_db), _=Depends(academic_user)):
     return rows(db, "SELECT * FROM semesters ORDER BY academic_year DESC, term DESC")
 
 
 @router.get("/bloom-levels")
-def bloom(db: Session = Depends(get_db), _=Depends(current_user)):
+def bloom(db: Session = Depends(get_db), _=Depends(academic_user)):
     return rows(db, "SELECT * FROM bloom_levels ORDER BY id")
 
 
 @router.get("/lecturers")
-def lecturers(program_id: int | None = None, include: int | None = None, db: Session = Depends(get_db), _=Depends(current_user)):
+def lecturers(program_id: int | None = None, include: int | None = None, db: Session = Depends(get_db), _=Depends(academic_user)):
     sql = "SELECT l.id, l.lecturer_code, l.full_name, l.department FROM lecturers l ORDER BY l.department IS NULL, l.department, l.full_name"
     if program_id is not None:
         mine = rows(db, """SELECT l.id, l.lecturer_code, l.full_name, l.department FROM lecturers l
@@ -63,7 +63,7 @@ def update_plo(plo_id: int, body: PLOIn, db: Session = Depends(get_db), _=Depend
 
 
 @router.get("/pi-plans")
-def pi_plans(program_id: int, academic_year: str | None = None, db: Session = Depends(get_db), _=Depends(current_user)):
+def pi_plans(program_id: int, academic_year: str | None = None, db: Session = Depends(get_db), _=Depends(academic_user)):
     if not db.get(Program, program_id):
         raise HTTPException(404, "Không tìm thấy CTĐT")
     data = rows(db, """
@@ -142,7 +142,7 @@ ALL_SUPERVISORS = "Tất cả thầy/cô có hướng dẫn"
 
 
 @router.get("/assignments")
-def assignments(semester_id: int | None = None, program_id: int | None = None, db: Session = Depends(get_db), _=Depends(current_user)):
+def assignments(semester_id: int | None = None, program_id: int | None = None, db: Session = Depends(get_db), _=Depends(academic_user)):
     return rows(db, f"""SELECT a.id, a.semester_id, a.course_id, a.lecturer_id, a.all_supervisors, a.note,
                        s.name AS semester, c.course_code, c.course_name,
                        (SELECT GROUP_CONCAT(p.code ORDER BY p.code SEPARATOR ', ') FROM program_courses pc JOIN programs p ON p.id=pc.program_id
@@ -182,7 +182,7 @@ def delete_assignment(aid: int, db: Session = Depends(get_db), _=Depends(require
 
 
 @router.get("/courses")
-def courses(program_id: int | None = None, db: Session = Depends(get_db), _=Depends(current_user)):
+def courses(program_id: int | None = None, db: Session = Depends(get_db), _=Depends(academic_user)):
     return rows(db, """SELECT c.*, (SELECT GROUP_CONCAT(p.code ORDER BY p.code SEPARATOR ', ') FROM program_courses pc
                                     JOIN programs p ON p.id=pc.program_id WHERE pc.course_id=c.id) AS programs
                        FROM courses c WHERE :p IS NULL OR EXISTS (SELECT 1 FROM program_courses pc WHERE pc.course_id=c.id AND pc.program_id=:p)
@@ -190,7 +190,7 @@ def courses(program_id: int | None = None, db: Session = Depends(get_db), _=Depe
 
 
 @router.get("/courses/{cid}")
-def course_detail(cid: int, semester_id: int | None = None, db: Session = Depends(get_db), _=Depends(current_user)):
+def course_detail(cid: int, semester_id: int | None = None, db: Session = Depends(get_db), _=Depends(academic_user)):
     c = db.get(Course, cid)
     if not c:
         raise HTTPException(404, "Không tìm thấy môn học")

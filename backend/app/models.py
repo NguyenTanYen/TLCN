@@ -21,8 +21,20 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(20))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
-    lecturer: Mapped[Optional["Lecturer"]] = relationship(back_populates="user", uselist=False)
+    lecturer: Mapped[Optional["Lecturer"]] = relationship(back_populates="user", uselist=False, foreign_keys="Lecturer.user_id")
     student: Mapped[Optional["Student"]] = relationship(back_populates="user", uselist=False)
+
+
+class Department(Base):
+    __tablename__ = "departments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(150), unique=True)
+
+
+class DepartmentHead(Base):
+    __tablename__ = "department_heads"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    department_id: Mapped[int] = mapped_column(ForeignKey("departments.id"))
 
 
 class Lecturer(Base):
@@ -32,7 +44,11 @@ class Lecturer(Base):
     lecturer_code: Mapped[str] = mapped_column(String(20))
     full_name: Mapped[str] = mapped_column(String(100))
     department: Mapped[Optional[str]] = mapped_column(String(150))
-    user: Mapped[Optional[User]] = relationship(back_populates="lecturer")
+    department_id: Mapped[Optional[int]] = mapped_column(ForeignKey("departments.id"))
+    contact_email: Mapped[Optional[str]] = mapped_column(String(150))
+    account_issued_by: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))
+    moodle_identity_verified: Mapped[Optional[bool]] = mapped_column(Boolean)
+    user: Mapped[Optional[User]] = relationship(back_populates="lecturer", foreign_keys=[user_id])
 
 
 class Student(Base):
@@ -137,6 +153,7 @@ class Course(Base):
     prerequisites: Mapped[Optional[str]] = mapped_column(String(255))
     description: Mapped[Optional[str]] = mapped_column(Text)
     managing_unit: Mapped[str] = mapped_column(String(150), default="Khoa Công nghệ Thông tin", server_default="Khoa Công nghệ Thông tin")
+    department_id: Mapped[Optional[int]] = mapped_column(ForeignKey("departments.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     clos: Mapped[list["CLO"]] = relationship(back_populates="course", order_by="CLO.clo_code")
     outlines: Mapped[list["CourseOutline"]] = relationship(order_by="CourseOutline.chapter_number")

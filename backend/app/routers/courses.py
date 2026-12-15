@@ -6,7 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..deps import check_course_access, check_section_access, require
+from ..deps import check_course_access, check_moodle_identity, check_section_access, require
 from ..models import CLO, CLOPLOMapping, ClassSection, Course, CourseOutline, PLO, User
 from ..services import outcomes
 from ..services.semesters import TERM_VI, ensure_semester
@@ -385,6 +385,7 @@ def _need_moodle():
 
 @router.get("/moodle/my-courses")
 def my_moodle_courses(db: Session = Depends(get_db), u: User = Depends(require("admin", "lecturer"))):
+    check_moodle_identity(db, u)
     moodle = _need_moodle()
     rows = moodle.teacher_courses(db, None if u.role == "admin" else u.username)
     linked = {r[0]: r for r in db.execute(text("""SELECT cs.moodle_course_id, cs.id, cs.section_code, l.full_name FROM class_sections cs
@@ -422,6 +423,7 @@ def my_moodle_courses(db: Session = Depends(get_db), u: User = Depends(require("
 
 @router.post("/moodle/courses/{mid}/import", status_code=201)
 def import_moodle_course(mid: int, body: MoodleImportIn, db: Session = Depends(get_db), u: User = Depends(require("admin", "lecturer"))):
+    check_moodle_identity(db, u)
     moodle = _need_moodle()
     if not moodle.course_exists(db, mid):
         raise HTTPException(404, f"Không có khóa học Moodle id = {mid}")

@@ -24,6 +24,7 @@ import { ProgramDetail, ProgramList } from './pages/Programs'
 import Remedial from './pages/Remedial'
 import Guide from './components/Help'
 import Home from './pages/Home'
+import { DepartmentAdmin, DepartmentOverview } from './pages/Departments'
 
 function useMoodleUrl() {
   const [url, setUrl] = useState('')
@@ -62,7 +63,7 @@ function Shell({ user, children }) {
   const groups = MENUS[user.role]
   const current = groups.flatMap(([, items]) => items).find(active)?.[1]
   const name = user.role === 'admin' ? 'Quản trị hệ thống' : user.full_name || user.username
-  const roleLabel = user.role === 'lecturer' ? 'Giảng viên' : null
+  const roleLabel = { lecturer: 'Giảng viên', department_head: 'Trưởng bộ môn' }[user.role]
   const initials = name.split(' ').filter(Boolean).slice(-2).map(w => w[0]).join('').toUpperCase()
   return (
     <div className="portal">
@@ -82,7 +83,7 @@ function Shell({ user, children }) {
       <div className="pmain">
         <header className="ptop">
           <span className="ptitle">Trường Đại học Công nghệ Kỹ thuật TP.HCM</span>
-          <UserMenu username={user.username} name={name} roleLabel={roleLabel} initials={initials} moodle={moodle} />
+          <UserMenu username={user.username} name={name} roleLabel={roleLabel} initials={initials} moodle={user.role === 'department_head' ? '' : moodle} />
         </header>
         <main className="main">{children}</main>
         <footer className="sitefoot"><div className="sitefoot-in"><span>Hệ thống đánh giá chuẩn đầu ra học phần · Khoa Công nghệ Thông tin, Trường Đại học Công nghệ Kỹ thuật TP.HCM</span><NavLink to="/huong-dan">Hướng dẫn sử dụng</NavLink></div></footer>
@@ -99,6 +100,11 @@ export default function App() {
     return <Routes><Route path="*" element={<Login />} /></Routes>
   }
   const admin = user.role === 'admin'
+  if (user.role === 'department_head') return <Shell user={user}><Routes>
+    <Route path="/" element={<DepartmentOverview />} />
+    <Route path="/lecturers" element={<LecturerAccounts scoped />} />
+    <Route path="*" element={<Navigate to="/" replace />} />
+  </Routes></Shell>
   return <Shell user={user}><Routes>
     <Route path="/" element={<Home />} />
     <Route path="/courses" element={admin ? <CourseList /> : <MyCourses />} />
@@ -108,6 +114,7 @@ export default function App() {
     <Route path="/sections" element={<Sections />} />
     {admin && <Route path="/import" element={<ImportCatalog />} />}
     {admin && <Route path="/lecturers" element={<LecturerAccounts />} />}
+    {admin && <Route path="/departments" element={<DepartmentAdmin />} />}
     <Route path="/sections/:id" element={<SectionDetail />} />
     <Route path="/sections/:id/clo" element={<CloResults />} />
     <Route path="/sections/:id/stats" element={<ClassStats />} />

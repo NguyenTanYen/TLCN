@@ -249,11 +249,42 @@ def load_ctdt_2026(name: str = "04_ctdt_2026.sql") -> int:
         raw.close()
 
 
+def _upgrade_departments(c, done: list) -> None:
+    from .services.departments import DEPARTMENTS
+
+    for table in ("departments", "department_heads"):
+        if not c.execute(text("""SELECT 1 FROM information_schema.TABLES
+                                 WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=:t"""), {"t": table}).scalar():
+            c.execute(text(_ddl(table)))
+            done.append(f"bảng {table}")
+    for table, column, definition in (
+        ("lecturers", "department_id", "INT NULL, ADD CONSTRAINT fk_lecturer_department FOREIGN KEY (department_id) REFERENCES departments(id)"),
+        ("lecturers", "contact_email", "VARCHAR(150) NULL"),
+        ("lecturers", "account_issued_by", "INT NULL, ADD CONSTRAINT fk_lecturer_issuer FOREIGN KEY (account_issued_by) REFERENCES users(id) ON DELETE SET NULL"),
+        ("lecturers", "moodle_identity_verified", "BOOLEAN NULL"),
+        ("courses", "department_id", "INT NULL, ADD CONSTRAINT fk_course_department FOREIGN KEY (department_id) REFERENCES departments(id)"),
+    ):
+        if _col(c, table, column) is None:
+            c.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {definition}"))
+            done.append(f"{table}.{column}")
+    role_check = _check_clause(c, "users", "ck_users_role")
+    if not role_check or "department_head" not in role_check:
+        if role_check:
+            ddl = "DROP CONSTRAINT" if c.dialect.is_mariadb else "DROP CHECK"
+            c.execute(text(f"ALTER TABLE users {ddl} ck_users_role"))
+        c.execute(text("ALTER TABLE users ADD CONSTRAINT ck_users_role CHECK (role IN ('admin','department_head','lecturer','student'))"))
+        done.append("vai trò Trưởng bộ môn")
+    c.execute(text("INSERT IGNORE INTO departments(name) VALUES(:name)"), [{"name": n} for n in DEPARTMENTS])
+    c.execute(text("""UPDATE lecturers l JOIN departments d ON d.name=l.department
+                      SET l.department_id=d.id WHERE l.department_id IS NULL"""))
+
+
 def upgrade_schema() -> list[str]:
     done = []
     with engine.begin() as c:
         if not c.execute(text("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='exams'")).scalar():
             return done
+        _upgrade_departments(c, done)
         if _col(c, "question_bank", "bloom_level_id") == "NO":
             c.execute(text("ALTER TABLE question_bank MODIFY bloom_level_id TINYINT NULL COMMENT 'NULL = chưa gán (câu nhập hàng loạt)'"))
             done.append("question_bank.bloom_level_id NULL")

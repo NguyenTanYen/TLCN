@@ -16,7 +16,7 @@ DROP TABLE IF EXISTS material_page_reviews, material_explanations, material_pass
   outline_clos, syllabus_assessment_clos, syllabus_assessments, syllabus_references, course_syllabi,
   clo_pi_mapping, clo_plo_mapping, clos, bloom_levels, course_outlines, courses,
   lecturer_programs, pi_courses, program_courses, performance_indicators, plo_measurement_plans, plos, programs,
-  semesters, students, lecturers, users;
+  semesters, students, lecturers, department_heads, users, departments;
 SET FOREIGN_KEY_CHECKS = 1;
 
 CREATE TABLE users (
@@ -25,13 +25,25 @@ CREATE TABLE users (
   password_hash  VARCHAR(255) NOT NULL COMMENT 'Mật khẩu băm PBKDF2-SHA256',
   full_name      VARCHAR(100) NOT NULL,
   email          VARCHAR(150) NULL COMMENT 'Thư điện tử',
-  role           VARCHAR(20)  NOT NULL COMMENT 'admin = Bộ môn/Trưởng BM; lecturer; student',
+  role           VARCHAR(20)  NOT NULL COMMENT 'admin, department_head, lecturer, student',
   is_active      BOOLEAN      NOT NULL DEFAULT TRUE COMMENT '1 = tài khoản đang hoạt động',
   created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT uq_users_username UNIQUE (username),
   CONSTRAINT uq_users_email    UNIQUE (email),
-  CONSTRAINT ck_users_role     CHECK (role IN ('admin','lecturer','student'))
+  CONSTRAINT ck_users_role     CHECK (role IN ('admin','department_head','lecturer','student'))
 ) ENGINE=InnoDB COMMENT='Tài khoản đăng nhập';
+
+CREATE TABLE departments (
+  id    INT AUTO_INCREMENT PRIMARY KEY,
+  name  VARCHAR(150) NOT NULL UNIQUE
+) ENGINE=InnoDB COMMENT='Danh mục bộ môn';
+
+CREATE TABLE department_heads (
+  user_id       INT PRIMARY KEY,
+  department_id INT NOT NULL,
+  CONSTRAINT fk_dh_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_dh_department FOREIGN KEY (department_id) REFERENCES departments(id)
+) ENGINE=InnoDB COMMENT='Phạm vi phụ trách của Trưởng bộ môn';
 
 CREATE TABLE lecturers (
   id             INT AUTO_INCREMENT PRIMARY KEY,
@@ -39,6 +51,12 @@ CREATE TABLE lecturers (
   lecturer_code  VARCHAR(20)  NOT NULL COMMENT 'Mã giảng viên',
   full_name      VARCHAR(100) NOT NULL,
   department     VARCHAR(150) NULL COMMENT 'Bộ môn',
+  department_id  INT NULL,
+  contact_email  VARCHAR(150) NULL COMMENT 'Email định danh do quản lý xác nhận trước khi cấp tài khoản',
+  account_issued_by INT NULL,
+  moodle_identity_verified BOOLEAN NULL COMMENT 'NULL = luồng cấp tài khoản cũ; 0/1 = định danh của tài khoản do Trưởng bộ môn cấp',
+  CONSTRAINT fk_lecturer_department FOREIGN KEY (department_id) REFERENCES departments(id),
+  CONSTRAINT fk_lecturer_issuer FOREIGN KEY (account_issued_by) REFERENCES users(id) ON DELETE SET NULL,
   CONSTRAINT fk_lecturer_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
   CONSTRAINT uq_lecturer_user UNIQUE (user_id),
   CONSTRAINT uq_lecturer_code UNIQUE (lecturer_code)
@@ -138,8 +156,10 @@ CREATE TABLE courses (
   prerequisites  VARCHAR(255) NULL COMMENT 'Mã học phần trước, tiên quyết',
   description    TEXT         NULL COMMENT 'Mô tả vắn tắt học phần (đề cương)',
   managing_unit  VARCHAR(150) NOT NULL DEFAULT 'Khoa Công nghệ Thông tin' COMMENT 'Đơn vị quản lý học phần (khác Khoa CNTT = học phần do đơn vị khác phụ trách)',
+  department_id  INT NULL,
   created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT uq_course_code UNIQUE (course_code),
+  CONSTRAINT fk_course_department FOREIGN KEY (department_id) REFERENCES departments(id),
   CONSTRAINT ck_course_credits CHECK (credits > 0),
   CONSTRAINT ck_course_target  CHECK (clo_target_pct BETWEEN 0 AND 100)
 ) ENGINE=InnoDB COMMENT='Học phần / môn học';

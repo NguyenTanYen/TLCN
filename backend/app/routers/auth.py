@@ -124,8 +124,15 @@ def sso_user(db: Session, claims: dict) -> User:
             raise SSOError("Tài khoản đã bị khóa")
         if u.role == "student":
             raise SSOError(STUDENT_MSG)
+        if u.role == "department_head":
+            raise SSOError("Tài khoản Trưởng bộ môn đăng nhập trực tiếp vào hệ thống.")
         if u.role == "admin" and claims["role"] != "admin":
             raise SSOError("Tài khoản quản trị chỉ đăng nhập được từ tài khoản quản trị Moodle")
+        if u.lecturer and u.lecturer.moodle_identity_verified is not None:
+            if (not u.lecturer.moodle_identity_verified or claims["role"] != "teacher"
+                    or (claims.get("idnumber") or "").strip().casefold() != u.lecturer.lecturer_code.casefold()
+                    or (claims.get("email") or "").strip().casefold() != (u.email or "").casefold()):
+                raise SSOError("Định danh tài khoản giảng viên chưa được Moodle xác minh.")
         return u
     codes = [c for c in (claims.get("idnumber"), claims["sub"]) if c]
     lec = db.query(Lecturer).filter(Lecturer.lecturer_code.in_(codes), Lecturer.user_id.is_(None)).first()
@@ -133,12 +140,19 @@ def sso_user(db: Session, claims: dict) -> User:
         raise SSOError(f"Tài khoản Moodle “{claims['sub']}” chưa được bộ môn khai báo là giảng viên trong hệ thống "
                        "(mã giảng viên phải trùng tên đăng nhập hoặc mã số trên Moodle)")
     email = (claims.get("email") or "").strip() or None
+    if lec.contact_email and (claims["role"] != "teacher" or not email
+            or email.casefold() != lec.contact_email.casefold()
+            or (claims.get("idnumber") or "").strip().casefold() != lec.lecturer_code.casefold()
+            or claims["sub"].casefold() != lec.lecturer_code.casefold()):
+        raise SSOError("Tài khoản Moodle không khớp với hồ sơ giảng viên đã xác nhận.")
     if email and db.query(User).filter_by(email=email).first():
         email = None
     u = User(username=claims["sub"], password_hash=hash_password(os.urandom(24).hex()), full_name=lec.full_name,
              email=email, role="lecturer")
     db.add(u); db.flush()
     lec.user_id = u.id
+    if lec.contact_email and email:
+        lec.moodle_identity_verified = True
     db.commit(); db.refresh(u)
     return u
 
@@ -193,6 +207,10 @@ def moodle_sso(token: str, db: Session = Depends(get_db)):
 
 @router.post("/moodle-ticket")
 def moodle_ticket(next: str = Body("/", embed=True), u: User = Depends(current_user)):
+    if u.role == "department_head":
+        raise HTTPException(403, "Vai trò Trưởng bộ môn không được cấp phiên Moodle.")
+    if u.lecturer and u.lecturer.moodle_identity_verified is False:
+        raise HTTPException(409, "Tài khoản giảng viên đang chờ xác minh định danh Moodle.")
     base = (settings.moodle_url or "").rstrip("/")
     if not base:
         raise HTTPException(409, "Hệ thống chưa cấu hình địa chỉ Moodle")
@@ -203,5 +221,7 @@ def moodle_ticket(next: str = Body("/", embed=True), u: User = Depends(current_u
     now = int(time.time())
     claims = {"iss": "clo-analytics", "aud": "moodle-clo", "sub": u.username, "role": "admin" if u.role == "admin" else "teacher",
               "iat": now, "exp": now + 120, "jti": uuid.uuid4().hex}
+    if u.lecturer and u.lecturer.moodle_identity_verified is True:
+        claims.update(idnumber=u.lecturer.lecturer_code, email=u.email or "")
     tok = jwt.encode(claims, settings.moodle_sso_secret, algorithm="HS256")
     return {"url": f"{base}/local/clo/sso_in.php?token={quote(tok)}&next={quote(next, safe='')}", "sso": True}

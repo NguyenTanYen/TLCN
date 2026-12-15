@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..http_utils import attachment
-from ..deps import check_section_access, current_user, get_exam_for, require, require_reviewed_paper
+from ..deps import check_section_access, academic_user, get_exam_for, require, require_reviewed_paper
 from ..models import PLOResult, User
 from ..schemas import PLONarrativeIn
 from ..services import reports_excel, reports_word, results
@@ -57,7 +57,7 @@ def assignments_xlsx(sem_id: int, program_id: int | None = None, _=Depends(requi
 
 
 @router.get("/programs/{pid}/plo-summary")
-def plo_summary(pid: int, academic_year: str, _=Depends(current_user), db: Session = Depends(get_db)):
+def plo_summary(pid: int, academic_year: str, _=Depends(academic_user), db: Session = Depends(get_db)):
     plos = [dict(r) for r in db.execute(text("""
         SELECT p.id AS plo_id, p.plo_code, p.description, p.target_pct AS plo_target,
                r.n_evaluated, r.n_achieved, r.achieved_pct, r.target_pct, r.is_achieved, r.data_summary, r.analysis,

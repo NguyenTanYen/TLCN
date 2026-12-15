@@ -1,0 +1,121 @@
+import { useState } from 'react'
+import { api } from '../api'
+import { ActionButton, Badge, Card, Field, Loading, Modal, Stat, useToast } from '../components/ui'
+import { useApi } from '../hooks'
+
+export function DepartmentOverview() {
+  const overview = useApi('/api/departments/overview')
+  const [semester, setSemester] = useState('')
+  const d = overview.data
+  if (!d) return <Loading {...overview} />
+  const sections = d.sections.filter(s => !semester || s.semester === semester)
+  const analyzed = sections.reduce((sum, row) => sum + row.n_analyzed, 0)
+  const published = sections.reduce((sum, row) => sum + row.n_published, 0)
+  return <>
+    <div className="page-h"><div><h1>Tổng quan bộ môn</h1><p className="muted">{d.department}</p></div></div>
+    <div className="stats">
+      <Stat label="Học phần" value={d.n_courses} />
+      <Stat label="Lớp học phần" value={sections.length} />
+      <Stat label="Bài đã phân tích" value={analyzed} />
+      <Stat label="Bài đã công bố lên Moodle" value={published} />
+    </div>
+    <Card title="Tiến độ theo lớp học phần" actions={<select aria-label="Học kỳ" value={semester} onChange={e => setSemester(e.target.value)}>
+      <option value="">Tất cả học kỳ</option>
+      {[...new Set(d.sections.map(s => s.semester))].map(s => <option key={s}>{s}</option>)}
+    </select>}>
+      {d.sections.length === 0 ? <p className="muted">Chưa có lớp thuộc các học phần được giao cho bộ môn.</p> :
+        <div style={{ overflowX: 'auto' }}><table className="tbl compact">
+          <thead><tr><th>Lớp và học phần</th><th>Học kỳ</th><th>Giảng viên</th><th>Moodle</th>
+            <th>Đã phân tích</th><th>Đã công bố</th><th>CLO dưới chỉ tiêu</th><th>Việc cải tiến đang mở</th></tr></thead>
+          <tbody>{sections.map(s => <tr key={s.id}><td><b>{s.section_code}</b><br />{s.course_code} · {s.course_name}</td>
+            <td>{s.semester}</td><td>{s.lecturer}</td><td><Badge tone={s.moodle_linked ? 'green' : 'amber'}>{s.moodle_linked ? 'Đã gắn' : 'Chưa gắn'}</Badge></td>
+            <td>{s.n_analyzed}/{s.n_exams}</td><td>{s.n_published}/{s.n_exams}</td>
+            <td>{s.clos.length ? <details><summary>{s.n_clo_below}/{s.clos.length} dưới chỉ tiêu</summary>
+              {s.clos.map(c => <div key={c.clo_code}>{c.clo_code} · {c.n_achieved}/{c.n_evaluated} đạt ({Number(c.achieved_pct)}%), chỉ tiêu {Number(c.target_pct)}%</div>)}
+            </details> : 'Chưa có số liệu'}</td><td>{s.n_improvements_open}</td></tr>)}</tbody>
+        </table></div>}
+    </Card>
+  </>
+}
+
+function DepartmentSelect({ items, value, onChange, label, required = false }) {
+  return <select aria-label={label} value={value ?? ''} onChange={e => onChange(e.target.value ? Number(e.target.value) : null)} required={required}>
+    <option value="">{required ? 'Chọn bộ môn' : 'Chưa gán'}</option>
+    {items.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+  </select>
+}
+
+export function DepartmentAdmin() {
+  const departments = useApi('/api/departments')
+  const heads = useApi('/api/departments/heads')
+  const courses = useApi('/api/departments/courses')
+  const items = departments.data || []
+  const [name, setName] = useState('')
+  const [newHead, setNewHead] = useState({ username: '', full_name: '', department_id: null })
+  const [secret, setSecret] = useState(null)
+  const [query, setQuery] = useState('')
+  const [selected, setSelected] = useState('')
+  const toast = useToast()
+  const course = courses.data?.find(c => String(c.id) === selected)
+  const options = (courses.data || []).filter(c => `${c.course_code} ${c.course_name}`.toLowerCase().includes(query.trim().toLowerCase()))
+
+  const updateHead = async (h, change) => {
+    try {
+      await api.put(`/api/departments/heads/${h.id}`, { department_id: h.department_id, is_active: !!h.is_active, ...change })
+      heads.reload()
+      toast('Đã cập nhật phân công')
+    } catch (e) { toast(e.message, 'red') }
+  }
+  const updateCourse = async department_id => {
+    try {
+      await api.put(`/api/departments/courses/${course.id}`, { department_id })
+      courses.reload()
+      toast('Đã cập nhật bộ môn quản lý học phần')
+    } catch (e) { toast(e.message, 'red') }
+  }
+  return <>
+    <div className="page-h"><div><h1>Bộ môn và phân quyền</h1></div></div>
+    {[departments, heads, courses].map((state, i) => <Loading key={i} {...state} />)}
+    <Card title="Danh mục bộ môn">
+      <p>{items.map(d => d.name).join(' · ')}</p>
+      <div className="row gap wrap">
+        <input aria-label="Tên bộ môn" placeholder="Tên bộ môn mới" value={name} onChange={e => setName(e.target.value)} maxLength={150} />
+        <ActionButton className="btn" disabled={name.trim().length < 2} okMsg="Đã thêm bộ môn" onRun={async () => {
+          await api.post('/api/departments', { name }); setName(''); departments.reload()
+        }}>Thêm bộ môn</ActionButton>
+      </div>
+    </Card>
+    <Card title="Tài khoản Trưởng bộ môn">
+      <div className="row gap wrap">
+        <Field label="Tên đăng nhập"><input value={newHead.username} onChange={e => setNewHead({ ...newHead, username: e.target.value })} /></Field>
+        <Field label="Họ tên"><input value={newHead.full_name} onChange={e => setNewHead({ ...newHead, full_name: e.target.value })} /></Field>
+        <Field label="Bộ môn"><DepartmentSelect label="Bộ môn của Trưởng bộ môn mới" items={items} value={newHead.department_id} required
+          onChange={department_id => setNewHead({ ...newHead, department_id })} /></Field>
+        <ActionButton className="btn primary" disabled={!newHead.department_id || !newHead.username.trim() || !newHead.full_name.trim()}
+          onRun={async () => {
+            setSecret(await api.post('/api/departments/heads', newHead))
+            setNewHead({ username: '', full_name: '', department_id: null })
+            heads.reload()
+          }}>Tạo tài khoản</ActionButton>
+      </div>
+      {!!heads.data?.length && <table className="tbl compact mt"><thead><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Bộ môn phụ trách</th><th>Trạng thái</th></tr></thead>
+        <tbody>{heads.data.map(h => <tr key={h.id}><td>{h.full_name}</td><td>{h.username}</td>
+          <td><DepartmentSelect label={`Bộ môn của ${h.username}`} items={items} value={h.department_id} required
+            onChange={department_id => department_id && updateHead(h, { department_id })} /></td>
+          <td><label><input type="checkbox" checked={!!h.is_active} onChange={e => updateHead(h, { is_active: e.target.checked })} /> Đang hoạt động</label></td></tr>)}</tbody>
+      </table>}
+    </Card>
+    <Card title="Bộ môn quản lý học phần">
+      <div className="row gap wrap">
+        <Field label="Tìm học phần"><input value={query} onChange={e => { setQuery(e.target.value); setSelected('') }} /></Field>
+        <Field label="Học phần"><select value={selected} onChange={e => setSelected(e.target.value)}><option value="">Chọn học phần</option>
+          {options.map(c => <option key={c.id} value={c.id}>{c.course_code} · {c.course_name}</option>)}</select></Field>
+        {course && <Field label="Bộ môn quản lý"><DepartmentSelect label="Bộ môn quản lý học phần" items={items} value={course.department_id} onChange={updateCourse} /></Field>}
+      </div>
+    </Card>
+    {secret && <Modal title="Tài khoản Trưởng bộ môn mới" onClose={() => setSecret(null)}>
+      <p>Mật khẩu tạm chỉ hiện một lần. Gửi riêng cho người được phân công.</p>
+      <pre>{`Tên đăng nhập: ${secret.username}\nMật khẩu tạm: ${secret.password}`}</pre>
+    </Modal>}
+  </>
+}

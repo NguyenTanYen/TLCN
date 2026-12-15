@@ -21,6 +21,11 @@ $user = $DB->get_record('user', ['username' => core_text::strtolower($claims['su
 if (!$user || isguestuser($user) || $user->auth === 'nologin') {
     throw new \moodle_exception('ssonouser', 'local_clo', '', s($claims['sub']));
 }
+if (isset($claims['idnumber']) && (is_siteadmin($user)
+        || strcasecmp($user->idnumber ?? '', $claims['idnumber']) !== 0
+        || strcasecmp($user->email ?? '', $claims['email'] ?? '') !== 0)) {
+    throw new \moodle_exception('ssonouser', 'local_clo', '', s($claims['sub']));
+}
 if (is_siteadmin($user)) {
     if ($claims['role'] !== 'admin') {
         throw new \moodle_exception('ssoadmin', 'local_clo');

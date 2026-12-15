@@ -418,6 +418,10 @@ def provision_section(db: Session, cs) -> dict:
     lec_user = db.execute(text("SELECT username, email FROM users WHERE id=:i"), {"i": lec.user_id}).first() if lec.user_id else None
     if not lec_user:
         raise MoodleWSError("Giảng viên phụ trách chưa có tài khoản đăng nhập – không tạo được giáo viên trên Moodle")
+    if lec.moodle_identity_verified is not None:
+        if not lec.moodle_identity_verified:
+            raise MoodleWSError("Cần xác minh định danh Moodle của giảng viên trước khi đồng bộ lớp")
+        ensure_lecturer_identity(lec, lec_user.username, lec_user.email)
     fn, ln = _split_name(lec.full_name)
     teachers = [{"username": lec_user.username, "firstname": fn, "lastname": ln, "email": lec_user.email or "",
                  "idnumber": lec.lecturer_code}]
@@ -431,7 +435,11 @@ def provision_section(db: Session, cs) -> dict:
         students.append({"username": uname, "firstname": f, "lastname": l, "email": r.email or "", "idnumber": r.student_code})
         by_name[uname] = r.id
     c = cs.course
-    others = [r[0] for r in db.execute(text("SELECT username FROM users WHERE role='lecturer' AND username<>:u"), {"u": lec_user.username})]
+    others = [r[0] for r in db.execute(text("""
+        SELECT u.username FROM users u LEFT JOIN lecturers l ON l.user_id=u.id
+        WHERE u.role='lecturer' AND u.username<>:u
+          AND (l.moodle_identity_verified IS NULL OR l.moodle_identity_verified=1)
+    """), {"u": lec_user.username})]
     res = call("local_clo_provision_course", {
         "shortname": cs.section_code, "idnumber": cs.section_code,
         "fullname": f"{c.course_name} – {cs.section_code}", "newuserpassword": settings.moodle_new_user_password,
@@ -461,9 +469,28 @@ def ensure_users(people: list[dict]) -> dict:
                                            "forcepasswordchange": 0 if settings.demo_mode else 1}, timeout=120)
 
 
+def ensure_lecturer_identity(lecturer, username: str, email: str | None) -> dict:
+    from .accounts import new_password
+
+    if not email:
+        raise MoodleWSError("Hồ sơ chưa có email định danh")
+    result = call("local_clo_ensure_users", {
+        "users": [person(lecturer.lecturer_code, lecturer.full_name, username, email)],
+        "newuserpassword": new_password(),
+        "forcepasswordchange": 1,
+        "strictidentity": True,
+    }, timeout=120)
+    if not any(u["username"] == username for u in result.get("users", [])):
+        raise MoodleWSError("Moodle chưa xác nhận tài khoản giảng viên")
+    return result
+
+
 def delete_course(moodle_course_id: int, section_code: str) -> dict:
     return call("local_clo_delete_course", {"courseid": moodle_course_id, "idnumber": section_code}, timeout=300)
 
 
-def set_user_suspended(username: str, suspended: bool) -> dict:
-    return call("local_clo_set_user_suspended", {"username": username, "suspended": suspended})
+def set_user_suspended(username: str, suspended: bool, *, idnumber: str = "", email: str = "") -> dict:
+    payload = {"username": username, "suspended": suspended}
+    if idnumber:
+        payload.update(idnumber=idnumber, email=email)
+    return call("local_clo_set_user_suspended", payload)

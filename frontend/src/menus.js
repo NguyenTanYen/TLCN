@@ -1,4 +1,7 @@
 export const MENUS = {
+  department_head: [
+    ['Bộ môn', [['/', 'Tổng quan bộ môn'], ['/lecturers', 'Tài khoản giảng viên']]],
+  ],
   lecturer: [
     ['Bắt đầu', [['/', 'Tổng quan', [], 'Việc cần làm tiếp theo và đường tắt tới từng chức năng']]],
     ['Giảng dạy', [['/courses', 'Môn học của tôi', ['/sections', '/exams'], 'Các lớp bạn dạy: tạo bài kiểm tra, chấm điểm (kể cả bằng rubric), xem kết quả, học liệu, ôn tập cho sinh viên yếu'],
@@ -10,6 +13,7 @@ export const MENUS = {
     ['Bắt đầu', [['/', 'Tổng quan', [], 'Mức hoàn thiện thiết lập và những việc còn thiếu']]],
     ['Đào tạo', [['/programs', 'Chương trình đào tạo', [], 'Khai báo chương trình, chuẩn đầu ra (PLO) và chỉ báo đo (PI)'],
       ['/courses', 'Học phần', [], 'Đề cương, chuẩn đầu ra môn học (CLO) và liên kết CLO với PI'],
+      ['/departments', 'Bộ môn và phân quyền', [], 'Phân công Trưởng bộ môn và xác định học phần thuộc từng bộ môn'],
       ['/lecturers', 'Giảng viên và tài khoản', [], 'Cấp tài khoản, đặt lại mật khẩu, khóa tài khoản và đồng bộ lớp của giảng viên lên Moodle'],
       ['/import', 'Nhập từ Excel', [], 'Nhập riêng từng loại: giảng viên, môn học, phân công giảng dạy, phân công đánh giá PI, sinh viên']]],
     ['Giảng dạy', [['/sections', 'Lớp học phần', ['/exams'], 'Mở lớp, phân công giảng viên, đưa danh sách sinh viên, nối với Moodle'],

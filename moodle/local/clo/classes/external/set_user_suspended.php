@@ -14,13 +14,15 @@ class set_user_suspended extends external_api {
         return new external_function_parameters([
             'username' => new external_value(PARAM_RAW, 'Tên đăng nhập Moodle'),
             'suspended' => new external_value(PARAM_BOOL, '1 = khóa tài khoản, 0 = mở khóa'),
+            'idnumber' => new external_value(PARAM_RAW, 'Mã giảng viên cần trùng khớp', VALUE_DEFAULT, ''),
+            'email' => new external_value(PARAM_RAW, 'Email cần trùng khớp', VALUE_DEFAULT, ''),
         ]);
     }
 
-    public static function execute($username, $suspended): array {
+    public static function execute($username, $suspended, $idnumber = '', $email = ''): array {
         global $CFG, $DB;
         require_once($CFG->dirroot . '/user/lib.php');
-        $p = self::validate_parameters(self::execute_parameters(), compact('username', 'suspended'));
+        $p = self::validate_parameters(self::execute_parameters(), compact('username', 'suspended', 'idnumber', 'email'));
         $sys = \context_system::instance();
         self::validate_context($sys);
         require_capability('local/clo:manage', $sys);
@@ -33,6 +35,10 @@ class set_user_suspended extends external_api {
         }
         if (is_siteadmin($u->id) || $u->username === 'guest') {
             throw new \moodle_exception('nopermissions', 'error', '', 'suspend site administrator');
+        }
+        if ($p['idnumber'] !== '' && (strcasecmp(trim($u->idnumber ?? ''), $p['idnumber']) !== 0
+                || strcasecmp(trim($u->email ?? ''), $p['email']) !== 0)) {
+            throw new \invalid_parameter_exception('Tài khoản Moodle không khớp định danh giảng viên');
         }
         $flag = !empty($p['suspended']) ? 1 : 0;
         if ((int)$u->suspended !== $flag) {

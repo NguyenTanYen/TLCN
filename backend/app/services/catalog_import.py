@@ -337,7 +337,8 @@ class Run:
 
     def department(self, raw: str) -> str | None:
         try:
-            return departments.normalize(raw)
+            dept = departments.resolve(self.db, raw)
+            return dept.name if dept else None
         except ValueError as ex:
             raise RowError(str(ex))
 
@@ -354,7 +355,8 @@ class Run:
     def new_lecturer(self, code: str, name: str, program_ids: list[int], email: str, department: str | None = None) -> Lecturer:
         if len(code) > 20 or len(name) > 100:
             raise RowError("Mã GV tối đa 20 ký tự, họ tên 100")
-        l = Lecturer(lecturer_code=code, full_name=name, department=department)
+        dept = departments.resolve(self.db, department)
+        l = Lecturer(lecturer_code=code, full_name=name, department=department, department_id=dept.id if dept else None)
         self.db.add(l); self.db.flush()
         accounts.add_programs(self.db, l, program_ids)
         if not department and not program_ids:
@@ -425,11 +427,15 @@ class Run:
                     if cur.user_id:
                         self.db.get(User, cur.user_id).full_name = name
                 if dep and cur.department != dep:
-                    ch.append(f"bộ môn \"{cur.department or ''}\" → \"{dep}\""); cur.department = dep
+                    ch.append(f"bộ môn \"{cur.department or ''}\" → \"{dep}\"")
+                    dept = departments.resolve(self.db, dep)
+                    cur.department, cur.department_id = dep, dept.id if dept else None
                 if cur.user_id and email:
                     u = self.db.get(User, cur.user_id)
                     try:
                         if accounts.set_email(self.db, u, email):
+                            if cur.moodle_identity_verified is not None:
+                                cur.moodle_identity_verified = False
                             ch.append("email")
                     except accounts.AccountError as ex:
                         raise RowError(str(ex))

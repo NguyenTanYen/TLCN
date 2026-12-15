@@ -7,7 +7,7 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..deps import current_user, require
+from ..deps import academic_user, require
 from ..http_utils import attachment
 from ..models import Course, Program, User
 from ..services.units import FACULTY_UNIT
@@ -48,7 +48,7 @@ class PICourseIn(BaseModel):
 
 
 @router.get("/programs")
-def programs(db: Session = Depends(get_db), _=Depends(current_user)):
+def programs(db: Session = Depends(get_db), _=Depends(academic_user)):
     return rows(db, """SELECT p.*, (SELECT COUNT(*) FROM plos WHERE program_id=p.id) AS n_plos,
                               (SELECT COUNT(*) FROM performance_indicators pi JOIN plos pl ON pl.id=pi.plo_id WHERE pl.program_id=p.id) AS n_pis,
                               (SELECT COUNT(*) FROM program_courses x JOIN courses cc ON cc.id=x.course_id WHERE x.program_id=p.id AND cc.managing_unit=:f) AS n_courses,
@@ -79,7 +79,7 @@ def update_program(pid: int, body: ProgramIn, db: Session = Depends(get_db), _=D
 
 
 @router.get("/programs/{pid}")
-def program_detail(pid: int, db: Session = Depends(get_db), _=Depends(current_user)):
+def program_detail(pid: int, db: Session = Depends(get_db), _=Depends(academic_user)):
     prog = db.get(Program, pid)
     if not prog:
         raise HTTPException(404, "Không tìm thấy CTĐT")
@@ -150,7 +150,7 @@ def set_pi_level(cid: int, body: PICourseIn, db: Session = Depends(get_db), _=De
 
 
 @router.get("/courses/{cid}/plos")
-def course_plos(cid: int, db: Session = Depends(get_db), _=Depends(current_user)):
+def course_plos(cid: int, db: Session = Depends(get_db), _=Depends(academic_user)):
     progs = rows(db, """SELECT p.id, p.code, p.name, p.cohort_year FROM programs p JOIN program_courses pc ON pc.program_id=p.id
                         WHERE pc.course_id=:c ORDER BY p.cohort_year IS NULL, p.cohort_year DESC, p.code""", c=cid)
     if not progs:
@@ -167,7 +167,7 @@ def course_plos(cid: int, db: Session = Depends(get_db), _=Depends(current_user)
 
 
 @router.get("/courses/{cid}/syllabus")
-def syllabus(cid: int, version: Optional[int] = None, db: Session = Depends(get_db), u: User = Depends(current_user)):
+def syllabus(cid: int, version: Optional[int] = None, db: Session = Depends(get_db), u: User = Depends(academic_user)):
     c = db.get(Course, cid)
     if not c:
         raise HTTPException(404, "Không tìm thấy học phần")
@@ -230,7 +230,7 @@ def syllabus(cid: int, version: Optional[int] = None, db: Session = Depends(get_
 
 
 @router.get("/courses/{cid}/syllabus.pdf")
-def syllabus_pdf(cid: int, version: Optional[int] = None, db: Session = Depends(get_db), u: User = Depends(current_user)):
+def syllabus_pdf(cid: int, version: Optional[int] = None, db: Session = Depends(get_db), u: User = Depends(academic_user)):
     from ..services import syllabus_pdf
     s = syllabus(cid, version, db, u)
     s["lecturers"] = [r[0] for r in db.execute(text("""SELECT DISTINCT l.full_name FROM class_sections cs JOIN lecturers l ON l.id=cs.lecturer_id
@@ -239,7 +239,7 @@ def syllabus_pdf(cid: int, version: Optional[int] = None, db: Session = Depends(
     return Response(data, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="DeCuong_{s["course_code"]}.pdf"'})
 @router.get("/courses/{cid}/syllabus.docx")
-def syllabus_docx(cid: int, version: Optional[int] = None, db: Session = Depends(get_db), u: User = Depends(current_user)):
+def syllabus_docx(cid: int, version: Optional[int] = None, db: Session = Depends(get_db), u: User = Depends(academic_user)):
     s = syllabus(cid, version, db, u)
     faculty = next((r[0] for r in db.execute(text(
         """SELECT p.faculty FROM program_courses pc JOIN programs p ON p.id=pc.program_id

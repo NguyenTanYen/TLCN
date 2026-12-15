@@ -6,8 +6,8 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..deps import require
-from ..models import ClassSection, Lecturer, User
+from ..deps import head_department, require
+from ..models import ClassSection, Department, Lecturer, User
 from ..security import hash_password
 from ..services import accounts, departments, lms
 
@@ -20,6 +20,7 @@ class LecturerIn(BaseModel):
     department: str | None = Field(default=None, max_length=150)
     email: str | None = Field(default=None, max_length=150)
     program_ids: list[int] = []
+    create_account: bool = True
 
 
 class LecturerEdit(BaseModel):
@@ -34,21 +35,27 @@ class AccountIn(BaseModel):
     email: str | None = Field(default=None, max_length=150)
 
 
-def _department(value: str | None, current: str | None = None) -> str | None:
-    if current is not None and (value or "").strip() == current:
-        return current
+def _department(db: Session, value: str | None) -> Department | None:
     try:
-        return departments.normalize(value)
+        return departments.resolve(db, value)
     except ValueError as ex:
         raise HTTPException(422, str(ex))
 
 
-def _row(db: Session, lid: int | None = None) -> list[dict]:
-    sql = """SELECT l.id, l.lecturer_code, l.full_name, l.department, l.user_id, u.username, u.email, u.is_active,
+def _row(db: Session, lid: int | None = None, department_id: int | None = None) -> list[dict]:
+    sql = """SELECT l.id, l.lecturer_code, l.full_name, l.department, l.user_id, u.username, u.is_active,
+                    l.moodle_identity_verified, l.contact_email IS NOT NULL AS has_contact_email
+             FROM lecturers l LEFT JOIN users u ON u.id=l.user_id """
+    if department_id is not None:
+        return [dict(r) for r in db.execute(text(sql + "WHERE l.department_id=:d ORDER BY l.lecturer_code"),
+                                            {"d": department_id}).mappings()]
+    sql = """SELECT t.*, u.email, l.contact_email, issuer.username AS issued_by,
                     (SELECT COUNT(*) FROM class_sections cs WHERE cs.lecturer_id=l.id) AS n_sections,
                     (SELECT COUNT(*) FROM class_sections cs WHERE cs.lecturer_id=l.id AND cs.moodle_course_id IS NOT NULL) AS n_moodle
-             FROM lecturers l LEFT JOIN users u ON u.id=l.user_id """ + ("WHERE l.id=:i " if lid else "") + "ORDER BY l.lecturer_code"
-    out = [dict(r) for r in db.execute(text(sql), {"i": lid} if lid else {}).mappings()]
+             FROM (""" + sql + """) t JOIN lecturers l ON l.id=t.id
+             LEFT JOIN users u ON u.id=l.user_id LEFT JOIN users issuer ON issuer.id=l.account_issued_by """
+    out = [dict(r) for r in db.execute(text(sql + ("WHERE l.id=:i " if lid else "") + "ORDER BY l.lecturer_code"),
+                                      {"i": lid} if lid else {}).mappings()]
     progs: dict[int, list[dict]] = {}
     for r in db.execute(text("""SELECT lp.lecturer_id, p.id, p.code FROM lecturer_programs lp JOIN programs p ON p.id=lp.program_id
                                 ORDER BY p.cohort_year IS NULL, p.cohort_year DESC, p.code""")).all():
@@ -58,8 +65,8 @@ def _row(db: Session, lid: int | None = None) -> list[dict]:
     return out
 
 
-def _lecturer(db: Session, lid: int) -> Lecturer:
-    lec = db.get(Lecturer, lid)
+def _lecturer(db: Session, lid: int, *, lock: bool = False) -> Lecturer:
+    lec = db.get(Lecturer, lid, with_for_update=lock)
     if not lec:
         raise HTTPException(404, "Không tìm thấy giảng viên")
     return lec
@@ -75,11 +82,30 @@ def _moodle_account(lec: Lecturer, u: User) -> dict:
     return {"status": "ok", "created": r.get("created", 0)}
 
 
-def _moodle_active(username: str, active: bool) -> dict:
+def _verify_moodle_account(db: Session, lec: Lecturer, u: User) -> dict:
+    db.refresh(lec, with_for_update=True)
+    db.refresh(u, with_for_update=True)
+    if not u.is_active or lec.user_id != u.id:
+        return {"status": "error", "message": "Tài khoản không còn hoạt động hoặc đã đổi liên kết."}
+    if not lms.configured():
+        return {"status": "skipped", "message": "Chưa cấu hình Moodle. Tài khoản đã lưu trên hệ thống và chờ xác minh Moodle."}
+    try:
+        result = lms.ensure_lecturer_identity(lec, u.username, u.email)
+    except lms.MoodleWSError as ex:
+        return {"status": "error", "message": str(ex)}
+    lec.moodle_identity_verified = True
+    db.commit()
+    return {"status": "ok", "created": result.get("created", 0)}
+
+
+def _moodle_active(lec: Lecturer, u: User) -> dict:
     if not lms.configured():
         return {"status": "skipped", "message": "Chưa cấu hình kết nối Moodle – chỉ đổi trạng thái trên hệ thống"}
+    if lec.moodle_identity_verified is False:
+        return {"status": "skipped", "message": "Định danh Moodle chưa được xác minh – chỉ đổi trạng thái trên hệ thống."}
+    identity = {"idnumber": lec.lecturer_code, "email": u.email or ""} if lec.moodle_identity_verified else {}
     try:
-        r = lms.set_user_suspended(username, not active)
+        r = lms.set_user_suspended(u.username, not u.is_active, **identity)
     except lms.MoodleWSError as ex:
         return {"status": "error", "message": str(ex)}
     if not r.get("found"):
@@ -88,28 +114,36 @@ def _moodle_active(username: str, active: bool) -> dict:
 
 
 @router.get("/departments")
-def list_departments(_=Depends(require("admin"))):
-    return list(departments.DEPARTMENTS)
+def list_departments(db: Session = Depends(get_db), me: User = Depends(require("admin", "department_head"))):
+    if me.role == "department_head":
+        return [db.get(Department, head_department(db, me)).name]
+    return [d.name for d in db.query(Department).order_by(Department.name)]
 
 
 @router.get("")
-def list_lecturers(db: Session = Depends(get_db), _=Depends(require("admin"))):
-    return _row(db)
+def list_lecturers(db: Session = Depends(get_db), me: User = Depends(require("admin", "department_head"))):
+    return _row(db, department_id=head_department(db, me) if me.role == "department_head" else None)
 
 
 @router.post("", status_code=201)
-def create_lecturer(body: LecturerIn, db: Session = Depends(get_db), _=Depends(require("admin"))):
+def create_lecturer(body: LecturerIn, db: Session = Depends(get_db), me: User = Depends(require("admin"))):
     code = body.lecturer_code.strip()
     if not re.fullmatch(r"[A-Za-z0-9._-]{2,20}", code):
         raise HTTPException(422, "Mã GV chỉ gồm chữ, số, dấu . _ - (2–20 ký tự)")
     if db.query(Lecturer).filter(Lecturer.lecturer_code == code).first():
         raise HTTPException(409, f"Mã GV {code} đã tồn tại")
-    lec = Lecturer(lecturer_code=code, full_name=" ".join(body.full_name.split()), department=_department(body.department))
-    db.add(lec)
+    dept = _department(db, body.department)
     try:
+        lec = Lecturer(lecturer_code=code, full_name=" ".join(body.full_name.split()), department=dept.name if dept else None,
+                       department_id=dept.id if dept else None, contact_email=accounts.clean_email(body.email))
+        db.add(lec)
         db.flush()
         accounts.set_programs(db, lec, body.program_ids)
+        if not body.create_account:
+            db.commit()
+            return {"id": lec.id}
         u, pw, how = accounts.ensure_account(db, lec, body.email)
+        lec.account_issued_by = me.id
     except accounts.AccountError as ex:
         db.rollback()
         raise HTTPException(409, str(ex))
@@ -119,10 +153,11 @@ def create_lecturer(body: LecturerIn, db: Session = Depends(get_db), _=Depends(r
 
 @router.put("/{lid}")
 def update_lecturer(lid: int, body: LecturerEdit, db: Session = Depends(get_db), me: User = Depends(require("admin"))):
-    lec = _lecturer(db, lid)
+    lec = _lecturer(db, lid, lock=True)
     lec.full_name = " ".join(body.full_name.split())
-    if body.department is not None:
-        lec.department = _department(body.department, lec.department)
+    if body.department is not None and body.department.strip() != (lec.department or ""):
+        dept = _department(db, body.department)
+        lec.department, lec.department_id = (dept.name, dept.id) if dept else (None, None)
     if body.program_ids is not None:
         try:
             accounts.set_programs(db, lec, body.program_ids)
@@ -136,33 +171,64 @@ def update_lecturer(lid: int, body: LecturerEdit, db: Session = Depends(get_db),
             raise HTTPException(409, "Tài khoản gắn với giảng viên này không phải tài khoản giảng viên")
         u.full_name = lec.full_name
         try:
-            accounts.set_email(db, u, body.email)
+            changed_email = accounts.set_email(db, u, body.email)
+            if changed_email and lec.moodle_identity_verified is not None:
+                lec.moodle_identity_verified = False
         except accounts.AccountError as ex:
             db.rollback()
             raise HTTPException(409, str(ex))
         changed = u.is_active != body.is_active
         u.is_active = body.is_active
-    elif body.email or not body.is_active:
-        raise HTTPException(409, "Giảng viên chưa có tài khoản – bấm \"Cấp tài khoản\" trước")
+    else:
+        try:
+            lec.contact_email = accounts.clean_email(body.email)
+        except accounts.AccountError as ex:
+            raise HTTPException(422, str(ex))
     db.commit()
     row = _row(db, lid)[0]
     if changed:
-        row["moodle"] = _moodle_active(u.username, body.is_active)
+        row["moodle"] = _moodle_active(lec, u)
     return row
 
 
 @router.post("/{lid}/account", status_code=201)
-def create_account(lid: int, body: AccountIn, db: Session = Depends(get_db), _=Depends(require("admin"))):
-    lec = _lecturer(db, lid)
+def create_account(lid: int, body: AccountIn, db: Session = Depends(get_db), me: User = Depends(require("admin", "department_head"))):
+    delegated = me.role == "department_head"
+    department_id = head_department(db, me, lock=True) if delegated else None
+    lec = db.get(Lecturer, lid, with_for_update=True)
+    if lec is None or (delegated and lec.department_id != department_id):
+        raise HTTPException(404, "Không tìm thấy giảng viên trong phạm vi quản lý")
     if lec.user_id:
         raise HTTPException(409, "Giảng viên đã có tài khoản")
+    if delegated and body.email is not None:
+        raise HTTPException(422, "Cấp tài khoản theo email do quản lý xác nhận trong hồ sơ")
+    if delegated and not lec.contact_email:
+        raise HTTPException(409, "Hồ sơ chưa có email định danh do quản lý xác nhận")
     try:
-        u, pw, how = accounts.ensure_account(db, lec, body.email)
+        u, pw, how = accounts.ensure_account(db, lec, body.email or lec.contact_email, allow_link=not delegated)
+        lec.account_issued_by = me.id
+        if delegated:
+            lec.moodle_identity_verified = False
     except accounts.AccountError as ex:
         db.rollback()
         raise HTTPException(409, str(ex))
     db.commit()
+    if delegated:
+        return {"username": u.username, "account": how, "moodle_account": _verify_moodle_account(db, lec, u)}
     return {"username": u.username, "password": pw, "account": how, "moodle_account": _moodle_account(lec, u)}
+
+
+@router.post("/{lid}/moodle-account")
+def verify_moodle_account(lid: int, db: Session = Depends(get_db), me: User = Depends(require("admin", "department_head"))):
+    delegated = me.role == "department_head"
+    department_id = head_department(db, me, lock=True) if delegated else None
+    lec = db.get(Lecturer, lid, with_for_update=True)
+    if lec is None or (delegated and lec.department_id != department_id):
+        raise HTTPException(404, "Không tìm thấy giảng viên trong phạm vi quản lý")
+    u = lec.user
+    if lec.moodle_identity_verified is None or not u or u.role != "lecturer" or not u.is_active:
+        raise HTTPException(409, "Chỉ xác minh tài khoản đang hoạt động thuộc luồng cấp của Trưởng bộ môn")
+    return _verify_moodle_account(db, lec, u)
 
 
 @router.post("/{lid}/reset-password")

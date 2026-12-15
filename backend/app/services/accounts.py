@@ -52,7 +52,7 @@ def set_email(db: Session, u: User, email: str | None) -> bool:
     return True
 
 
-def ensure_account(db: Session, lec: Lecturer, email: str | None = None, dry: bool = False) -> tuple[User, str | None, str]:
+def ensure_account(db: Session, lec: Lecturer, email: str | None = None, dry: bool = False, *, allow_link: bool = True) -> tuple[User, str | None, str]:
     email = clean_email(email)
     if lec.user_id:
         u = db.get(User, lec.user_id)
@@ -63,6 +63,8 @@ def ensure_account(db: Session, lec: Lecturer, email: str | None = None, dry: bo
     name = username_for(lec.lecturer_code)
     u = db.query(User).filter_by(username=name).first()
     if u:
+        if not allow_link:
+            raise AccountError("Tên đăng nhập đã tồn tại. Nhờ quản lý kiểm tra định danh trước khi liên kết.")
         if u.role != "lecturer":
             raise AccountError(f"Tên đăng nhập '{name}' đang thuộc tài khoản không phải giảng viên")
         owner = db.query(Lecturer).filter(Lecturer.user_id == u.id, Lecturer.id != lec.id).first()
