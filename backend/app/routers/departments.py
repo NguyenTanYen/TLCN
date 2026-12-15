@@ -6,7 +6,6 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..deps import head_department, require
 from ..models import Course, Department, DepartmentHead, User
-from ..security import hash_password
 from ..services import accounts
 
 router = APIRouter(prefix="/api/departments", tags=["Bộ môn"])
@@ -72,12 +71,7 @@ def create_head(body: HeadIn, db: Session = Depends(get_db), _=Depends(admin_onl
         raise HTTPException(422, "Kiểm tra tên đăng nhập và họ tên Trưởng bộ môn")
     if db.scalar(select(User.id).where(User.username == username)):
         raise HTTPException(409, "Tên đăng nhập đã tồn tại")
-    password = accounts.new_password()
-    user = User(username=username, full_name=full_name, role="department_head",
-                is_active=body.is_active, password_hash=hash_password(password))
-    db.add(user)
-    db.flush()
-    db.add(DepartmentHead(user_id=user.id, department_id=body.department_id))
+    user, password = accounts.new_department_head(db, body.department_id, username, full_name, active=body.is_active)
     db.commit()
     return {"id": user.id, "username": username, "password": password}
 

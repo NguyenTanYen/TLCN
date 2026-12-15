@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api, auth } from '../api'
 import { ActionButton, Badge, Card, Crumbs, Field, Loading, Modal, Tabs, fold } from '../components/ui'
 import { useApi } from '../hooks'
+import ExcelImport from '../components/ExcelImport'
 
 const GROUP_VI = { 1: 'Kiến thức', 2: 'Kỹ năng', 3: 'Mức tự chủ và trách nhiệm', 4: 'Nhóm 4' }
 
@@ -14,7 +15,8 @@ export function ProgramList() {
   return <>
     <div className="page-h"><div><h1>Chương trình đào tạo</h1>
       <p className="muted">Mỗi chương trình đào tạo gồm các chuẩn đầu ra chương trình (PLO), chỉ báo đo (PI), danh sách học phần theo học kỳ và bảng học phần – PI cho biết môn nào góp phần đo PI nào.</p></div>
-      {isAdmin && <button className="btn primary" onClick={() => setForm({})}>+ CTĐT mới</button>}</div>
+      {isAdmin && <div className="row gap wrap"><ExcelImport scope="program" onApplied={list.reload} />
+        <button className="btn primary" onClick={() => setForm({})}>+ CTĐT mới</button></div>}</div>
     <PageHelp id="programs"><p>Chương trình đào tạo (CTĐT) là chương trình học của một ngành. Bấm vào một chương trình để xem chuẩn đầu ra chương trình (PLO), chỉ báo (PI) và các học phần.</p></PageHelp>
     <Loading {...list} />
     <div className="grid3">{list.data?.map(p => <Card key={p.id} title={<Link to={`/programs/${p.id}`}>{p.code}</Link>}>

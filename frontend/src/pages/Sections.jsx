@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, auth } from '../api'
 import { ActionButton, Card, CourseSelect, Field, LecturerSelect, Loading, Modal } from '../components/ui'
 import { useApi } from '../hooks'
+import ExcelImport from '../components/ExcelImport'
 
 export default function Sections() {
   const { data, error, loading, reload } = useApi('/api/class-sections')
@@ -36,7 +37,10 @@ export default function Sections() {
   return (
     <>
       <div className="page-h"><div><h1>Lớp học phần</h1><p className="muted">Các lớp học phần được nhóm theo môn học. Chọn lớp để tạo bài kiểm tra và xem kết quả chuẩn đầu ra.</p></div>
-        {isAdmin && <Link className="btn" to="/import">⬆ Nhập phân công giảng dạy từ Excel</Link>}</div>
+        {isAdmin && <div className="row gap wrap">
+          <ExcelImport scope="teaching" label="Nhập phân công Excel" onApplied={reload} />
+          <ExcelImport scope="students" label="Nhập sinh viên Excel" onApplied={reload} />
+        </div>}</div>
       <PageHelp id="sections"><p>Mỗi môn học có một bảng các lớp học phần của môn đó. Lọc theo năm học, học kỳ hoặc gõ mã/tên môn, mã lớp, giảng viên để tìm nhanh. Bấm vào lớp để tạo bài kiểm tra, xem điểm và kết quả chuẩn đầu ra của lớp.</p></PageHelp>
       <Loading error={error} loading={loading} />
       <MoodleCourses onImported={reload} />

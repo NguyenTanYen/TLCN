@@ -26,6 +26,18 @@ tar -C ../moodle/local -cf - clo | "${C[@]}" exec -T moodle tar -C /var/www/html
 "${C[@]}" exec -T moodle chown -R www-data:www-data /var/www/html/local/clo
 "${C[@]}" exec -T moodle php admin/cli/upgrade.php --non-interactive
 "${C[@]}" exec -T moodle php admin/cli/purge_caches.php
+"${C[@]}" exec -T moodle php -r '
+  define("CLI_SCRIPT", true);
+  require "config.php";
+  $plugin = new stdClass();
+  require "local/clo/version.php";
+  $installed = (int)get_config("local_clo", "version");
+  if ($installed !== (int)$plugin->version) {
+      fwrite(STDERR, "local_clo: phiên bản cài đặt không khớp với mã nguồn.\n");
+      exit(1);
+  }
+  echo "local_clo đã cài: $installed\n";
+'
 
 echo "== Khởi động app và chạy migration"
 "${C[@]}" up -d --no-build app
@@ -39,6 +51,26 @@ fi
 echo "== Chờ hệ thống sẵn sàng"
 for i in $(seq 1 40); do
   if "${C[@]}" exec -T app python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/public-config', timeout=5)" >/dev/null 2>&1; then
+    echo "== Kiểm tra CSDL phân quyền và dịch vụ Moodle"
+    "${C[@]}" exec -T app python - <<'PY'
+from sqlalchemy import select
+from app.database import engine
+from app.models import Course, Department, DepartmentHead, Lecturer
+from app.services import lms
+
+with engine.connect() as db:
+    for model in (Department, DepartmentHead, Course, Lecturer):
+        db.execute(select(model).limit(0))
+if not lms.configured():
+    raise SystemExit("App đã khởi động, nhưng chưa cấu hình Moodle Web Service.")
+try:
+    available = {f["name"] for f in lms.site_info()["functions"]}
+except (lms.MoodleWSError, KeyError):
+    raise SystemExit("App đã khởi động, nhưng chưa xác nhận được Moodle Web Service.")
+required = {"local_clo_ensure_users", "local_clo_set_user_suspended", "local_clo_provision_course"}
+if missing := required - available:
+    raise SystemExit("Moodle Web Service chưa bật: " + ", ".join(sorted(missing)))
+PY
     echo "Hệ thống đã chạy: https://app.${IP_CONG_KHAI}.sslip.io"
     exit 0
   fi

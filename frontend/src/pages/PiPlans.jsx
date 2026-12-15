@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { PageHelp } from '../components/Help'
 import { api, fmtPct } from '../api'
-import { Link } from 'react-router-dom'
 import { Achieved, ActionButton, Card, CourseSelect, Field, LecturerSelect, Loading, Modal } from '../components/ui'
 import { useApi, useDefaultYear, useProgram } from '../hooks'
 import { ProgramPicker } from '../components/ui'
+import ExcelImport from '../components/ExcelImport'
 
 export default function PiPlans() {
   const { sems, years, year, setYear, latestSemesterId } = useDefaultYear()
@@ -28,7 +28,7 @@ export default function PiPlans() {
             <td className="act"><button className="btn sm" onClick={() => setForm(p)}>Sửa</button> 
               <ActionButton className="btn sm ghost" okMsg="Đã xóa" title="Xóa kế hoạch" confirm={`Xóa kế hoạch đo ${p.pi_code} tại môn ${p.course_code}? Kết quả PI của kế hoạch này cũng bị xóa.`} onRun={async () => { await api.del(`/api/pi-plans/${p.id}`); plans.reload() }}>✕</ActionButton></td></tr>)}</tbody></table>
       </Card>
-      <Card title="Phân công đánh giá PI theo học kỳ" actions={<><Link className="btn sm" to="/import">⬆ Nhập Excel</Link> <button className="btn sm primary" onClick={() => setAForm(true)}>+ Phân công</button></>}>
+      <Card title="Phân công đánh giá PI theo học kỳ" actions={<><ExcelImport scope="assessment" className="btn sm" onApplied={assigns.reload} /> <button className="btn sm primary" onClick={() => setAForm(true)}>+ Phân công</button></>}>
         <div className="row gap wrap mb">{[...new Map((assigns.data || []).map(a => [a.semester_id, a.semester])).entries()].map(([sid, name]) =>
           <ActionButton key={sid} className="btn sm" onRun={() => api.download(`/api/reports/semesters/${sid}/assignments.xlsx?program_id=${pg.pid}`, `Phan_cong_danh_gia_PIs_${name}.xlsx`)}>⬇ Xuất bảng phân công {name} (.xlsx)</ActionButton>)}</div>
         <table className="tbl"><thead><tr><th>Học kỳ</th><th>Môn học</th><th>CTĐT có môn này</th><th>GV phụ trách</th><th>Ghi chú</th><th className="act">Thao tác</th></tr></thead>

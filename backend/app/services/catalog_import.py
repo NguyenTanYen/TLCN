@@ -16,7 +16,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from ..models import AssessmentAssignment, ClassSection, Course, Enrollment, Lecturer, Program, Student
-from ..models import User
+from ..models import Department, DepartmentHead, User
 from . import accounts, departments
 from .semesters import ensure_semester, semester_name
 from .units import FACULTY_UNIT
@@ -33,6 +33,17 @@ STUDENT_NAME = ("ho va ten", "ho ten", "ten sinh vien", "ten sv", "full name", "
 STUDENT_CLASS = ("lop sinh hoat", "lop", "lop sh", "class name", "class_name")
 
 SHEETS = {
+    "departments": ("Bộ môn", ("bo mon",), [
+        ("name", "Tên bộ môn", ("ten bo mon",), 44)]),
+    "department_heads": ("Trưởng bộ môn", ("truong bo mon",), [
+        ("username", "Tên đăng nhập", ("ten dang nhap",), 24),
+        ("name", "Họ và tên", ("ho va ten",), 32),
+        ("department", "Bộ môn", ("bo mon",), 34)]),
+    "department_courses": ("Học phần của bộ môn", ("hoc phan cua bo mon",), [
+        ("code", "Mã môn", ("ma mon",), 18), ("department", "Bộ môn", ("bo mon",), 34)]),
+    "department_lecturers": ("Hồ sơ giảng viên", ("ho so giang vien",), [
+        ("code", "Mã GV", ("ma gv",), 18), ("name", "Họ và tên", ("ho va ten",), 30),
+        ("department", "Bộ môn", ("bo mon",), 34), ("email", "Email định danh", ("email", "email dinh danh"), 36)]),
     "lecturers": ("Giảng viên", ("giang vien", "danh sach giang vien", "gv"), [
         ("code", "Mã GV", ("ma gv", "ma giang vien", "ma so giang vien", "magv", "lecturer code"), 14),
         ("name", "Họ và tên", ("ho va ten", "ho ten", "ten giang vien", "ten gv", "ten", "full name"), 30),
@@ -81,11 +92,17 @@ SHEETS = {
         ("program", "Mã CTĐT", ("ma ctdt", "ma chuong trinh", "chuong trinh dao tao", "ctdt"), 12)]),
 }
 REQUIRED = {"lecturers": ("code", "name"), "courses": ("code",), "sections": ("course", "year", "term"),
-            "assignments": ("course", "year", "term"), "students": ("code",)}
+            "assignments": ("course", "year", "term"), "students": ("code",),
+            "departments": ("name",), "department_heads": ("username", "name", "department"),
+            "department_courses": ("code", "department"), "department_lecturers": ("code", "name", "department", "email")}
 NEED_LECTURER = ("sections", "assignments")
-ORDER = ("lecturers", "courses", "sections", "assignments", "students")
+CATALOG_ORDER = ("lecturers", "courses", "sections", "assignments", "students")
+DEPARTMENT_ORDER = ("departments", "department_heads", "department_courses", "department_lecturers")
+ORDER = CATALOG_ORDER + DEPARTMENT_ORDER
 SCOPES = {
-    "all": ("File tổng (tất cả sheet)", ORDER),
+    "all": ("File tổng", CATALOG_ORDER),
+    "departments": ("Phân quyền bộ môn", DEPARTMENT_ORDER),
+    "lecturer_profiles": ("Hồ sơ giảng viên", ("department_lecturers",)),
     "lecturers": ("Giảng viên", ("lecturers",)),
     "courses": ("Môn học", ("courses",)),
     "teaching": ("Phân công giảng dạy", ("sections",)),
@@ -242,9 +259,9 @@ def read_book(data: bytes, scope: str) -> dict[str, list[tuple[int, dict]]]:
     except Exception as ex:
         raise ImportFileError(f"Không đọc được file Excel (.xlsx): {ex}")
     strange = [SHEETS[k][0] for k in ORDER if k not in keys and sheet_for(wb, k) is not None]
-    if strange and scope != "all":
+    if strange:
         raise ImportFileError(f"File có sheet \"{', '.join(strange)}\" thuộc mục nhập khác – mỗi mục dùng file mẫu riêng, "
-                              f"mục \"{SCOPES[scope][0]}\" chỉ đọc sheet \"{SHEETS[keys[0]][0]}\"")
+                              f"mục \"{SCOPES[scope][0]}\" đọc: " + ", ".join(SHEETS[k][0] for k in keys))
     out = {}
     for key in keys:
         ws = sheet_for(wb, key)
@@ -260,6 +277,7 @@ class Run:
         self.db = db
         self.apply = apply
         self.accounts: list[dict] = []
+        self.head_accounts: list[dict] = []
         self.rows: list[dict] = []
         self.errors: list[dict] = []
         self.counts = {k: {a: 0 for a in (*ACTIONS, "lỗi")} for k in ORDER}
@@ -293,6 +311,94 @@ class Run:
         if ident in self.seen[key]:
             raise RowError("Dòng bị lặp trong file (trùng khóa với dòng phía trên)")
         self.seen[key].add(ident)
+
+    def departments_sheet(self, rows):
+        for row, v in rows:
+            name = squash(v["name"])
+            try:
+                if not 2 <= len(name) <= 150:
+                    raise RowError("Tên bộ môn cần 2–150 ký tự")
+                self.dup("departments", fold(name))
+                found = self.db.query(Department).filter_by(name=name).first()
+                if not found:
+                    self.db.add(Department(name=name))
+                    self.db.flush()
+                self.done("departments", row, "giữ nguyên" if found else "tạo", name)
+            except RowError as ex:
+                self.fail("departments", row, str(ex))
+
+    def required_department(self, value: str) -> Department:
+        if not value:
+            raise RowError("Thiếu tên bộ môn")
+        return departments.resolve(self.db, value)
+
+    def department_heads_sheet(self, rows):
+        for row, v in rows:
+            username, name = v["username"].strip().lower(), squash(v["name"])
+            try:
+                self.dup("department_heads", username)
+                department = self.required_department(v["department"])
+                user = self.db.query(User).filter_by(username=username).first()
+                if user:
+                    assignment = self.db.get(DepartmentHead, user.id)
+                    if (user.role != "department_head" or not assignment
+                            or assignment.department_id != department.id or user.full_name != name):
+                        raise RowError("Tài khoản đã tồn tại với vai trò hoặc phân công khác. Kiểm tra tại mục Bộ môn và phân quyền.")
+                    action = "giữ nguyên"
+                else:
+                    user, password = accounts.new_department_head(self.db, department.id, username, name, dry=not self.apply)
+                    self.head_accounts.append({"username": username, "full_name": name, "department": department.name,
+                                               "password": password})
+                    action = "tạo"
+                self.done("department_heads", row, action, username, department.name)
+            except ValueError as ex:
+                self.fail("department_heads", row, str(ex))
+
+    def department_courses_sheet(self, rows):
+        for row, v in rows:
+            try:
+                self.dup("department_courses", v["code"].upper())
+                department = self.required_department(v["department"])
+                course = self.course(v["code"])
+                changed = course.department_id != department.id
+                previous = self.db.get(Department, course.department_id) if course.department_id else None
+                course.department_id = department.id
+                detail = f"{previous.name if previous else 'Chưa gán'} → {department.name}" if changed else department.name
+                self.done("department_courses", row, "cập nhật" if changed else "giữ nguyên", course.course_code, detail)
+            except ValueError as ex:
+                self.fail("department_courses", row, str(ex))
+
+    def department_lecturers_sheet(self, rows):
+        for row, v in rows:
+            try:
+                code, name = v["code"].strip(), squash(v["name"])
+                if not re.fullmatch(r"[A-Za-z0-9._-]{2,20}", code) or not 2 <= len(name) <= 100:
+                    raise RowError("Kiểm tra mã giảng viên và họ tên")
+                self.dup("department_lecturers", code.upper())
+                department = self.required_department(v["department"])
+                email = accounts.clean_email(v["email"])
+                if not email:
+                    raise RowError("Thiếu email định danh để Trưởng bộ môn cấp tài khoản")
+                self.dup("department_lecturers", ("email", email.casefold()))
+                lecturer = self.lecs.get(code.upper())
+                owner = self.db.query(User).filter_by(email=email).first()
+                if owner and (not lecturer or lecturer.user_id != owner.id):
+                    raise RowError("Email định danh đã gắn với một tài khoản khác")
+                if lecturer is None:
+                    lecturer = Lecturer(lecturer_code=code, full_name=name)
+                    self.db.add(lecturer)
+                    self.lecs[code.upper()] = lecturer
+                    action = "tạo"
+                else:
+                    if fold(lecturer.full_name) != fold(name):
+                        raise RowError("Họ tên không khớp mã giảng viên đã có")
+                    if lecturer.user_id and (lecturer.user.email or "").casefold() != email.casefold():
+                        raise RowError("Email không khớp tài khoản đã có. Đổi email tại mục Giảng viên và tài khoản.")
+                    action = "cập nhật" if lecturer.department_id != department.id or lecturer.contact_email != email else "giữ nguyên"
+                lecturer.department, lecturer.department_id, lecturer.contact_email = department.name, department.id, email
+                self.done("department_lecturers", row, action, code, department.name)
+            except ValueError as ex:
+                self.fail("department_lecturers", row, str(ex))
 
     def lecturer(self, code: str, name: str, create: dict | None = None) -> Lecturer:
         shown = name and not name.startswith("⚠")
@@ -723,7 +829,8 @@ def run_import(db: Session, data: bytes, apply: bool, scope: str) -> dict:
             "new_semesters": run.new_sems if ok else [], "new_section_ids": run.new_sections if ok and apply else [],
             "lecturer_changed_ids": run.lecturer_changed if ok and apply else [],
             "unsynced_section_ids": run.unsynced if ok and apply else [], "new_courses": run.new_courses if ok else [], "warnings": run.warnings if ok else [], "new_accounts": len(run.accounts) if ok else 0,
-            "accounts": run.accounts if ok and apply else []}
+            "accounts": run.accounts if ok and apply else [], "new_head_accounts": len(run.head_accounts) if ok else 0,
+            "head_accounts": run.head_accounts if ok and apply else []}
 
 
 def _head(ws, titles: list[str], widths: list[int]):
@@ -752,6 +859,14 @@ COMMON = [
     "• Có dù chỉ một dòng lỗi thì KHÔNG lưu gì cả; sửa theo danh sách lỗi (có số dòng) rồi chọn lại file.",
 ]
 GUIDE = {
+    "lecturer_profiles": ["NHẬP HỒ SƠ GIẢNG VIÊN CHỜ CẤP TÀI KHOẢN",
+        "Điền mã giảng viên, họ tên, bộ môn đã có và email định danh.",
+        "Chỉ chuẩn bị hồ sơ. Trưởng bộ môn cấp tài khoản sau, theo phạm vi được giao."],
+    "departments": ["KHỞI TẠO PHÂN QUYỀN BỘ MÔN",
+        "Khai tên bộ môn trước. Sau đó khai tài khoản Trưởng bộ môn, học phần đã có và hồ sơ giảng viên.",
+        "Mật khẩu Trưởng bộ môn chỉ hiện một lần sau khi lưu. File không nhận mật khẩu hoặc vai trò quản trị.",
+        "Hồ sơ giảng viên chỉ được tạo hoặc xác nhận bộ môn và email. Trưởng bộ môn cấp tài khoản sau. Bước nhập không gọi Moodle.",
+        "Bỏ qua sheet chưa dùng. Học phần mới nhập tại chức năng Học phần trước khi gán bộ môn."],
     "all": ["FILE TỔNG: GIẢNG VIÊN, MÔN HỌC, LỚP HỌC PHẦN, PHÂN CÔNG ĐÁNH GIÁ VÀ SINH VIÊN TRONG MỘT FILE", "",
         "Sheet nào cần thì điền, sheet nào chưa dùng cứ để trống hoặc xóa đi. Hệ thống đọc theo thứ tự Giảng viên → Môn học → Lớp học phần → Phân công → Sinh viên, nên dòng ở sheet sau dùng được dữ liệu vừa khai ở sheet trước trong cùng file (cột tự hiện của sheet Lớp học phần tra trực tiếp từ sheet Giảng viên và Môn học).",
         "Chọn file xong hệ thống chỉ XEM TRƯỚC: liệt kê từng dòng sẽ tạo hoặc cập nhật, môn, giảng viên, học kỳ mới và các cảnh báo. Bạn duyệt lại rồi bấm \"Nhập vào hệ thống\" thì mới ghi; có dòng lỗi thì không ghi gì.",
@@ -830,6 +945,11 @@ def template_xlsx(db: Session, scope: str) -> bytes:
 
     for key in keys:
         _template_sheet(wb, db, key, inline)
+    if scope in ("departments", "lecturer_profiles"):
+        _ref_sheet(wb, "Tra cứu bộ môn", ["Tên bộ môn"], db.execute(text("SELECT name FROM departments ORDER BY name")).all(), [45])
+    if scope == "departments":
+        _ref_sheet(wb, COURSE_REF, ["Mã môn", "Tên học phần"],
+                   db.execute(text("SELECT course_code, course_name FROM courses ORDER BY course_code")).all(), [18, 55])
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
@@ -839,6 +959,10 @@ def _template_sheet(wb, db: Session, key: str, inline: bool) -> None:
     title, _, cols = SHEETS[key]
     ws = wb.create_sheet(title)
     _head(ws, [c[1] for c in cols], [c[3] for c in cols])
+
+    if key in DEPARTMENT_ORDER:
+        _style(ws, 2, len(cols))
+        return
 
     if key == "lecturers":
         rows = db.execute(text("""SELECT l.lecturer_code, l.full_name,

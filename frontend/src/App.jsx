@@ -5,7 +5,6 @@ import { MENUS } from './menus'
 import { openMoodle } from './moodle'
 import Login from './pages/Login'
 import Sections from './pages/Sections'
-import ImportCatalog from './pages/ImportCatalog'
 import LecturerAccounts from './pages/LecturerAccounts'
 import SectionDetail from './pages/SectionDetail'
 import QuestionBank from './pages/QuestionBank'
@@ -112,7 +111,6 @@ export default function App() {
     <Route path="/programs" element={<ProgramList />} />
     <Route path="/programs/:id" element={<ProgramDetail />} />
     <Route path="/sections" element={<Sections />} />
-    {admin && <Route path="/import" element={<ImportCatalog />} />}
     {admin && <Route path="/lecturers" element={<LecturerAccounts />} />}
     {admin && <Route path="/departments" element={<DepartmentAdmin />} />}
     <Route path="/sections/:id" element={<SectionDetail />} />

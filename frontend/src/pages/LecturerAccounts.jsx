@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { PageHelp } from '../components/Help'
 import { api } from '../api'
 import { ActionButton, Badge, Card, Field, Loading, Modal, fold } from '../components/ui'
 import { useApi } from '../hooks'
+import ExcelImport from '../components/ExcelImport'
 
 function Secret({ info, onClose }) {
   const [copied, setCopied] = useState(false)
@@ -92,11 +92,15 @@ export default function LecturerAccounts({ scoped = false }) {
     <div className="page-h"><div><h1>{scoped ? 'Tài khoản giảng viên trong bộ môn' : 'Giảng viên và tài khoản'}</h1><p className="muted">{scoped
       ? 'Cấp tài khoản cho hồ sơ đã có email xác nhận. Giảng viên có thể khôi phục mật khẩu trên Moodle qua email sau khi được xác minh.'
       : 'Cấp tài khoản đăng nhập cho giảng viên, đặt lại mật khẩu, khóa tài khoản và đồng bộ lớp của giảng viên lên Moodle.'}</p></div>
-      {!scoped && <div className="row gap"><Link className="btn" to="/import">⬆ Nhập hàng loạt từ Excel</Link><button className="btn primary" onClick={() => setForm({})}>+ Thêm giảng viên</button></div>}</div>
+      {!scoped && <div className="row gap wrap">
+        <ExcelImport scope="lecturer_profiles" label="Nhập hồ sơ chờ cấp" onApplied={reload} />
+        <ExcelImport scope="lecturers" label="Nhập Excel và cấp ngay" onApplied={reload} />
+        <button className="btn primary" onClick={() => setForm({})}>+ Thêm giảng viên</button>
+      </div>}</div>
     {note && <div className={`alert ${note.ok ? 'green' : 'red'} mt`}>{note.text}</div>}
     {!scoped && <PageHelp id="lecturer-accounts">
       <p>Mỗi giảng viên có một tài khoản, tên đăng nhập là <b>Mã GV viết thường</b>. Tài khoản này cũng là tài khoản giảng viên trên Moodle: khi đồng bộ lớp, nếu Moodle đã có tài khoản trùng tên đăng nhập thì dùng lại, chưa có thì tạo mới, rồi ghi danh làm giáo viên của khóa học.</p>
-      <p>Mật khẩu tạm chỉ hiện một lần khi tạo hoặc đặt lại. Lớp học phần được mở ở mục "Lớp học phần" hoặc nhập hàng loạt ở "Nhập từ Excel → Phân công giảng dạy".</p>
+      <p>Mật khẩu tạm chỉ hiện một lần khi tạo hoặc đặt lại. Nhập phân công hàng loạt ngay tại màn hình “Lớp học phần”.</p>
     </PageHelp>}
     <Loading error={error} loading={loading} />
     {noAcc > 0 && <div className="alert amber">{noAcc} giảng viên chưa có tài khoản đăng nhập nên lớp của họ chưa đồng bộ được lên Moodle.</div>}

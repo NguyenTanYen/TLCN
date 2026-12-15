@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../api'
 import { ActionButton, Badge, Card, Field, Loading, Modal, Stat, useToast } from '../components/ui'
 import { useApi } from '../hooks'
+import ExcelImport from '../components/ExcelImport'
 
 export function DepartmentOverview() {
   const overview = useApi('/api/departments/overview')
@@ -74,7 +75,9 @@ export function DepartmentAdmin() {
     } catch (e) { toast(e.message, 'red') }
   }
   return <>
-    <div className="page-h"><div><h1>Bộ môn và phân quyền</h1></div></div>
+    <div className="page-h"><div><h1>Bộ môn và phân quyền</h1></div>
+      <ExcelImport scope="departments" onApplied={() => { departments.reload(); heads.reload(); courses.reload() }} />
+    </div>
     {[departments, heads, courses].map((state, i) => <Loading key={i} {...state} />)}
     <Card title="Danh mục bộ môn">
       <p>{items.map(d => d.name).join(' · ')}</p>
