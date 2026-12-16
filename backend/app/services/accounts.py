@@ -82,6 +82,8 @@ def ensure_account(db: Session, lec: Lecturer, email: str | None = None, dry: bo
             raise AccountError("Tên đăng nhập đã tồn tại. Nhờ quản lý kiểm tra định danh trước khi liên kết.")
         if u.role != "lecturer":
             raise AccountError(f"Tên đăng nhập '{name}' đang thuộc tài khoản không phải giảng viên")
+        if u.moodle_username and u.moodle_username != name:
+            raise AccountError(f"Tên đăng nhập '{name}' đã được dùng bởi tài khoản khác")
         owner = db.query(Lecturer).filter(Lecturer.user_id == u.id, Lecturer.id != lec.id).first()
         if owner:
             raise AccountError(f"Tên đăng nhập '{name}' đã gắn với giảng viên {owner.lecturer_code}")
@@ -92,6 +94,8 @@ def ensure_account(db: Session, lec: Lecturer, email: str | None = None, dry: bo
         return u, None, "liên kết"
     if email and db.query(User).filter(User.email == email).first():
         raise AccountError(f"Email '{email}' đã được dùng bởi tài khoản khác")
+    if db.query(User.id).filter_by(moodle_username=name).first():
+        raise AccountError(f"Tên đăng nhập '{name}' đang được dùng trên Moodle")
     pw = new_password()
     u = User(username=name, password_hash=DRY_HASH if dry else hash_password(pw), full_name=lec.full_name, email=email, role="lecturer")
     db.add(u)

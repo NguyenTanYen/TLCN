@@ -3,6 +3,7 @@ import re
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -33,6 +34,11 @@ class LecturerEdit(BaseModel):
 
 class AccountIn(BaseModel):
     email: str | None = Field(default=None, max_length=150)
+
+
+class CredentialsEdit(BaseModel):
+    username: str | None = Field(default=None, max_length=50)
+    password: str | None = Field(default=None, min_length=8, max_length=200)
 
 
 def _department(db: Session, value: str | None) -> Department | None:
@@ -76,7 +82,7 @@ def _moodle_account(lec: Lecturer, u: User) -> dict:
     if not lms.configured():
         return {"status": "skipped", "message": "Chưa cấu hình kết nối Moodle – tài khoản Moodle sẽ được tạo khi đồng bộ lớp"}
     try:
-        r = lms.ensure_users([lms.person(lec.lecturer_code, lec.full_name, u.username, u.email or "")])
+        r = lms.ensure_users([lms.person(lec.lecturer_code, lec.full_name, u.lms_username, u.email or "")])
     except lms.MoodleWSError as ex:
         return {"status": "error", "message": str(ex)}
     return {"status": "ok", "created": r.get("created", 0)}
@@ -90,7 +96,7 @@ def _verify_moodle_account(db: Session, lec: Lecturer, u: User) -> dict:
     if not lms.configured():
         return {"status": "skipped", "message": "Chưa cấu hình Moodle. Tài khoản đã lưu trên hệ thống và chờ xác minh Moodle."}
     try:
-        result = lms.ensure_lecturer_identity(lec, u.username, u.email)
+        result = lms.ensure_lecturer_identity(lec, u.lms_username, u.email)
     except lms.MoodleWSError as ex:
         return {"status": "error", "message": str(ex)}
     lec.moodle_identity_verified = True
@@ -105,7 +111,7 @@ def _moodle_active(lec: Lecturer, u: User) -> dict:
         return {"status": "skipped", "message": "Định danh Moodle chưa được xác minh – chỉ đổi trạng thái trên hệ thống."}
     identity = {"idnumber": lec.lecturer_code, "email": u.email or ""} if lec.moodle_identity_verified else {}
     try:
-        r = lms.set_user_suspended(u.username, not u.is_active, **identity)
+        r = lms.set_user_suspended(u.lms_username, not u.is_active, **identity)
     except lms.MoodleWSError as ex:
         return {"status": "error", "message": str(ex)}
     if not r.get("found"):
@@ -231,10 +237,40 @@ def verify_moodle_account(lid: int, db: Session = Depends(get_db), me: User = De
     return _verify_moodle_account(db, lec, u)
 
 
+@router.patch("/{lid}/credentials")
+def update_credentials(lid: int, body: CredentialsEdit, db: Session = Depends(get_db), _=Depends(require("admin"))):
+    lec = _lecturer(db, lid, lock=True)
+    u = db.get(User, lec.user_id, with_for_update=True) if lec.user_id else None
+    if not u or u.role != "lecturer":
+        raise HTTPException(409, "Giảng viên chưa có tài khoản đăng nhập")
+    if body.username is None and body.password is None:
+        raise HTTPException(422, "Nhập tên đăng nhập hoặc mật khẩu mới")
+    if body.username is not None:
+        username = body.username.strip().lower()
+        if not accounts.USERNAME_OK.fullmatch(username):
+            raise HTTPException(422, "Tên đăng nhập gồm 2–49 ký tự, bắt đầu bằng chữ hoặc số và chỉ dùng chữ, số, dấu . _ -")
+        if username != u.username:
+            if db.query(User.id).filter(User.id != u.id,
+                                       (User.username == username) | (User.moodle_username == username)).first():
+                raise HTTPException(409, "Tên đăng nhập đã được sử dụng")
+            u.moodle_username = u.lms_username
+            u.username = username
+    if body.password is not None:
+        if not body.password.strip():
+            raise HTTPException(422, "Mật khẩu không được chỉ gồm khoảng trắng")
+        u.password_hash = hash_password(body.password)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Tên đăng nhập đã được sử dụng")
+    return {"username": u.username}
+
+
 @router.post("/{lid}/reset-password")
 def reset_password(lid: int, db: Session = Depends(get_db), _=Depends(require("admin"))):
-    lec = _lecturer(db, lid)
-    u = db.get(User, lec.user_id) if lec.user_id else None
+    lec = _lecturer(db, lid, lock=True)
+    u = db.get(User, lec.user_id, with_for_update=True) if lec.user_id else None
     if not u or u.role != "lecturer":
         raise HTTPException(409, "Giảng viên chưa có tài khoản đăng nhập")
     pw = accounts.new_password()

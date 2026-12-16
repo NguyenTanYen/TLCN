@@ -16,6 +16,48 @@ function Secret({ info, onClose }) {
   </Modal>
 }
 
+function CredentialsForm({ lec, onClose, onDone }) {
+  const [username, setUsername] = useState(lec.username)
+  const [password, setPassword] = useState('')
+  const [confirmation, setConfirmation] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const name = username.trim().toLowerCase()
+  const nameChanged = name !== lec.username.toLowerCase()
+  const save = async e => {
+    e.preventDefault()
+    setError('')
+    if (password !== confirmation) {
+      setError('Hai lần nhập mật khẩu chưa khớp.')
+      return
+    }
+    setBusy(true)
+    try {
+      await api.patch(`/api/lecturer-accounts/${lec.id}/credentials`, {
+        ...(nameChanged && { username: name }),
+        ...(password && { password }),
+      })
+      onDone()
+    } catch (x) { setError(x.message) } finally { setBusy(false) }
+  }
+  return <Modal title={`Sửa đăng nhập của ${lec.full_name}`} onClose={onClose} busy={busy}>
+    <form onSubmit={save}>
+      <Field label="Tên đăng nhập" hint="Dùng 2–49 ký tự chữ, số, dấu chấm, gạch dưới hoặc gạch ngang. Bắt đầu bằng chữ hoặc số.">
+        <input required maxLength={50} autoComplete="off" value={username} onChange={e => setUsername(e.target.value)} />
+      </Field>
+      <Field label="Mật khẩu mới" hint="Từ 8 ký tự. Để trống nếu chỉ đổi tên đăng nhập.">
+        <input type="password" minLength={8} maxLength={200} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} />
+      </Field>
+      <Field label="Nhập lại mật khẩu mới">
+        <input type="password" required={!!password} autoComplete="new-password" value={confirmation} onChange={e => setConfirmation(e.target.value)} />
+      </Field>
+      <p className="muted small">Thông tin đăng nhập thay đổi trên hệ thống phân tích. Giảng viên tiếp tục dùng tài khoản hiện có trên Moodle.</p>
+      {error && <div className="alert red mt" role="alert">{error}</div>}
+      <div className="row gap mt"><button className="btn primary" disabled={busy || (!nameChanged && !password)}>{busy ? 'Đang lưu…' : 'Lưu thay đổi'}</button><button type="button" className="btn" disabled={busy} onClick={onClose}>Hủy</button></div>
+    </form>
+  </Modal>
+}
+
 function LecturerForm({ lec, departments, onClose, onDone }) {
   const isNew = !lec
   const [f, setF] = useState({ lecturer_code: '', full_name: lec?.full_name || '', department: lec?.department || '', email: lec?.email || lec?.contact_email || '', is_active: lec ? !!lec.is_active : true, create_account: true })
@@ -60,6 +102,7 @@ export default function LecturerAccounts({ scoped = false }) {
   const { data, error, loading, reload } = useApi('/api/lecturer-accounts')
   const [q, setQ] = useState('')
   const [form, setForm] = useState(null)
+  const [credentialForm, setCredentialForm] = useState(null)
   const [secret, setSecret] = useState(null)
   const [sync, setSync] = useState({})
   const [note, setNote] = useState(null)
@@ -92,7 +135,7 @@ export default function LecturerAccounts({ scoped = false }) {
   return <>
     <div className="page-h"><div><h1>{scoped ? 'Tài khoản giảng viên trong bộ môn' : 'Giảng viên và tài khoản'}</h1><p className="muted">{scoped
       ? `${departments?.[0] || 'Bộ môn được giao'} · Cấp tài khoản cho hồ sơ có email do quản lý xác nhận. Moodle xác minh định danh ở bước cấp tài khoản.`
-      : 'Cấp tài khoản đăng nhập cho giảng viên, đặt lại mật khẩu, khóa tài khoản và đồng bộ lớp của giảng viên lên Moodle.'}</p></div>
+      : 'Cấp và sửa thông tin đăng nhập, khóa tài khoản và đồng bộ lớp của giảng viên lên Moodle.'}</p></div>
       {!scoped && <div className="row gap wrap">
         <ExcelImport scope="lecturer_profiles" label="Nhập hồ sơ chờ cấp" onApplied={reload} />
         <ExcelImport scope="lecturers" label="Nhập và cấp tài khoản ngay" onApplied={reload} />
@@ -100,7 +143,7 @@ export default function LecturerAccounts({ scoped = false }) {
       </div>}</div>
     {note && <div className={`alert ${note.ok ? 'green' : 'red'} mt`}>{note.text}</div>}
     {!scoped && <PageHelp id="lecturer-accounts">
-      <p>Mỗi giảng viên có một tài khoản, tên đăng nhập là <b>Mã GV viết thường</b>. Tài khoản này cũng là tài khoản giảng viên trên Moodle: khi đồng bộ lớp, nếu Moodle đã có tài khoản trùng tên đăng nhập thì dùng lại, chưa có thì tạo mới, rồi ghi danh làm giáo viên của khóa học.</p>
+      <p>Tên đăng nhập ban đầu là <b>Mã GV viết thường</b>. Quản trị viên có thể sửa thông tin đăng nhập trên hệ thống. Khi đồng bộ lớp, Moodle tiếp tục dùng tên tài khoản đã được xác định lúc cấp để ghi danh giảng viên.</p>
       <p>Mật khẩu tạm chỉ hiện một lần khi tạo hoặc đặt lại. Nhập phân công hàng loạt ngay tại màn hình “Lớp học phần”.</p>
     </PageHelp>}
     <Loading error={error} loading={loading} />
@@ -125,6 +168,7 @@ export default function LecturerAccounts({ scoped = false }) {
             {!l.user_id ? <ActionButton className="btn sm primary" disabled={scoped && !l.has_contact_email}
               confirm={scoped ? `Cấp tài khoản cho ${l.full_name} theo email đã xác nhận trong hồ sơ?` : undefined}
               onRun={() => give(l)} okMsg="Đã cấp tài khoản trên hệ thống">Cấp tài khoản</ActionButton> : !scoped && <>
+              <button className="btn sm" onClick={() => setCredentialForm(l)}>Sửa đăng nhập</button>
               <ActionButton className="btn sm" confirm="Đặt lại mật khẩu? Mật khẩu cũ sẽ mất hiệu lực." onRun={() => reset(l)}>Đặt lại mật khẩu</ActionButton>
               {l.n_sections > 0 && <ActionButton className="btn sm" disabled={!l.is_active || (l.moodle_identity_verified != null && !l.moodle_identity_verified)}
                 title="Đồng bộ các lớp được phân công sau khi tài khoản Moodle đã sẵn sàng"
@@ -134,6 +178,8 @@ export default function LecturerAccounts({ scoped = false }) {
     </Card>
     {form && <LecturerForm lec={form.id ? form : null} departments={departments} onClose={() => setForm(null)}
       onDone={(r, created) => { setForm(null); reload(); setNote(r.moodle ? moodleNote(r.moodle) : r.moodle_account ? accNote(r.moodle_account) : null); if (created && r.password) setSecret({ title: 'Đã tạo giảng viên và tài khoản', username: r.username, password: r.password }) }} />}
+    {credentialForm && <CredentialsForm lec={credentialForm} onClose={() => setCredentialForm(null)}
+      onDone={() => { setCredentialForm(null); reload(); setNote({ ok: true, text: 'Đã cập nhật thông tin đăng nhập của giảng viên.' }) }} />}
     {secret && <Secret info={secret} onClose={() => setSecret(null)} />}
   </>
 }

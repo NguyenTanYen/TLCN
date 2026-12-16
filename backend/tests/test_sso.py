@@ -2,6 +2,7 @@ import time, uuid
 
 import jwt
 import pytest
+from urllib.parse import parse_qs, urlparse
 
 from app.config import settings
 
@@ -55,7 +56,6 @@ def test_sso_sang_moodle_cap_ve_dung_tai_khoan(client, monkeypatch):
     tok = client.post("/api/auth/login", json={"username": "gv.son", "password": "Gv@123456"}).json()["access_token"]
     r = client.post("/api/auth/moodle-ticket", json={"next": "/course/view.php?id=5"}, headers={"Authorization": f"Bearer {tok}"})
     assert r.status_code == 200 and r.json()["sso"] is True
-    from urllib.parse import parse_qs, urlparse
     q = parse_qs(urlparse(r.json()["url"]).query)
     assert r.json()["url"].startswith("http://moodle.test/local/clo/sso_in.php?token=")
     assert q["next"] == ["/course/view.php?id=5"]
@@ -66,3 +66,29 @@ def test_sso_sang_moodle_cap_ve_dung_tai_khoan(client, monkeypatch):
     ta = client.post("/api/auth/login", json={"username": "admin", "password": "Admin@123"}).json()["access_token"]
     ra = client.post("/api/auth/moodle-ticket", json={"next": "/"}, headers={"Authorization": f"Bearer {ta}"})
     assert jwt.decode(parse_qs(urlparse(ra.json()["url"]).query)["token"][0], SECRET, algorithms=["HS256"], audience="moodle-clo")["role"] == "admin"
+
+
+def test_admin_edits_lecturer_credentials_without_changing_moodle_identity(client, admin, gv):
+    created = client.post("/api/lecturer-accounts", headers=admin,
+                          json={"lecturer_code": "SSOEDIT", "full_name": "Giảng viên kiểm thử"})
+    assert created.status_code == 201
+    original = created.json()
+    endpoint = f"/api/lecturer-accounts/{original['id']}/credentials"
+    new_password = "MatKhauThu928"
+    assert client.patch(endpoint, headers=gv, json={"password": new_password}).status_code == 403
+    assert client.patch(endpoint, headers=admin, json={"username": "admin", "password": new_password}).status_code == 409
+    assert client.post("/api/auth/login", json={"username": "ssoedit", "password": original["password"]}).status_code == 200
+    assert client.patch(endpoint, headers=admin, json={"password": "short"}).status_code == 422
+    changed = client.patch(endpoint, headers=admin, json={"username": " SSO.EDIT ", "password": new_password})
+    assert changed.status_code == 200 and changed.json() == {"username": "sso.edit"}
+
+    assert client.post("/api/auth/login", json={"username": "ssoedit", "password": new_password}).status_code == 401
+    assert client.post("/api/auth/login", json={"username": "sso.edit", "password": original["password"]}).status_code == 401
+    signed_in = client.post("/api/auth/login", json={"username": "sso.edit", "password": new_password})
+    assert signed_in.status_code == 200
+    headers = {"Authorization": f"Bearer {signed_in.json()['access_token']}"}
+    outgoing = client.post("/api/auth/moodle-ticket", json={"next": "/"}, headers=headers)
+    token = parse_qs(urlparse(outgoing.json()["url"]).query)["token"][0]
+    assert jwt.decode(token, SECRET, algorithms=["HS256"], audience="moodle-clo")["sub"] == "ssoedit"
+    assert client.get("/api/auth/moodle-sso", params={"token": ticket("ssoedit")}).status_code == 200
+    assert client.get("/api/auth/moodle-sso", params={"token": ticket("sso.edit")}).status_code == 403

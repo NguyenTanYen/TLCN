@@ -25,7 +25,8 @@ CREATE TABLE data_migrations (
 
 CREATE TABLE users (
   id             INT AUTO_INCREMENT PRIMARY KEY,
-  username       VARCHAR(50)  NOT NULL COMMENT 'Tên đăng nhập (trùng tài khoản Moodle để SSO)',
+  username       VARCHAR(50)  NOT NULL,
+  moodle_username VARCHAR(50) NULL,
   password_hash  VARCHAR(255) NOT NULL COMMENT 'Mật khẩu băm PBKDF2-SHA256',
   full_name      VARCHAR(100) NOT NULL,
   email          VARCHAR(150) NULL COMMENT 'Thư điện tử',
@@ -33,6 +34,7 @@ CREATE TABLE users (
   is_active      BOOLEAN      NOT NULL DEFAULT TRUE COMMENT '1 = tài khoản đang hoạt động',
   created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT uq_users_username UNIQUE (username),
+  CONSTRAINT uq_users_moodle_username UNIQUE (moodle_username),
   CONSTRAINT uq_users_email    UNIQUE (email),
   CONSTRAINT ck_users_role     CHECK (role IN ('admin','department_head','lecturer','student'))
 ) ENGINE=InnoDB COMMENT='Tài khoản đăng nhập';

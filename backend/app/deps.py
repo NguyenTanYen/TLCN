@@ -109,8 +109,8 @@ def check_moodle_course(db: Session, user: User, cs: ClassSection, course_id: in
                        {"m": course_id, "cs": cs.id}).scalar()
     if other:
         raise HTTPException(409, f"Khóa học Moodle {course_id} đã gắn với lớp học phần {other}")
-    if user.role != "admin" and not moodle.is_course_teacher(db, user.username, course_id):
-        raise HTTPException(403, f"Tài khoản {user.username} không phải giảng viên của khóa học Moodle {course_id}")
+    if user.role != "admin" and not moodle.is_course_teacher(db, user.lms_username, course_id):
+        raise HTTPException(403, f"Tài khoản {user.lms_username} không phải giảng viên của khóa học Moodle {course_id}")
 
 
 def check_moodle_identity(db: Session, user: User) -> None:
@@ -121,7 +121,7 @@ def check_moodle_identity(db: Session, user: User) -> None:
     if lec.moodle_identity_verified and moodle.moodle_available():
         identity = db.execute(text(f"""SELECT 1 FROM {moodle._t('user')}
             WHERE username=:u AND idnumber=:code AND email=:email AND deleted=0 AND suspended=0 LIMIT 1"""),
-            {"u": user.username, "code": lec.lecturer_code, "email": user.email}).scalar()
+            {"u": user.lms_username, "code": lec.lecturer_code, "email": user.email}).scalar()
         if identity:
             return
     raise HTTPException(409, "Cần xác minh lại tài khoản giảng viên trên Moodle")

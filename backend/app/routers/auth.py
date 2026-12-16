@@ -118,7 +118,10 @@ def verify_moodle_ticket(token: str) -> dict:
 
 
 def sso_user(db: Session, claims: dict) -> User:
-    u = db.query(User).filter_by(username=claims["sub"]).first()
+    username = claims["sub"]
+    u = db.query(User).filter_by(moodle_username=username).first()
+    if not u:
+        u = db.query(User).filter_by(username=username, moodle_username=None).first()
     if u:
         if not u.is_active:
             raise SSOError("Tài khoản đã bị khóa")
@@ -134,7 +137,9 @@ def sso_user(db: Session, claims: dict) -> User:
                     or (claims.get("email") or "").strip().casefold() != (u.email or "").casefold()):
                 raise SSOError("Định danh tài khoản giảng viên chưa được Moodle xác minh.")
         return u
-    codes = [c for c in (claims.get("idnumber"), claims["sub"]) if c]
+    if db.query(User.id).filter_by(username=username).first():
+        raise SSOError("Tên đăng nhập Moodle không khớp với tài khoản đã liên kết.")
+    codes = [c for c in (claims.get("idnumber"), username) if c]
     lec = db.query(Lecturer).filter(Lecturer.lecturer_code.in_(codes), Lecturer.user_id.is_(None)).first()
     if not lec:
         raise SSOError(f"Tài khoản Moodle “{claims['sub']}” chưa được bộ môn khai báo là giảng viên trong hệ thống "
@@ -219,7 +224,7 @@ def moodle_ticket(next: str = Body("/", embed=True), u: User = Depends(current_u
     if not next.startswith("/") or next.startswith("//") or "\\" in next or len(next) > 300:
         next = "/"
     now = int(time.time())
-    claims = {"iss": "clo-analytics", "aud": "moodle-clo", "sub": u.username, "role": "admin" if u.role == "admin" else "teacher",
+    claims = {"iss": "clo-analytics", "aud": "moodle-clo", "sub": u.lms_username, "role": "admin" if u.role == "admin" else "teacher",
               "iat": now, "exp": now + 120, "jti": uuid.uuid4().hex}
     if u.lecturer and u.lecturer.moodle_identity_verified is True:
         claims.update(idnumber=u.lecturer.lecturer_code, email=u.email or "")

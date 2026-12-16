@@ -15,6 +15,7 @@ class User(Base):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(String(50), unique=True)
+    moodle_username: Mapped[Optional[str]] = mapped_column(String(50), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     full_name: Mapped[str] = mapped_column(String(100))
     email: Mapped[Optional[str]] = mapped_column(String(150))
@@ -23,6 +24,10 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     lecturer: Mapped[Optional["Lecturer"]] = relationship(back_populates="user", uselist=False, foreign_keys="Lecturer.user_id")
     student: Mapped[Optional["Student"]] = relationship(back_populates="user", uselist=False)
+
+    @property
+    def lms_username(self) -> str:
+        return self.moodle_username or self.username
 
 
 class Department(Base):

@@ -285,6 +285,10 @@ def upgrade_schema() -> list[str]:
         if not c.execute(text("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='exams'")).scalar():
             return done
         _upgrade_departments(c, done)
+        if _col(c, "users", "moodle_username") is None:
+            c.execute(text("ALTER TABLE users ADD COLUMN moodle_username VARCHAR(50) NULL, "
+                           "ADD CONSTRAINT uq_users_moodle_username UNIQUE (moodle_username)"))
+            done.append("users.moodle_username")
         for table in ("clos", "clo_pi_mapping"):
             if _col(c, table, "source_reference") is None:
                 c.execute(text(f"ALTER TABLE {table} ADD COLUMN source_reference VARCHAR(500) NULL"))

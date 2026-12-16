@@ -415,7 +415,7 @@ def _split_name(full: str) -> tuple[str, str]:
 
 def provision_section(db: Session, cs) -> dict:
     lec = cs.lecturer
-    lec_user = db.execute(text("SELECT username, email FROM users WHERE id=:i"), {"i": lec.user_id}).first() if lec.user_id else None
+    lec_user = db.execute(text("SELECT COALESCE(moodle_username, username) AS username, email FROM users WHERE id=:i"), {"i": lec.user_id}).first() if lec.user_id else None
     if not lec_user:
         raise MoodleWSError("Giảng viên phụ trách chưa có tài khoản đăng nhập – không tạo được giáo viên trên Moodle")
     if lec.moodle_identity_verified is not None:
@@ -436,8 +436,8 @@ def provision_section(db: Session, cs) -> dict:
         by_name[uname] = r.id
     c = cs.course
     others = [r[0] for r in db.execute(text("""
-        SELECT u.username FROM users u LEFT JOIN lecturers l ON l.user_id=u.id
-        WHERE u.role='lecturer' AND u.username<>:u
+        SELECT COALESCE(u.moodle_username, u.username) FROM users u LEFT JOIN lecturers l ON l.user_id=u.id
+        WHERE u.role='lecturer' AND COALESCE(u.moodle_username, u.username)<>:u
           AND (l.moodle_identity_verified IS NULL OR l.moodle_identity_verified=1)
     """), {"u": lec_user.username})]
     res = call("local_clo_provision_course", {

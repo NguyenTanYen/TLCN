@@ -387,12 +387,12 @@ def _need_moodle():
 def my_moodle_courses(db: Session = Depends(get_db), u: User = Depends(require("admin", "lecturer"))):
     check_moodle_identity(db, u)
     moodle = _need_moodle()
-    rows = moodle.teacher_courses(db, None if u.role == "admin" else u.username)
+    rows = moodle.teacher_courses(db, None if u.role == "admin" else u.lms_username)
     linked = {r[0]: r for r in db.execute(text("""SELECT cs.moodle_course_id, cs.id, cs.section_code, l.full_name FROM class_sections cs
                                                   JOIN lecturers l ON l.id=cs.lecturer_id WHERE cs.moodle_course_id IS NOT NULL"""))}
     courses = db.execute(text("SELECT id, course_code, course_name FROM courses")).all()
     sems = db.execute(text("SELECT id, UNIX_TIMESTAMP(start_date), UNIX_TIMESTAMP(end_date) FROM semesters ORDER BY start_date DESC")).all()
-    lecs = db.execute(text("SELECT l.id, l.lecturer_code, u.username FROM lecturers l LEFT JOIN users u ON u.id=l.user_id")).all()
+    lecs = db.execute(text("SELECT l.id, l.lecturer_code, COALESCE(u.moodle_username, u.username) FROM lecturers l LEFT JOIN users u ON u.id=l.user_id")).all()
     out = []
     for r in rows:
         hay = " ".join(str(r[k] or "") for k in ("shortname", "idnumber", "fullname")).upper()
@@ -437,7 +437,7 @@ def import_moodle_course(mid: int, body: MoodleImportIn, db: Session = Depends(g
     else:
         if not u.lecturer:
             raise HTTPException(403, "Tài khoản chưa được khai báo là giảng viên")
-        if not moodle.is_course_teacher(db, u.username, mid):
+        if not moodle.is_course_teacher(db, u.lms_username, mid):
             raise HTTPException(403, "Bạn không phải giảng viên của khóa học này trên Moodle")
         lecturer_id = u.lecturer.id
     _course(db, body.course_id)
