@@ -1,5 +1,6 @@
 import json
 from datetime import date
+from decimal import Decimal
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -12,7 +13,7 @@ from ..database import get_db
 from ..deps import check_course_access, check_section_access, get_exam_for, require, lecturer_only
 from ..http_utils import attachment
 from ..models import Exam, Student, User
-from ..services import combine, manual, results
+from ..services import combine, manual, process_grades, results
 from ..services.uploads import read_limited
 
 router = APIRouter(prefix="/api", tags=["Nhập điểm thủ công & gộp bài KT"])
@@ -49,6 +50,9 @@ class GradeRow(BaseModel):
     student_id: int
     absent: bool = False
     scores: dict[str, Optional[float]] = {}
+    grading_note: str | None = Field(default=None, max_length=500)
+    is_makeup: bool = False
+    expected_status: Literal["absent"] | None = None
 
 
 class GradesIn(BaseModel):
@@ -58,6 +62,15 @@ class GradesIn(BaseModel):
 
 class EvidenceIn(BaseModel):
     counts_for_clo: bool
+
+
+class ProcessWeightIn(BaseModel):
+    exam_id: int
+    weight_pct: Decimal = Field(gt=0, le=100, decimal_places=2)
+
+
+class ProcessWeightsIn(BaseModel):
+    weights: list[ProcessWeightIn]
 
 
 class CombineIn(BaseModel):
@@ -149,6 +162,27 @@ def get_grades(exam_id: int, u: User = Depends(require("admin", "lecturer")), db
     return manual.gradebook(db, _manual_exam(db, u, exam_id))
 
 
+@router.get("/class-sections/{cs_id}/process-grades")
+def get_process_grades(cs_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
+    return process_grades.report(db, check_section_access(db, u, cs_id))
+
+
+@router.put("/class-sections/{cs_id}/process-grades")
+def set_process_grades(cs_id: int, body: ProcessWeightsIn, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
+    section = check_section_access(db, u, cs_id)
+    ids = {row.exam_id for row in body.weights}
+    if len(ids) != len(body.weights):
+        raise HTTPException(422, "Mỗi đầu điểm chỉ được chọn một lần")
+    available = process_grades.components(db, cs_id)
+    if any(exam_id not in available or not available[exam_id]["raw_max"] for exam_id in ids):
+        raise HTTPException(422, "Chỉ chọn đầu điểm quá trình đã có cấu trúc điểm của lớp này")
+    if body.weights and sum(row.weight_pct for row in body.weights) != 100:
+        raise HTTPException(422, "Tổng tỷ trọng nội bộ của điểm quá trình phải bằng 100%")
+    section.process_grade_weights = [row.model_dump(mode="json") for row in body.weights] or None
+    db.commit()
+    return process_grades.report(db, section)
+
+
 @router.put("/exams/{exam_id}/grades")
 def put_grades(exam_id: int, body: GradesIn, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
     e = _manual_exam(db, u, exam_id)
@@ -159,7 +193,7 @@ def put_grades(exam_id: int, body: GradesIn, u: User = Depends(lecturer_only), d
     if any(r.student_id not in allowed for r in body.rows):
         raise HTTPException(422, "Có SV không thuộc lớp học phần")
     try:
-        res = manual.save_grades(db, e, [r.model_dump() for r in body.rows])
+        res = manual.save_grades(db, e, [r.model_dump(exclude_unset=True) for r in body.rows])
     except manual.GradeError as ex:
         db.rollback(); raise HTTPException(422, str(ex))
     if body.analyze:

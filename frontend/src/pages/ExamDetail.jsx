@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, auth, coursesLabel, fmtNum, fmtPct } from '../api'
 import { C } from '../charts'
 import { Achieved, ActionButton, Badge, Card, Crumbs, Field, Flow, Loading, Modal, Stat, diClass, pClass, publicationStatus, useToast } from '../components/ui'
-import { ManualGrades } from '../components/ManualExam'
+import { MakeupGrade, ManualGrades } from '../components/ManualExam'
 import { RubricGrades } from '../components/Rubric'
 import PaperSystem from '../components/PaperSystem'
 import { useApi } from '../hooks'
@@ -333,9 +333,10 @@ function Results({ e, view, setView, reload, publication, onRelease }) {
   const views = [['clo', 'Chuẩn đầu ra (CLO)'], ['overview', 'Tổng quan điểm'], ['items', 'Phân tích câu hỏi'], ['review', 'Gợi ý ôn tập'], ['students', 'Điểm sinh viên'],
     e.exam_type === 'online' && ['timing', 'Thời gian làm bài']].filter(Boolean)
   const can = k => analyzed || (k === 'timing' && e.exam_type === 'online' && e.status === 'Synced')
+    || (k === 'students' && e.exam_type === 'manual' && (e.n_attempts > 0 || e.n_absent > 0))
   return <>
     <ResultActions e={e} reload={reload} publication={publication} onRelease={onRelease} />
-    {(analyzed || can('timing')) && <div className="result-nav row gap wrap mb">
+    {views.some(([key]) => can(key)) && <div className="result-nav row gap wrap mb">
       <div className="tabs grow mb0">{views.filter(([k]) => can(k)).map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>
         {l}{k === 'timing' && e.timing_alerts?.n_warning ? <span className="tab-badge">{e.timing_alerts.n_warning}</span> : null}</button>)}</div>
       {analyzed && <div className="row gap wrap">
@@ -349,7 +350,7 @@ function Results({ e, view, setView, reload, publication, onRelease }) {
       {view === 'overview' && <Overview id={e.id} />}
       {view === 'items' && <Items id={e.id} manual={e.exam_type === 'manual'} />}
       {view === 'review' && <MaterialReview e={e} />}
-      {view === 'students' && <Students id={e.id} cs={e.class_section_id} />}
+      {view === 'students' && <Students e={e} reload={reload} />}
       {view === 'timing' && <Timing examId={e.id} sectionCode={e.section_code} />}
     </>}
   </>
@@ -599,19 +600,41 @@ function Items({ id, manual }) {
 
 const SRC_VI = { moodle: 'Moodle Quiz', paper: 'Phiếu (Moodle chấm)', scan: 'Phiếu (hệ thống chấm)', manual: 'Nhập điểm' }
 
-function Students({ id, cs }) {
+function Students({ e, reload }) {
+  const { id, class_section_id: cs } = e
   const { data, ...st } = useApi(`/api/exams/${id}/students`)
   const nav = useNavigate()
+  const [makeup, setMakeup] = useState(null)
+  const canEdit = e.exam_type === 'manual' && !e.rubric_id && auth.user()?.role === 'lecturer'
+  const refresh = () => Promise.all([st.reload(), reload()])
+  const recordZero = async student => {
+    const book = await api.get(`/api/exams/${id}/grades`)
+    await api.put(`/api/exams/${id}/grades`, { rows: [{ student_id: student.student_id, absent: false,
+      expected_status: 'absent', grading_note: 'Vắng không có lý do · ghi 0 điểm',
+      scores: Object.fromEntries(book.items.map(item => [item.question_id, 0])) }], analyze: true })
+    await refresh()
+  }
   if (!data) return <Loading {...st} />
   return (
     <Card title="Điểm từng sinh viên" actions={<span className="muted">Bấm vào sinh viên để xem chi tiết từng câu và các chương cần ôn</span>}>
-      <table className="tbl">
-        <thead><tr><th>MSSV</th><th>Họ tên</th><th>Nguồn</th><th>Mã đề</th><th>Điểm thô</th></tr></thead>
+      <div className="grid-wrap"><table className="tbl">
+        <thead><tr><th>MSSV</th><th>Họ tên</th><th>Nguồn</th><th>Mã đề</th><th>Điểm thô</th>{e.exam_type === 'manual' && <th>Ghi chú</th>}{canEdit && <th>Thao tác</th>}</tr></thead>
         <tbody>{data.map(d => <tr key={d.attempt_id} className={`click ${d.status === 'absent' ? 'dim' : ''}`} onClick={() => nav(`/sections/${cs}/students/${d.student_id}?exam=${id}`)}>
-          <td>{d.student_code}</td><td><Link to={`/sections/${cs}/students/${d.student_id}?exam=${id}`} onClick={ev => ev.stopPropagation()}>{d.full_name}</Link></td><td>{d.status === 'absent' ? 'Vắng' : SRC_VI[d.source] || d.source}</td>
+          <td>{d.student_code}</td><td><Link to={`/sections/${cs}/students/${d.student_id}?exam=${id}`} onClick={ev => ev.stopPropagation()}>{d.full_name}</Link></td>
+          <td>{d.status === 'absent' ? 'Vắng' : d.is_makeup ? <Badge tone="blue">Làm bù</Badge> : SRC_VI[d.source] || d.source}</td>
           <td>{d.version_code || '—'}</td><td>{d.status === 'absent' ? '—' : d.total_score}</td>
+          {e.exam_type === 'manual' && <td className="wrap-cell">{d.grading_note || '—'}</td>}
+          {canEdit && <td onClick={ev => ev.stopPropagation()}><div className="row gap wrap">
+            {(d.status === 'absent' || d.is_makeup) && <button type="button" className="btn sm"
+              onClick={() => setMakeup(d)}>{d.is_makeup ? 'Sửa điểm làm bù' : 'Nhập điểm làm bù'}</button>}
+            {d.status === 'absent' && e.assessment_type === 'process' && <ActionButton className="btn sm ghost"
+              confirm="Xác nhận sinh viên vắng không có lý do để ghi 0 điểm?"
+              okMsg="Đã ghi 0 điểm và phân tích lại" onRun={() => recordZero(d)}>Ghi 0 điểm</ActionButton>}
+          </div></td>}
         </tr>)}</tbody>
-      </table>
+      </table></div>
+      {makeup && <MakeupGrade exam={e} student={makeup} onClose={() => setMakeup(null)}
+        onSaved={async () => { setMakeup(null); await refresh() }} />}
     </Card>
   )
 }

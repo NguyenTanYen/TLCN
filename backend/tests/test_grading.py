@@ -26,6 +26,68 @@ def _q(sql, **p):
         return c.execute(text(sql), p).fetchall()
 
 
+def test_makeup_updates_weighted_process_grade(client, gv, gv_other):
+    def create(title, points, kind="process"):
+        response = client.post("/api/class-sections/1/manual-exams", headers=gv, json={
+            "exam_title": title, "assessment_type": kind, "max_score": 20,
+            "items": [{"title": title, "points": points, "clos": [{"clo_id": 1}]}],
+        })
+        assert response.status_code == 201, response.text
+        eid = response.json()["id"]
+        book = client.get(f"/api/exams/{eid}/grades", headers=gv).json()
+        return eid, str(book["items"][0]["question_id"]), book["students"][0]["student_id"]
+
+    quiz, q1, sid = create("Kiểm tra quá trình", 20)
+    talk, q2, _ = create("Thuyết trình quá trình", 10)
+    final, _, _ = create("Thi cuối kỳ", 10, "final")
+    endpoint = "/api/class-sections/1/process-grades"
+
+    def grade(eid, **row):
+        response = client.put(f"/api/exams/{eid}/grades", headers=gv, json={"rows": [{"student_id": sid, **row}]})
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    def weighted():
+        return next(row for row in client.get(endpoint, headers=gv).json()["students"] if row["id"] == sid)
+
+    def result():
+        return next(row for row in client.get(f"/api/exams/{talk}/students", headers=gv).json() if row["student_id"] == sid)
+
+    weights = [{"exam_id": quiz, "weight_pct": 60}, {"exam_id": talk, "weight_pct": 40}]
+    assert client.put(endpoint, headers=gv_other, json={"weights": weights}).status_code == 403
+    assert client.put(endpoint, headers=gv, json={"weights": weights[:1]}).status_code == 422
+    assert client.put(endpoint, headers=gv, json={"weights": [{"exam_id": final, "weight_pct": 100}]}).status_code == 422
+    try:
+        assert client.put(endpoint, headers=gv, json={"weights": weights}).status_code == 200
+        assert weighted()["process_score"] is None
+        grade(quiz, scores={q1: 16})
+        grade(talk, absent=True)
+        assert weighted()["scores"][str(talk)]["status"] == "absent"
+        assert weighted()["process_score"] is None
+        assert client.get(endpoint, headers=gv).json()["minimum_components"] == 3
+        assert grade(talk, scores={q2: 9}, is_makeup=True, grading_note=" Làm bù ngày 18/12 ")["analysis"]["n_students"] == 1
+        row = result()
+        assert row["is_makeup"] and row["status"] == "finished" and row["grading_note"] == "Làm bù ngày 18/12"
+        assert weighted()["process_score"] == 8.4
+        grade(talk, scores={q2: 9.13})
+        assert weighted()["process_score"] == 8.5
+        grade(talk, scores={q2: 0})
+        assert result()["grading_note"] == "Làm bù ngày 18/12"
+        assert weighted()["process_score"] == 4.8
+        grade(talk, scores={q2: 8}, grading_note=None)
+        assert result()["is_makeup"] and result()["grading_note"] is None
+        assert weighted()["process_score"] == 8
+        response = client.put(f"/api/exams/{talk}/grades", headers=gv, json={"rows": [
+            {"student_id": sid, "expected_status": "absent", "scores": {q2: 0}},
+        ]})
+        assert response.status_code == 422 and weighted()["process_score"] == 8
+        grade(talk, absent=True)
+        grade(talk, scores={q2: 0}, expected_status="absent", grading_note="Vắng không có lý do")
+        assert not result()["is_makeup"] and weighted()["process_score"] == 4.8
+    finally:
+        client.put(endpoint, headers=gv, json={"weights": []})
+
+
 def test_manual_exam_grid_excel_and_analysis(client, gv, gv_other):
     items = [{"title": "Câu 1 – Thiết kế lược đồ", "points": 4, "clos": [{"clo_id": 1, "weight": 1}]},
              {"title": "Câu 2 – Viết truy vấn", "points": 6, "clos": [{"clo_id": 2, "weight": 0.5}, {"clo_id": 3, "weight": 0.5}]}]

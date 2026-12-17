@@ -216,6 +216,7 @@ def item_stats(exam_id: int, u: User = Depends(require("admin", "lecturer")), db
 def exam_students(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
     get_exam_for(db, u, exam_id)
     data = rows(db, """SELECT a.id AS attempt_id, s.id AS student_id, s.student_code, s.full_name, a.status, a.source, a.total_score,
+                              a.is_makeup, a.grading_note,
                               (SELECT version_code FROM exam_versions v WHERE v.id=a.version_id) AS version_code
                        FROM exam_attempts a JOIN students s ON s.id=a.student_id WHERE a.exam_id=:e ORDER BY s.student_code""", e=exam_id)
     return data

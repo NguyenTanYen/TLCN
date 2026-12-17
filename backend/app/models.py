@@ -322,6 +322,7 @@ class ClassSection(Base):
     lecturer_id: Mapped[int] = mapped_column(ForeignKey("lecturers.id"))
     section_code: Mapped[str] = mapped_column(String(30))
     moodle_course_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+    process_grade_weights: Mapped[Optional[list[dict]]] = mapped_column(JSON)
     course: Mapped[Course] = relationship()
     semester: Mapped[Semester] = relationship()
     lecturer: Mapped[Lecturer] = relationship()
@@ -459,6 +460,8 @@ class ExamAttempt(Base):
     time_limit_sec: Mapped[Optional[int]] = mapped_column(Integer)
     last_answer_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
     finished_by_timeout: Mapped[Optional[bool]] = mapped_column(Boolean)
+    is_makeup: Mapped[bool] = mapped_column(Boolean, default=False)
+    grading_note: Mapped[Optional[str]] = mapped_column(String(500))
     student: Mapped[Student] = relationship()
 
 

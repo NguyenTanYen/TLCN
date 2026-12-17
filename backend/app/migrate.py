@@ -22,6 +22,9 @@ def _ddl(name: str) -> str:
 
 
 NEW_COLUMNS = [
+    ("class_sections", "process_grade_weights", "JSON NULL"),
+    ("exam_attempts", "is_makeup", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("exam_attempts", "grading_note", "VARCHAR(500) NULL"),
     ("students", "program_id", "INT NULL COMMENT 'CTĐT áp dụng cho sinh viên (NULL = chưa gán, được tính cho mọi CTĐT)'"),
     ("programs", "name_en", "VARCHAR(255) NULL COMMENT 'Tên CTĐT tiếng Anh'"),
     ("programs", "faculty", "VARCHAR(150) NULL COMMENT 'Khoa quản lý'"),

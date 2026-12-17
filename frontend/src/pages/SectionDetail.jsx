@@ -7,6 +7,7 @@ import { useApi } from '../hooks'
 import { NewExamFlow, TYPE_VI } from '../components/NewExam'
 import { SectionForm } from './Courses'
 import SectionMaterials from '../components/SectionMaterials'
+import ProcessGrades from '../components/ProcessGrades'
 import { openMoodle, useMoodleBase } from '../moodle'
 
 const ASSESS_VI = { process: 'Quá trình', final: 'Cuối kỳ' }
@@ -25,7 +26,7 @@ export default function SectionDetail() {
   const progs = useApi(`/api/class-sections/${id}/programs`)
   const [sp, setSp] = useSearchParams()
   const currentTab = sp.get('tab')
-  const tab = ['materials', 'students'].includes(currentTab) ? currentTab : 'exams'
+  const tab = ['materials', 'students', 'process-grades'].includes(currentTab) ? currentTab : 'exams'
   const setTab = next => setSp(next === 'exams' ? {} : { tab: next })
   const [creating, setCreating] = useState(false)
   const [assigning, setAssigning] = useState(false)
@@ -69,11 +70,13 @@ export default function SectionDetail() {
       <PageHelp id="section"><p>Mở một bài kiểm tra để phát hành hoặc xử lý bài làm. Trong <b>Kết quả</b> của bài, giảng viên có thể phân tích và công bố điểm.</p></PageHelp>
       <div className="tabs">
         <button className={tab === 'exams' ? 'on' : ''} onClick={() => setTab('exams')}>Bài kiểm tra ({exams.data?.length ?? 0})</button>
+        <button className={tab === 'process-grades' ? 'on' : ''} onClick={() => setTab('process-grades')}>Điểm quá trình</button>
         <button className={tab === 'students' ? 'on' : ''} onClick={() => setTab('students')}>Sinh viên ({students.data?.length ?? 0})</button>
         <button className={tab === 'materials' ? 'on' : ''} onClick={() => setTab('materials')}>Học liệu</button>
         <Link to={'/sections/' + id + '/clo'}>Mức đạt chuẩn đầu ra của lớp</Link>
         <Link to={'/sections/' + id + '/remedial'}>Ôn tập</Link>
       </div>
+      {tab === 'process-grades' && <ProcessGrades key={id} sectionId={id} readOnly={isAdmin} />}
       {tab === 'exams' && <Card>
         <Loading {...exams} />
         {exams.data && !ex.length ? <div className="empty"><p>Lớp chưa có bài kiểm tra.</p>
