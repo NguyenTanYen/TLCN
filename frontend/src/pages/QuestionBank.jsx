@@ -84,7 +84,7 @@ export default function QuestionBank() {
           <tbody>{list.data?.slice(pg * PAGE, (pg + 1) * PAGE).map(q => (
             <tr key={q.id} className={q.is_cancelled ? 'cancel' : ''}>
               <td>{q.id}</td><td className="clip">{q.content}{q.is_cancelled && <Badge tone="red">Đã Hủy</Badge>}</td>
-              <td>{q.chapter || '—'}</td><td>{q.bloom || '—'}</td>
+              <td className="nowrap">{q.chapter || '—'}</td><td>{q.bloom || '—'}</td>
               <td>{q.clos.length ? q.clos.map(c => c.weight < 1 ? `${c.clo_code}(${c.weight})` : c.clo_code).join(', ') : ''}{!q.tagged && <Badge tone="amber">Chưa gán</Badge>}
                 {q.clos.some(c => c.pis?.length) && <div className="chain" title="Chuỗi PLO › PI › CLO">
                   {[...new Set(q.clos.flatMap(c => (c.pis || []).map(p => `${p.plo_code} › ${p.pi_code}`)))].join(' · ')}</div>}</td>
