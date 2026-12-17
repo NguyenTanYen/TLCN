@@ -16,7 +16,7 @@ from ..database import engine, get_db
 from ..http_utils import attachment
 from ..deps import check_moodle_course, check_section_access, get_exam_for, require, lecturer_only, require_reviewed_paper
 from ..models import User
-from ..schemas import QuizTimesIn
+from ..schemas import QuizShuffleIn, QuizTimesIn
 from ..services import lms
 from . import remedial
 
@@ -36,7 +36,7 @@ def _exam_lock(exam_id: int, kind: str) -> Iterator[None]:
             conn.execute(text("SELECT RELEASE_LOCK(:n)"), {"n": name})
 
 
-class CreateQuizIn(QuizTimesIn):
+class CreateQuizIn(QuizTimesIn, QuizShuffleIn):
     moodle_course_id: Optional[int] = None
 
 
@@ -94,7 +94,7 @@ def _create_quiz(exam_id: int, body: CreateQuizIn, u: User, db: Session):
     e.quiz_timeopen = body.timeopen or None
     e.quiz_timeclose = body.timeclose or None
     try:
-        res = lms.create_quiz(db, e, course_id)
+        res = lms.create_quiz(db, e, course_id, shuffle_questions=body.shuffle_questions, shuffle_answers=body.shuffle_answers)
     except lms.MoodleWSError as ex:
         raise HTTPException(502, str(ex))
     other = db.execute(text("SELECT id FROM exams WHERE moodle_quiz_id=:q AND id<>:e"), {"q": res["quizid"], "e": e.id}).scalar()

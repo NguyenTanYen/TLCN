@@ -17,7 +17,7 @@ test.afterEach(() => H.saveState(S))
 
 test('AD1 – Bộ môn đăng nhập; sai mật khẩu bị từ chối', async ({ page, browser }) => {
   await test.step('Bước 1: menu của Bộ môn có đủ các mục quản trị', async () => {
-    for (const item of ['Tổng quan', 'Chương trình đào tạo', 'Học phần', 'Lớp học phần', 'Kế hoạch đánh giá chuẩn đầu ra', 'Kết quả chuẩn đầu ra chương trình', 'Kết nối Moodle'])
+    for (const item of ['Tổng quan', 'Chương trình đào tạo', 'Học phần', 'Lớp học phần', 'Kế hoạch đánh giá', 'Kết quả chuẩn đầu ra CTĐT', 'Kết nối Moodle'])
       await expect(nav(page, item)).toBeVisible()
   })
   await test.step('Bước 1b: Tổng quan hiện danh sách kiểm tra thiết lập (6 mục) với nút dẫn tới trang cần làm', async () => {
@@ -47,7 +47,7 @@ test('AD1b – SSO: admin Moodle bấm "Phân tích CĐR" → vào thẳng hệ 
   })
   await test.step('Bước 3: hệ thống nhận vé, tự đăng nhập và hiện menu của Bộ môn', async () => {
     await p.waitForURL(url => url.origin === new URL(H.APP).origin, { timeout: 20000 })
-    await expect(nav(p, 'Kế hoạch đánh giá chuẩn đầu ra')).toBeVisible()
+    await expect(nav(p, 'Kế hoạch đánh giá')).toBeVisible()
   })
   await p.context().close()
 })
@@ -316,7 +316,7 @@ test('AD6 – Soạn đề cương, chặn tỷ trọng ≠ 100%, duyệt, tạo
 
 test('AD7 – Kế hoạch đo PI7.1 tại môn (không chọn CLO → lấy CLO gắn đúng PI); phân công đánh giá PI', async ({ page }) => {
   await test.step('Bước 1: menu Kế hoạch đo PI → chọn CTĐT KTDL-2026', async () => {
-    await nav(page, 'Kế hoạch đánh giá chuẩn đầu ra').click()
+    await nav(page, 'Kế hoạch đánh giá').click()
     await pick(page.getByLabel('Chương trình đào tạo').first(), 'KTDL-2026')
   })
   await test.step('Bước 2: xóa kế hoạch PI7.1 cũ của các lần kiểm thử trước (môn mã UI…) – mỗi PI chỉ 1 kế hoạch/học kỳ', async () => {
@@ -360,7 +360,7 @@ test('AD7 – Kế hoạch đo PI7.1 tại môn (không chọn CLO → lấy CLO
 
 test('AD8 – Tổng hợp PLO: Tính lại, mở nhận xét PLO, xuất BM2/BM3 (.xlsx) và BM2 (.docx)', async ({ page }) => {
   await test.step('Bước 1: menu Tổng hợp PLO → CTĐT KTDL-2026 (có kết quả demo) → năm 2024-2025 → Tính lại', async () => {
-    await nav(page, 'Kết quả chuẩn đầu ra chương trình').click()
+    await nav(page, 'Kết quả chuẩn đầu ra CTĐT').click()
     await pick(page.getByLabel('Chương trình đào tạo').first(), 'KTDL-2026 –')
     await pick(page.getByLabel('Năm học'), '2024-2025')
     await page.getByRole('button', { name: 'Cập nhật kết quả' }).click()

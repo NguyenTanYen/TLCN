@@ -97,6 +97,11 @@ class QuizTimesIn(BaseModel):
         return self
 
 
+class QuizShuffleIn(BaseModel):
+    shuffle_questions: bool = False
+    shuffle_answers: bool = True
+
+
 class PublishIn(BaseModel):
     publish: bool
 

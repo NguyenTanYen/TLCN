@@ -9,7 +9,7 @@ BM6a–6d (CĐR môn học, cả BM6c riêng từng bài kiểm tra) và BM2a–
 Hệ thống dành cho **giảng viên / bộ môn**; sinh viên làm bài và xem kết quả phân tích trên **Moodle**. Hai hệ thống nối với nhau qua plugin Moodle `local_clo` (nút *Phân tích CĐR* đăng nhập một lần, Web Service tạo Quiz / Offline Quiz và nhận kết quả) và cầu nối CSDL chỉ đọc để kéo bài làm – xem `HUONG_DAN_CAI_DAT.md`.
 
 > **Cài trên Windows + XAMPP:** xem `HUONG_DAN_CAI_DAT.md` (các tệp trong `scripts\`). Sau khi cập nhật bản 15/10 cần chạy lại **scripts\cai_dat.bat**
-> (thư viện reportlab, opencv-python-headless) và chép lại plugin `moodle/local/clo` phiên bản 1.15.0, sau đó vào Moodle → Quản trị trang để nâng cấp. Plugin hỗ trợ đồng bộ câu hỏi, Quiz một câu mỗi trang để đo thời gian trả lời và giới hạn Quiz phụ đạo cho sinh viên được giao.
+> (thư viện reportlab, opencv-python-headless) và chép lại plugin `moodle/local/clo` phiên bản 1.16.0, sau đó vào Moodle → Quản trị trang để nâng cấp. Plugin hỗ trợ đồng bộ câu hỏi, Quiz một câu mỗi trang để đo thời gian trả lời và giới hạn Quiz phụ đạo cho sinh viên được giao. Khi tạo Quiz từ hệ thống, giảng viên có thể bật riêng xáo thứ tự câu hỏi và xáo phương án trong mỗi câu.
 > Bài trực tuyến đã đồng bộ trước bản thời gian làm bài: bấm **Đồng bộ lại** để lấy thời điểm trả lời từng câu.
 
 ### Bổ sung theo góp ý 15/10

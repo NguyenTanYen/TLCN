@@ -215,6 +215,7 @@ def test_moodle_web_service_flows(client, gv, gv_other, admin, moodle_ws, gv_tea
     assert client.post(f"/api/exams/{on}/moodle/create-quiz", headers=gv, json={}).status_code == 409
     cq = [p for fn, p in moodle_ws.calls if fn == "local_clo_create_quiz"][-1]
     assert cq["timeopen"] == 0 and cq["timeclose"] == 0
+    assert cq["shufflequestions"] is False and cq["shuffleanswers"] is True
     assert e["quiz_timeopen"] is None and e["quiz_timeclose"] is None
     tq = lambda: [p for fn, p in moodle_ws.calls if fn == "local_clo_push_results" and "timeclose" in p][-1]
     assert client.patch(f"/api/exams/{on}/quiz-times", headers=gv, json={"timeopen": 2000, "timeclose": 1000}).status_code == 422
@@ -232,10 +233,12 @@ def test_moodle_web_service_flows(client, gv, gv_other, admin, moodle_ws, gv_tea
     assert client.post(f"/api/exams/{on2}/moodle/create-quiz", headers=gv, json={"timeopen": 2000, "timeclose": 1000}).status_code == 422
     r = client.patch(f"/api/exams/{on2}/quiz-times", headers=gv, json={"timeclose": 1800003600})
     assert r.status_code == 200 and "quiz" not in r.json() and "moodle_error" not in r.json()
-    r = client.post(f"/api/exams/{on2}/moodle/create-quiz", headers=gv, json={"timeopen": 1800000000, "timeclose": 1800003600})
+    r = client.post(f"/api/exams/{on2}/moodle/create-quiz", headers=gv, json={"timeopen": 1800000000, "timeclose": 1800003600,
+                                                                          "shuffle_questions": True, "shuffle_answers": False})
     assert r.status_code == 200, r.text
     cq = [p for fn, p in moodle_ws.calls if fn == "local_clo_create_quiz"][-1]
     assert cq["timeopen"] == 1800000000 and cq["timeclose"] == 1800003600
+    assert cq["shufflequestions"] is True and cq["shuffleanswers"] is False
     assert client.get(f"/api/exams/{on2}", headers=gv).json()["quiz_timeclose"] == 1800003600
     pp = client.post("/api/exams", headers=gv, json={"class_section_id": 1, "exam_title": "Đề giấy Moodle Offline Quiz", "exam_type": "paper",
                                                       "assessment_type": "process", "max_score": 10, "items": items}).json()["id"]

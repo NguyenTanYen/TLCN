@@ -15,7 +15,7 @@ import { Explanation, GenerateAll } from '../components/Explanation'
 import { openMoodle } from '../moodle'
 import { PrintExam } from '../components/PdfPreview'
 import ExamTemplate from '../components/ExamTemplate'
-import { DeployDialog, TYPE_VI } from '../components/NewExam'
+import { DEFAULT_QUIZ_SHUFFLE, DeployDialog, QuizShuffleFields, TYPE_VI } from '../components/NewExam'
 
 const CLS_TONE = { 'Tốt': 'green', 'Chấp nhận được': 'blue', 'Quá dễ': 'amber', 'Quá khó': 'amber', 'Cần xem lại (DI thấp)': 'amber', 'Cần loại bỏ/kiểm tra đáp án': 'red' }
 
@@ -256,6 +256,7 @@ function Release({ e, reload, onNext }) {
   const [mcourse, setMcourse] = useState(e.moodle_course_id || '')
   const [topen, setTopen] = useState('')
   const [tclose, setTclose] = useState('')
+  const [shuffle, setShuffle] = useState(DEFAULT_QUIZ_SHUFFLE)
   const badTimes = topen && tclose && toUnix(tclose) <= toUnix(topen)
   return <Card title="Đưa bài lên Moodle">
     {e.moodle_quiz_id ? <><p>Đã liên kết với <b>Quiz {e.moodle_quiz_id}</b> (khóa học Moodle {e.moodle_course_id || '?'}). Sinh viên vào Moodle để làm bài.</p>
@@ -264,13 +265,15 @@ function Release({ e, reload, onNext }) {
         <ActionButton className="btn sm" okMsg={r => `Nhóm Moodle có ${r.added.length} SV${r.skipped.length ? `, ${r.skipped.length} SV chưa ghi danh khóa học` : ''}`}
           onRun={() => api.post(`/api/exams/${e.id}/moodle/restrict`)}>Giới hạn SV trên Moodle</ActionButton></div>}
       <p className="next-hint mt">Bước tiếp theo: khi SV làm xong, <button className="btn sm" onClick={onNext}>Mở Kết quả →</button></p></> : <>
-      <p className="muted">Hệ thống tự đưa các câu hỏi lên Moodle, tạo bài trắc nghiệm có xáo trộn phương án và liên kết với bài kiểm tra này. Bạn chỉ cần nhập mã khóa học trên Moodle (số hiện trong địa chỉ trang của khóa học, dạng <code>course/view.php?id=…</code>).</p>
+      <p className="muted">Chọn cách hiển thị đề cho sinh viên rồi tạo Quiz trong khóa học Moodle của lớp.</p>
       <div className="mt"><ReviewMode e={e} onDone={reload} /><span className="small muted"> Chọn trước khi tạo: mức này được ghi vào phần xem lại của Quiz.</span></div>
       <div className="mt"><QuizTimeFields open={topen} close={tclose} setOpen={setTopen} setClose={setTclose} /></div>
+      <QuizShuffleFields value={shuffle} onChange={setShuffle} />
       <div className="row gap"><Field label="Mã khóa học trên Moodle"><input className="num" value={mcourse} onChange={x => setMcourse(x.target.value)} /></Field>
         <ActionButton className="btn primary" disabled={!mcourse || badTimes} okMsg={r => `Đã tạo Quiz ${r.quizid} (${r.questions} câu) trên Moodle`
           + (r.restricted ? ` – chỉ ${r.restricted.added.length} SV được giao làm được` : '') + (r.restrict_error ? ` ⚠ ${r.restrict_error}` : '')}
-          onRun={async () => { const r = await api.post(`/api/exams/${e.id}/moodle/create-quiz`, { moodle_course_id: Number(mcourse), timeopen: toUnix(topen), timeclose: toUnix(tclose) }); reload(); return r }}>⇪ Tạo bài trắc nghiệm trên Moodle</ActionButton></div>
+          onRun={async () => { const r = await api.post(`/api/exams/${e.id}/moodle/create-quiz`, { moodle_course_id: Number(mcourse),
+            timeopen: toUnix(topen), timeclose: toUnix(tclose), ...shuffle }); reload(); return r }}>⇪ Tạo bài trắc nghiệm trên Moodle</ActionButton></div>
       <details className="mt"><summary className="muted">Cách thủ công: tải XML, tự import và nhập ID Quiz</summary>
         <ActionButton className="btn mt" onRun={async () => { await api.download(`/api/exams/${e.id}/moodle-xml`, 'moodle.xml'); reload() }}>⬇ Tải file câu hỏi Moodle XML</ActionButton>
         <div className="row gap mt"><Field label="Mã bài trắc nghiệm trên Moodle"><input className="num" value={quiz} onChange={x => setQuiz(x.target.value)} /></Field>

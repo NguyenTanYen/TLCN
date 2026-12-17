@@ -54,7 +54,7 @@ test('GV1 – Giảng viên đăng nhập: menu chỉ có mục của GV', async
     await page.waitForURL(/\/(exams|sections)\//)
   })
   await test.step('Bước 2: không có mục quản trị của Bộ môn (Kế hoạch đo PI, Tổng hợp PLO, Kết nối Moodle)', async () => {
-    for (const item of ['Kế hoạch đánh giá chuẩn đầu ra', 'Kết quả chuẩn đầu ra chương trình', 'Kết nối Moodle']) await expect(nav(page, item)).toHaveCount(0)
+    for (const item of ['Kế hoạch đánh giá', 'Kết quả chuẩn đầu ra CTĐT', 'Kết nối Moodle']) await expect(nav(page, item)).toHaveCount(0)
   })
 })
 
@@ -662,14 +662,14 @@ test('AD8b – PI7.1 gộp minh chứng theo từng sinh viên: 3/4 = 75%, đạ
   const p = await H.newPage(browser)
   await H.login(p, H.ADMIN)
   await test.step('Bước 1: Bộ môn → Tổng hợp PLO → KTDL-2026, năm 2024-2025 → Tính lại', async () => {
-    await nav(p, 'Kết quả chuẩn đầu ra chương trình').click()
+    await nav(p, 'Kết quả chuẩn đầu ra CTĐT').click()
     await pick(p.getByLabel('Chương trình đào tạo').first(), 'KTDL-2026')
     await pick(p.getByLabel('Năm học'), '2024-2025')
     await p.getByRole('button', { name: 'Cập nhật kết quả' }).click()
     await toast(p, 'Đã cập nhật kết quả chương trình')
   })
   await test.step('Bước 2: lấy minh chứng CLO2 từ hai bài, loại sinh viên vắng và chỉ đếm một lần sinh viên làm cả hai bài', async () => {
-    await nav(p, 'Kế hoạch đánh giá chuẩn đầu ra').click()
+    await nav(p, 'Kế hoạch đánh giá').click()
     await pick(p.getByLabel('Chương trình đào tạo').first(), 'KTDL-2026')
     const row = card(p, 'Kế hoạch năm học').locator('tbody tr').filter({ hasText: S.code }).filter({ hasText: 'PI7.1' })
     await expect(row).toContainText('3/4 = 75.00%')

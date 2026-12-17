@@ -70,13 +70,14 @@ def site_info() -> dict:
     return call("core_webservice_get_site_info")
 
 
-def create_quiz(db: Session, exam: Exam, moodle_course_id: int) -> dict:
+def create_quiz(db: Session, exam: Exam, moodle_course_id: int, *, shuffle_questions: bool = False, shuffle_answers: bool = True) -> dict:
     xml = xml_export.exam_to_moodle_xml(exam)
     res = call("local_clo_create_quiz", {
         "courseid": moodle_course_id, "examref": exam.id, "name": exam.exam_title, "questionsxml": xml,
         "grade": float(exam.max_score), "timelimit": int(exam.duration_minutes or 0) * 60,
         "reviewmode": exam.review_mode or "full",
         "timeopen": int(exam.quiz_timeopen or 0), "timeclose": int(exam.quiz_timeclose or 0),
+        "shufflequestions": shuffle_questions, "shuffleanswers": shuffle_answers,
     }, timeout=180)
     return res
 

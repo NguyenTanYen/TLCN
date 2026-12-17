@@ -11,7 +11,7 @@ from ..database import get_db
 from ..http_utils import attachment
 from ..deps import check_course_access, check_moodle_course, check_section_access, get_exam_for, require, lecturer_only, require_reviewed_paper
 from ..models import ClassSection, Exam, ExamQuestion, Question, User
-from ..schemas import BlueprintIn, ExamIn, LinkQuizIn, PublishIn, QuizTimesIn, ReviewModeIn
+from ..schemas import BlueprintIn, ExamIn, LinkQuizIn, PublishIn, QuizShuffleIn, QuizTimesIn, ReviewModeIn
 from ..services import blueprint as bp, lms, moodle, xml_export
 
 router = APIRouter(prefix="/api", tags=["UC-02 Đề thi"])
@@ -350,7 +350,7 @@ def set_quiz_times(exam_id: int, body: QuizTimesIn, u: User = Depends(require("a
     return out
 
 
-class CopyIn(BaseModel):
+class CopyIn(QuizShuffleIn):
     class_section_ids: list[int] = Field(min_length=1, max_length=30)
     create_moodle: bool = True
     exam_type: Literal["online", "paper"] | None = None
@@ -426,7 +426,8 @@ def copy_exam(exam_id: int, body: CopyIn, u: User = Depends(lecturer_only), db: 
             else:
                 try:
                     check_moodle_course(db, u, cs, int(cs.moodle_course_id))
-                    res = lms.create_quiz(db, n, int(cs.moodle_course_id))
+                    res = lms.create_quiz(db, n, int(cs.moodle_course_id), shuffle_questions=body.shuffle_questions,
+                                          shuffle_answers=body.shuffle_answers)
                     n.moodle_quiz_id = res["quizid"]; n.status = "Published"; db.commit()
                     r["moodle"] = f"đã tạo Quiz {res['quizid']}"
                 except (lms.MoodleWSError, HTTPException) as ex:

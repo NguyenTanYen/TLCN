@@ -9,6 +9,17 @@ import { RubricExamForm } from './Rubric'
 
 export const TYPE_VI = { unassigned: 'Chưa chọn hình thức thi', online: 'Trực tuyến (Moodle)', paper: 'Trên giấy', manual: 'Nhập điểm' }
 
+export const DEFAULT_QUIZ_SHUFFLE = { shuffle_questions: false, shuffle_answers: true }
+
+export function QuizShuffleFields({ value, onChange }) {
+  return <div className="row gap wrap mt" role="group" aria-label="Xáo trộn trên Moodle">
+    <label className="row gap check"><input type="checkbox" checked={value.shuffle_questions}
+      onChange={e => onChange({ ...value, shuffle_questions: e.target.checked })} /> Xáo thứ tự câu hỏi</label>
+    <label className="row gap check"><input type="checkbox" checked={value.shuffle_answers}
+      onChange={e => onChange({ ...value, shuffle_answers: e.target.checked })} /> Xáo phương án trong mỗi câu</label>
+  </div>
+}
+
 const CHOICES = [
   { k: 'unassigned', icon: '📝', title: 'Soạn đề trắc nghiệm', sub: 'Chọn hình thức thi sau',
     desc: 'Chọn câu từ ngân hàng hoặc sinh đề theo ma trận. Sau khi lưu, chọn thi trực tuyến trên Moodle hoặc thi trên giấy.' },
@@ -175,9 +186,15 @@ export function DeployDialog({ e, onClose, onDone }) {
   const options = (secs || []).filter(s => s.course_id === e.course_id && (s.id !== e.class_section_id || format !== e.exam_type))
   const [sel, setSel] = useState([])
   const [moodle, setMoodle] = useState(true)
+  const [shuffle, setShuffle] = useState(DEFAULT_QUIZ_SHUFFLE)
   const [res, setRes] = useState(null)
   const fresh = options.filter(s => !given.has(s.id))
-  const run = async () => { const r = await api.post(`/api/exams/${e.id}/copy`, { class_section_ids: sel, exam_type: format === 'manual' ? null : format, create_moodle: format === 'online' && moodle }); setRes(r); onDone?.() }
+  const run = async () => {
+    const createMoodle = format === 'online' && moodle
+    const r = await api.post(`/api/exams/${e.id}/copy`, { class_section_ids: sel, exam_type: format === 'manual' ? null : format,
+      create_moodle: createMoodle, ...(createMoodle ? shuffle : {}) })
+    setRes(r); onDone?.()
+  }
   return <Modal title={`Dùng lại đề "${e.exam_title}"`} size="md" onClose={onClose}>
     {!res ? <>
       <p className="small">Mỗi lớp nhận một bài riêng, dùng lại câu hỏi và điểm của đề gốc. Bạn có thể chọn lớp hiện tại khi dùng hình thức thi khác.</p>
@@ -196,6 +213,7 @@ export function DeployDialog({ e, onClose, onDone }) {
         : <p className="muted">Chưa có lớp phù hợp để giao đề theo hình thức này.</p>)}
       {format === 'online' && <label className="row gap check mt"><input type="checkbox" checked={moodle} onChange={x => setMoodle(x.target.checked)} />
         Tạo luôn Quiz trên khóa học Moodle của từng lớp (lớp chưa gắn Moodle thì tạo sau ở trang bài kiểm tra)</label>}
+      {format === 'online' && moodle && <QuizShuffleFields value={shuffle} onChange={setShuffle} />}
       <div className="row mt"><span className="grow" /><button className="btn ghost" onClick={onClose}>Hủy</button>
         <ActionButton className="btn primary" disabled={!format || !sel.length} onRun={run}>Tạo bài cho lớp đã chọn</ActionButton></div>
     </> : <>
