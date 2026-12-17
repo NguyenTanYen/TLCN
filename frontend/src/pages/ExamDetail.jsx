@@ -74,14 +74,15 @@ function QuizTimes({ e, onDone }) {
   useEffect(() => { setOpen(toLocal(e.quiz_timeopen)); setClose(toLocal(e.quiz_timeclose)) }, [e.quiz_timeopen, e.quiz_timeclose])
   const bad = open && close && toUnix(close) <= toUnix(open)
   const same = toUnix(open) === (e.quiz_timeopen || 0) && toUnix(close) === (e.quiz_timeclose || 0)
-  return <div className="mt">
+  return <section className="quiz-release-panel quiz-linked-schedule">
+    <h4>Lịch mở và đóng bài</h4>
     <QuizTimeFields open={open} close={close} setOpen={setOpen} setClose={setClose} />
-    <div className="row gap wrap mt">
-      <ActionButton className="btn sm" disabled={bad || same} okMsg={r => r.moodle_error ? `Đã lưu, chưa cập nhật được Moodle: ${r.moodle_error}` : 'Đã cập nhật giờ mở/đóng trên Moodle'}
+    <div className="quiz-linked-row">
+      <p className="small muted">Nếu cho xem đáp án, sinh viên xem được sau khi Quiz đóng.</p>
+      <ActionButton className="btn" disabled={bad || same} okMsg={r => r.moodle_error ? `Đã lưu, chưa cập nhật được Moodle: ${r.moodle_error}` : 'Đã cập nhật giờ mở/đóng trên Moodle'}
         onRun={async () => { const r = await api.patch(`/api/exams/${e.id}/quiz-times`, { timeopen: toUnix(open), timeclose: toUnix(close) }); onDone(); return r }}>Lưu giờ mở/đóng</ActionButton>
-      <span className="small muted">Sinh viên chỉ xem được đúng/sai và đáp án đúng trên Moodle sau giờ đóng. Sửa được bất cứ lúc nào, kể cả khi Quiz đã tạo.</span>
     </div>
-  </div>
+  </section>
 }
 
 export default function ExamDetail() {
@@ -258,13 +259,22 @@ function Release({ e, reload, onNext }) {
   const [tclose, setTclose] = useState('')
   const [shuffle, setShuffle] = useState(DEFAULT_QUIZ_SHUFFLE)
   const badTimes = topen && tclose && toUnix(tclose) <= toUnix(topen)
-  return <Card title="Đưa bài lên Moodle">
-    {e.moodle_quiz_id ? <><p>Đã liên kết với <b>Quiz {e.moodle_quiz_id}</b> (khóa học Moodle {e.moodle_course_id || '?'}). Sinh viên vào Moodle để làm bài.</p>
-      <QuizTimes e={e} onDone={reload} />
-      {e.target_students && <div className="row gap wrap"><span className="small muted grow">Bài ôn tập: chỉ {e.target_students.split(',').length} SV được giao thấy và làm được Quiz (nhóm Moodle + điều kiện truy cập).</span>
-        <ActionButton className="btn sm" okMsg={r => `Nhóm Moodle có ${r.added.length} SV${r.skipped.length ? `, ${r.skipped.length} SV chưa ghi danh khóa học` : ''}`}
-          onRun={() => api.post(`/api/exams/${e.id}/moodle/restrict`)}>Giới hạn SV trên Moodle</ActionButton></div>}
-      <p className="next-hint mt">Bước tiếp theo: khi SV làm xong, <button className="btn sm" onClick={onNext}>Mở Kết quả →</button></p></> :
+  return <Card title={e.moodle_quiz_id ? 'Bài trắc nghiệm trên Moodle' : 'Đưa bài lên Moodle'}>
+    {e.moodle_quiz_id ?
+      <div className="quiz-release">
+        <div className={`quiz-linked-summary ${e.moodle_missing ? 'alert amber' : ''}`}>
+          <h4>{e.moodle_missing ? 'Không tìm thấy' : 'Đã liên kết với'} Quiz #{e.moodle_quiz_id}</h4>
+          {e.moodle_course_id && <p className="small">Khóa học Moodle #{e.moodle_course_id}</p>}
+        </div>
+        <QuizTimes e={e} onDone={reload} />
+        {e.target_students && <div className="quiz-linked-row"><p className="small muted">Bài ôn tập: chỉ {e.target_students.split(',').length} SV được giao thấy và làm được Quiz (nhóm Moodle + điều kiện truy cập).</p>
+          <ActionButton className="btn" okMsg={r => `Nhóm Moodle có ${r.added.length} SV${r.skipped.length ? `, ${r.skipped.length} SV chưa ghi danh khóa học` : ''}`}
+            onRun={() => api.post(`/api/exams/${e.id}/moodle/restrict`)}>Giới hạn SV trên Moodle</ActionButton></div>}
+        <div className="quiz-linked-row quiz-linked-next">
+          <p className="small muted">Khi sinh viên làm xong, mở Kết quả để lấy bài làm và phân tích.</p>
+          <button className="btn primary" onClick={onNext}>Mở Kết quả →</button>
+        </div>
+      </div> :
       <div className="quiz-release">
         <div className="quiz-release-panels">
           <section className="quiz-release-panel">

@@ -306,7 +306,6 @@ tr.warn-row td { background: var(--red-soft); }
 .seg button + button { border-left: 1px solid #d0d5dd; } .seg button.on { background: var(--brand2); color: #fff; }
 .seg button small { display: block; font-size: 11px; opacity: .8; }
 details.adv > summary { cursor: pointer; color: var(--brand2); font-size: 13px; margin-top: 10px; }
-.next-hint { font-size: 12px; color: #667085; }
 .pub { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border: 1px dashed #d0d5dd; border-radius: 10px; background: #fff; }
 .review-mode { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; max-width: 100%; }
 .review-mode select { min-width: 0; max-width: 100%; }
@@ -326,8 +325,21 @@ details.adv > summary { cursor: pointer; color: var(--brand2); font-size: 13px; 
 .quiz-release-manual { border-top: 1px solid var(--line); padding-top: 12px; }
 .quiz-release-manual summary { color: var(--brand); font-weight: 600; cursor: pointer; }
 .quiz-release-manual .quiz-release-actions { justify-content: start; margin-top: 12px; }
+.quiz-linked-summary { padding: 14px 16px; border-radius: 8px; background: var(--brand-soft); color: var(--brand); }
+.quiz-linked-summary.alert { margin: 0; background: var(--amber-soft); color: var(--amber); }
+.quiz-linked-summary h4 { margin: 0; font-size: 16px; }
+.quiz-linked-summary p { margin: 4px 0 0; }
+.quiz-linked-schedule .quiz-time-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); max-width: 620px; }
+.quiz-linked-schedule [role=alert] { grid-column: 1 / -1; }
+.quiz-linked-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.quiz-linked-row p { flex: 1 1 260px; margin: 0; }
+.quiz-linked-row .btn { min-height: 40px; justify-content: center; }
+.quiz-linked-schedule .quiz-linked-row { margin-top: 16px; }
+.quiz-linked-next { border-top: 1px solid var(--line); padding-top: 14px; }
 @media (max-width: 540px) {
   .quiz-release-actions .field, .quiz-release-actions .btn { width: 100%; }
+  .quiz-linked-schedule .quiz-time-fields { grid-template-columns: 1fr; }
+  .quiz-linked-row .btn { width: 100%; }
 }
 @media (max-width: 700px) {
   .result-nav { flex-direction: column; align-items: stretch; }
