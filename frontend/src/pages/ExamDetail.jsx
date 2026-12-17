@@ -60,10 +60,10 @@ const toUnix = v => (v ? Math.floor(new Date(v).getTime() / 1000) : 0)
 
 function QuizTimeFields({ open, close, setOpen, setClose, disabled }) {
   const bad = open && close && toUnix(close) <= toUnix(open)
-  return <div className="row gap wrap">
-    <Field label="Giờ mở Quiz (để trống = mở ngay)"><input type="datetime-local" value={open} disabled={disabled} onChange={x => setOpen(x.target.value)} /></Field>
-    <Field label="Giờ đóng Quiz (để trống = không đóng)"><input type="datetime-local" value={close} disabled={disabled} onChange={x => setClose(x.target.value)} /></Field>
-    {bad && <span className="small" style={{ color: 'var(--red, #b91c1c)' }}>Giờ đóng phải sau giờ mở</span>}
+  return <div className="row gap wrap quiz-time-fields">
+    <Field label="Giờ mở Quiz" hint="Để trống để mở ngay."><input type="datetime-local" value={open} disabled={disabled} onChange={x => setOpen(x.target.value)} /></Field>
+    <Field label="Giờ đóng Quiz" hint="Để trống nếu không đặt hạn nộp."><input type="datetime-local" value={close} disabled={disabled} onChange={x => setClose(x.target.value)} /></Field>
+    {bad && <span role="alert" className="small err">Giờ đóng phải sau giờ mở.</span>}
   </div>
 }
 
@@ -264,21 +264,35 @@ function Release({ e, reload, onNext }) {
       {e.target_students && <div className="row gap wrap"><span className="small muted grow">Bài ôn tập: chỉ {e.target_students.split(',').length} SV được giao thấy và làm được Quiz (nhóm Moodle + điều kiện truy cập).</span>
         <ActionButton className="btn sm" okMsg={r => `Nhóm Moodle có ${r.added.length} SV${r.skipped.length ? `, ${r.skipped.length} SV chưa ghi danh khóa học` : ''}`}
           onRun={() => api.post(`/api/exams/${e.id}/moodle/restrict`)}>Giới hạn SV trên Moodle</ActionButton></div>}
-      <p className="next-hint mt">Bước tiếp theo: khi SV làm xong, <button className="btn sm" onClick={onNext}>Mở Kết quả →</button></p></> : <>
-      <p className="muted">Chọn cách hiển thị đề cho sinh viên rồi tạo Quiz trong khóa học Moodle của lớp.</p>
-      <div className="mt"><ReviewMode e={e} onDone={reload} /><span className="small muted"> Chọn trước khi tạo: mức này được ghi vào phần xem lại của Quiz.</span></div>
-      <div className="mt"><QuizTimeFields open={topen} close={tclose} setOpen={setTopen} setClose={setTclose} /></div>
-      <QuizShuffleFields value={shuffle} onChange={setShuffle} />
-      <div className="row gap"><Field label="Mã khóa học trên Moodle"><input className="num" value={mcourse} onChange={x => setMcourse(x.target.value)} /></Field>
-        <ActionButton className="btn primary" disabled={!mcourse || badTimes} okMsg={r => `Đã tạo Quiz ${r.quizid} (${r.questions} câu) trên Moodle`
-          + (r.restricted ? ` – chỉ ${r.restricted.added.length} SV được giao làm được` : '') + (r.restrict_error ? ` ⚠ ${r.restrict_error}` : '')}
-          onRun={async () => { const r = await api.post(`/api/exams/${e.id}/moodle/create-quiz`, { moodle_course_id: Number(mcourse),
-            timeopen: toUnix(topen), timeclose: toUnix(tclose), ...shuffle }); reload(); return r }}>⇪ Tạo bài trắc nghiệm trên Moodle</ActionButton></div>
-      <details className="mt"><summary className="muted">Cách thủ công: tải XML, tự import và nhập ID Quiz</summary>
-        <ActionButton className="btn mt" onRun={async () => { await api.download(`/api/exams/${e.id}/moodle-xml`, 'moodle.xml'); reload() }}>⬇ Tải file câu hỏi Moodle XML</ActionButton>
-        <div className="row gap mt"><Field label="Mã bài trắc nghiệm trên Moodle"><input className="num" value={quiz} onChange={x => setQuiz(x.target.value)} /></Field>
-          <ActionButton className="btn" disabled={!(Number(quiz) > 0)} okMsg="Đã liên kết Quiz" onRun={async () => { await api.patch(`/api/exams/${e.id}/link-quiz`, { moodle_quiz_id: Number(quiz) }); reload() }}>Liên kết</ActionButton></div>
-      </details></>}
+      <p className="next-hint mt">Bước tiếp theo: khi SV làm xong, <button className="btn sm" onClick={onNext}>Mở Kết quả →</button></p></> :
+      <div className="quiz-release">
+        <div className="quiz-release-panels">
+          <section className="quiz-release-panel">
+            <h4>Lịch mở và đóng bài</h4>
+            <QuizTimeFields open={topen} close={tclose} setOpen={setTopen} setClose={setTclose} />
+          </section>
+          <section className="quiz-release-panel">
+            <h4>Hiển thị đề và kết quả</h4>
+            <ReviewMode e={e} onDone={reload} />
+            <QuizShuffleFields value={shuffle} onChange={setShuffle} />
+          </section>
+        </div>
+        <div className="quiz-release-actions">
+          <Field label="Mã khóa học trên Moodle"><input inputMode="numeric" value={mcourse} onChange={x => setMcourse(x.target.value)} /></Field>
+          <ActionButton className="btn primary" disabled={!(Number(mcourse) > 0) || badTimes} okMsg={r => `Đã tạo Quiz ${r.quizid} (${r.questions} câu) trên Moodle`
+            + (r.restricted ? ` – chỉ ${r.restricted.added.length} SV được giao làm được` : '') + (r.restrict_error ? ` ⚠ ${r.restrict_error}` : '')}
+            onRun={async () => { const r = await api.post(`/api/exams/${e.id}/moodle/create-quiz`, { moodle_course_id: Number(mcourse),
+              timeopen: toUnix(topen), timeclose: toUnix(tclose), ...shuffle }); reload(); return r }}>Tạo bài trắc nghiệm trên Moodle</ActionButton>
+        </div>
+        <details className="quiz-release-manual">
+          <summary>Tải XML hoặc liên kết Quiz có sẵn</summary>
+          <div className="quiz-release-actions">
+            <Field label="Mã bài trắc nghiệm trên Moodle"><input inputMode="numeric" value={quiz} onChange={x => setQuiz(x.target.value)} /></Field>
+            <ActionButton className="btn" disabled={!(Number(quiz) > 0)} okMsg="Đã liên kết Quiz" onRun={async () => { await api.patch(`/api/exams/${e.id}/link-quiz`, { moodle_quiz_id: Number(quiz) }); reload() }}>Liên kết</ActionButton>
+            <ActionButton className="btn" onRun={async () => { await api.download(`/api/exams/${e.id}/moodle-xml`, 'moodle.xml'); reload() }}>⬇ Tải file câu hỏi Moodle XML</ActionButton>
+          </div>
+        </details>
+      </div>}
   </Card>
 }
 

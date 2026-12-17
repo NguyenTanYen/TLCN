@@ -103,18 +103,18 @@ test('GV3 – Nhập danh sách 5 SV vào lớp từ tệp CSV', async ({ page }
   await test.step('Bước 1: tạo tệp ds.csv (UTF-8): student_code, full_name, class_name', async () => {
     fs.writeFileSync(csv, 'student_code,full_name,class_name\n' + STUDENTS.map(([c, n]) => `${c},${n},22KTDL`).join('\n'), 'utf8')
   })
-  await test.step('Bước 2: mở lớp, vào thẻ Danh sách SV và chọn tệp CSV để nhập', async () => {
+  await test.step('Bước 2: mở lớp, vào thẻ Sinh viên và chọn tệp CSV để nhập', async () => {
     await goto(page, `/sections/${S.cs}`)
-    await page.getByRole('button', { name: /^Danh sách SV/ }).click()
+    await page.getByRole('button', { name: /^Sinh viên/ }).click()
     const [chooser] = await Promise.all([
       page.waitForEvent('filechooser'),
       page.getByRole('button', { name: 'Nhập danh sách (Excel hoặc CSV)', exact: true }).click(),
     ])
     await chooser.setFiles(csv)
   })
-  await test.step('Bước 3: thông báo đã thêm 5 SV, thẻ hiện "Danh sách SV (5)"', async () => {
+  await test.step('Bước 3: thông báo đã thêm 5 SV, thẻ hiện "Sinh viên (5)"', async () => {
     await toast(page, 'Đã thêm 5 SV vào lớp')
-    await expect(page.getByRole('button', { name: 'Danh sách SV (5)' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Sinh viên (5)' })).toBeVisible()
     await see(page, 'Hoàng Văn Em')
   })
 })
@@ -329,7 +329,7 @@ test('GV7 – Ra đề trực tuyến cho lớp; tải Moodle XML có idnumber Q
     await page.getByRole('button', { name: 'Xác nhận hình thức thi' }).click()
   })
   await test.step('Bước 6: "Cách thủ công…" → "⬇ Tải file câu hỏi Moodle XML" → tệp có <quiz> và idnumber QB-n', async () => {
-    await page.getByText('Cách thủ công: tải XML, tự import và nhập ID Quiz').click()
+    await page.getByText('Tải XML hoặc liên kết Quiz có sẵn', { exact: true }).click()
     const dl = page.waitForEvent('download')
     await page.getByRole('button', { name: /Tải file câu hỏi Moodle XML/ }).click()
     const xml = fs.readFileSync(await (await dl).path(), 'utf8')
@@ -622,9 +622,10 @@ test('GV14 – Phụ đạo: xem câu sai, tạo bài cho 2 SV, tạo Quiz chỉ
     await page.waitForURL(/\/exams\/\d+/)
     S.remedialExam = examIdFromUrl(page)
   })
-  await test.step('Bước 4: "⇪ Tạo bài trắc nghiệm trên Moodle" → "chỉ 2 SV được giao làm được"; có nút "Giới hạn SV trên Moodle"', async () => {
+  await test.step('Bước 4: tạo Quiz cho 2 SV và kiểm tra giới hạn ở thẻ Phát hành trên Moodle', async () => {
     await page.getByRole('button', { name: /Tạo bài trắc nghiệm trên Moodle/ }).click()
     await toast(page, /chỉ 2 SV được giao làm được/, 60000)
+    await tab(page, 'Phát hành trên Moodle').click()
     await see(page, 'Bài ôn tập: chỉ 2 SV được giao')
     await expect(page.getByRole('button', { name: 'Giới hạn SV trên Moodle' })).toBeVisible()
   })

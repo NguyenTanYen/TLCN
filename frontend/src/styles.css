@@ -310,6 +310,25 @@ details.adv > summary { cursor: pointer; color: var(--brand2); font-size: 13px; 
 .pub { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border: 1px dashed #d0d5dd; border-radius: 10px; background: #fff; }
 .review-mode { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; max-width: 100%; }
 .review-mode select { min-width: 0; max-width: 100%; }
+.quiz-release { display: grid; gap: 16px; max-width: 900px; }
+.quiz-release-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr)); gap: 12px; }
+.quiz-release-panel { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: #f8fafc; }
+.quiz-release-panel h4 { margin: 0 0 12px; font-size: 15px; color: var(--brand); }
+.quiz-release-panel .quiz-time-fields, .quiz-release-panel .review-mode { display: grid; gap: 8px; }
+.quiz-release-panel .quiz-time-fields { gap: 12px; }
+.quiz-release .field { min-width: 0; margin: 0; }
+.quiz-release-panel :is(input[type=datetime-local], select), .quiz-release-actions input { width: 100%; min-height: 42px; }
+.quiz-release-panel [role=group] { display: grid; gap: 10px; }
+.quiz-release-panel input[type=checkbox] { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--brand); }
+.quiz-release-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px; }
+.quiz-release-actions .field { width: min(100%, 230px); }
+.quiz-release-actions .btn { min-height: 42px; max-width: 100%; text-align: center; }
+.quiz-release-manual { border-top: 1px solid var(--line); padding-top: 12px; }
+.quiz-release-manual summary { color: var(--brand); font-weight: 600; cursor: pointer; }
+.quiz-release-manual .quiz-release-actions { justify-content: start; margin-top: 12px; }
+@media (max-width: 540px) {
+  .quiz-release-actions .field, .quiz-release-actions .btn { width: 100%; }
+}
 @media (max-width: 700px) {
   .result-nav { flex-direction: column; align-items: stretch; }
   .result-nav .tabs button { flex: 1 1 42%; text-align: left; }
