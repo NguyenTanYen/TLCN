@@ -504,8 +504,10 @@ def _plo_head(ws, row: int, first_label: str) -> None:
     _box_range(ws, f"A{row}:C{row + 1}")
 
 
-def render_bm3(d: dict) -> bytes:
+def render_bm3(d: dict, form: str | None = None) -> bytes:
     prog, plos, year = d["prog"], d["plos"], d["year"]
+    if form and not any(p["pis"] for p in plos):
+        raise ValueError("Chương trình chưa có chỉ báo PI để lập biểu mẫu")
     s = bm2_summary(d)
     unit = prog["department"] or prog["faculty"] or "Bộ môn"
     abbr = "".join(w[0] for w in unit.replace("Bộ môn", "").split() if w[:1].isalpha()).upper() or "BM"
@@ -598,7 +600,7 @@ def render_bm3(d: dict) -> bytes:
     _widths(ws, [6, 7, 52] + [11] * (last_col - 3))
 
     for p in plos:
-        if not p["planned"]:
+        if not p["pis"]:
             continue
         x = p["results"].get(year)
         head = [f"Tên CTĐT: {prog['name']}", f"CĐR {p['plo_code']} - {p['description']}", f"Chỉ tiêu đạt CĐR: {float(p['target_pct']):.0f} %"]
@@ -644,6 +646,10 @@ def render_bm3(d: dict) -> bytes:
         ws.merge_cells(f"B{r}:C{r}")
         _signer(ws, r + 4, 4, 8, "TRƯỞNG ĐƠN VỊ")
         _widths(ws, [13.7, 40, 24, 13.6, 11.9, 12, 12.7, 12.9])
+    if form:
+        for sheet in list(wb):
+            if not sheet.title.lower().startswith(form):
+                wb.remove(sheet)
     _print_setup(wb)
     return _save(wb)
 
@@ -663,8 +669,8 @@ def _plo_rows(ws, row: int, plos: list[dict], cells, *, pct_cols=(), with_row=Fa
     return row
 
 
-def build_bm3(db: Session, program_id: int, academic_year: str) -> bytes:
-    return render_bm3(bm2_data(db, program_id, academic_year))
+def build_bm3(db: Session, program_id: int, academic_year: str, form: str | None = None) -> bytes:
+    return render_bm3(bm2_data(db, program_id, academic_year), form)
 
 
 def assignments_data(db: Session, semester_id: int, program_id: int | None = None) -> dict:

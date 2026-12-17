@@ -1,7 +1,12 @@
+import logging
+
 from sqlalchemy import text
 
 from .config import settings
 from .database import engine
+
+
+log = logging.getLogger(__name__)
 
 
 def _col(c, table, col):
@@ -144,6 +149,11 @@ def _upgrade_new_tables(c, done: list) -> None:
         c.execute(text("ALTER TABLE section_materials ADD COLUMN claimed_at DATETIME NULL "
                        "COMMENT 'Thời điểm bắt đầu nạp (status indexing) – quá hạn thì coi như bỏ dở, nạp lại' AFTER indexed_at"))
         done.append("section_materials.claimed_at")
+    restored = c.execute(text("""UPDATE section_materials
+        SET status = CASE WHEN n_pages > 0 THEN 'ready' ELSE 'pending' END, error = NULL, claimed_at = NULL
+        WHERE status = 'rejected'""")).rowcount
+    if restored:
+        done.append(f"Khôi phục {restored} học liệu bị chặn theo chủ đề")
     for table, col, ddl in (
             ("section_materials", "embed_model", "VARCHAR(120) NULL COMMENT 'Model đã tính vector các đoạn (NULL = chưa "
              "tính; đổi model thì tính lại)' AFTER claimed_at"),
@@ -366,15 +376,17 @@ def upgrade_schema() -> list[str]:
     if need_fix and load_ctdt_2026("06_attt_dieu_chinh_theo_bm3.sql"):
         done.append("điều chỉnh ánh xạ học phần – PI của ATTT 2026 theo BM3")
     with engine.begin() as c:
-        from .services.clo_pi_approved import seed_approved_links
+        from .services.clo_pi_approved import MIGRATION, seed_approved_links
         from .services.clo_sources import seed_clos
         from .services.units import classify_courses, seed_measurement_plans
         added, corrected = seed_clos(c)
         if added or corrected:
             done.append(f"đối chiếu đề cương: bổ sung {added} CLO, nối lại {corrected} mô tả CLO bị cắt")
         linked, missing = seed_approved_links(c)
-        if linked or missing:
-            done.append(f"nạp {linked} ánh xạ CLO–PI đã chốt, {missing} dòng thiếu CLO hoặc PI học phần")
+        if linked:
+            done.append(f"nạp {linked} ánh xạ CLO–PI đã chốt")
+        if missing:
+            log.warning("%s còn %s liên kết thiếu CLO hoặc PI học phần, sẽ thử lại ở lần nâng cấp sau", MIGRATION, missing)
         n = classify_courses(c)
         m = seed_measurement_plans(c)
         if m:

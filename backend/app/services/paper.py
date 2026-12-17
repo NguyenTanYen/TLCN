@@ -462,7 +462,8 @@ def exam_pdf(exam: Exam, version: dict, p: PaperOptions, semester_name: str = ""
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.platypus import BaseDocTemplate, Frame, KeepTogether, PageTemplate, Paragraph, Spacer, Table, TableStyle
     F = fonts()
-    cs = exam.class_section
+    course = exam.class_section.course if exam.class_section else exam.course
+    code = version['version_code']
     W, H = PAGE_W * MM, PAGE_H * MM
     margin = 15 * MM
     gap = 7 * MM
@@ -477,25 +478,27 @@ def exam_pdf(exam: Exam, version: dict, p: PaperOptions, semester_name: str = ""
     def header(c, doc):
         c.saveState()
         c.setFont(F["serif"], 8.5)
-        c.drawRightString(W - margin, 9 * MM, f"Mã đề {version['version_code']} – Trang {doc.page}")
-        c.drawString(margin, 9 * MM, f"{cs.course.course_code} – {exam.exam_title}"[:90])
+        c.drawRightString(W - margin, 9 * MM, f"Mã đề {code} – Trang {doc.page}" if code else f"Trang {doc.page}")
+        c.drawString(margin, 9 * MM, f"{course.course_code} – {exam.exam_title}"[:90])
         if ncol == 2:
             top = H - margin - (head_h if doc.page == 1 else 0)
             c.setLineWidth(0.4); c.line(W / 2, top, W / 2, 15 * MM)
         if doc.page == 1:
             t = Table([[Paragraph(f"<b>{html.escape(p.school)}</b><br/>{html.escape(p.faculty)}", st_hl),
                         Paragraph(f"<b>{html.escape(p.exam_name or exam.exam_title.upper())}</b><br/>"
-                                  f"Môn: {html.escape(cs.course.course_name)} – Mã môn: {cs.course.course_code}<br/>"
+                                  f"Môn: {html.escape(course.course_name)} – Mã môn: {html.escape(course.course_code)}<br/>"
                                   + (f"Thời gian: {html.escape(p.duration)} – " if p.duration else "")
-                                  + f"{len(version['questions'])} câu – {html.escape(semester_name)}", st_hl)]],
+                                  + f"{len(version['questions'])} câu" + (f" – {html.escape(semester_name)}" if semester_name else ""), st_hl)]],
                       colWidths=[(W - 2 * margin) * 0.42, (W - 2 * margin) * 0.58])
             t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP")]))
             w, h = t.wrap(W - 2 * margin, 40 * MM)
             t.drawOn(c, margin, H - margin - h)
             y = H - margin - h - 6 * MM
-            c.setFont(F["serifB"], 12); c.drawString(margin, y, f"MÃ ĐỀ: {version['version_code']}")
+            if code:
+                c.setFont(F["serifB"], 12)
+                c.drawString(margin, y, f"MÃ ĐỀ: {code}")
             c.setFont(F["serif"], 10.5)
-            c.drawString(margin + 38 * MM, y, "Họ tên SV: " + "." * 48 + "  MSSV: " + "." * 22)
+            c.drawString(margin + (38 * MM if code else 0), y, "Họ tên SV: " + "." * 48 + "  MSSV: " + "." * 22)
             if p.notes:
                 c.setFont(F["serifI"], 9.5); c.drawString(margin, y - 6 * MM, p.notes[:150])
             c.setLineWidth(0.6); c.line(margin, H - margin - head_h + 2 * MM, W - margin, H - margin - head_h + 2 * MM)
@@ -506,13 +509,17 @@ def exam_pdf(exam: Exam, version: dict, p: PaperOptions, semester_name: str = ""
     later = [Frame(margin + i * (fw + gap), 15 * MM, fw, H - 2 * margin, leftPadding=0, rightPadding=0, topPadding=0, id=f"g{i}")
              for i in range(ncol)]
     buf = io.BytesIO()
-    doc = BaseDocTemplate(buf, pagesize=(W, H), title=f"{exam.exam_title} – mã đề {version['version_code']}")
+    title = f"{exam.exam_title} – mã đề {code}" if code else exam.exam_title
+    doc = BaseDocTemplate(buf, pagesize=(W, H), title=title)
     doc.addPageTemplates([PageTemplate("first", first, onPage=header, autoNextPageTemplate="later"),
                           PageTemplate("later", later, onPage=header)])
     story = []
     for q in version["questions"]:
         pts = f" <i>({q['points']:g} điểm)</i>" if p.show_points else ""
         block = [Paragraph(f"<b>Câu {q['position']}.</b>{pts} {para(q['content'])}", st_q)]
+        if not q["options"]:
+            story.extend(block)
+            continue
         k = _option_cols(q["options"], p.option_layout, fw - 4 * MM, F["serif"], fs)
         cells = [Paragraph(f"<b>{o['label']}.</b> {para(o['content'])}", st_o) for o in q["options"]]
         rows = [cells[i:i + k] + [""] * (k - len(cells[i:i + k])) for i in range(0, len(cells), k)]
@@ -526,6 +533,20 @@ def exam_pdf(exam: Exam, version: dict, p: PaperOptions, semester_name: str = ""
     doc.build(story)
     _ = black
     return buf.getvalue()
+
+
+def original_exam_pdf(exam: Exam) -> bytes:
+    questions = [
+        {"position": i, "content": eq.question.content, "points": float(eq.points),
+         "options": [{"label": o.opt_label, "content": o.content} for o in eq.question.options]}
+        for i, eq in enumerate((eq for eq in exam.questions if not eq.question.is_cancelled), 1)
+    ]
+    if not questions:
+        raise PaperError("Đề chưa có câu hỏi đang sử dụng")
+    opts = PaperOptions(notes="", show_points=exam.exam_type == "manual",
+                        duration=f"{exam.duration_minutes} phút" if exam.duration_minutes else "")
+    semester = exam.class_section.semester.name if exam.class_section else ""
+    return exam_pdf(exam, {"version_code": "", "questions": questions}, opts, semester)
 
 
 def exam_docx(exam: Exam, versions: list[dict], p: PaperOptions, semester_name: str = "") -> bytes:

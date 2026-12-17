@@ -341,6 +341,15 @@ def test_bm3_workbook(client, admin, gv):
     wb = load_workbook(io.BytesIO(r.content))
     assert r.status_code == 200 and wb.sheetnames[:2] == ["BM2a_KeHoach", "BM2b_TongKet"]
     assert any(n.startswith("BM3b_") for n in wb.sheetnames) and any(n.startswith("BM3c_") for n in wb.sheetnames)
+    for form in ("bm3b", "bm3c"):
+        url = f"/api/reports/programs/{kid}/bm3.xlsx?academic_year=2098-2099&form={form}"
+        assert client.get(url, headers=gv).status_code == 403
+        res = client.get(url, headers=admin)
+        assert res.status_code == 200, res.text
+        sheets = load_workbook(io.BytesIO(res.content))
+        assert sheets.sheetnames and all(name.lower().startswith(form + "_") for name in sheets.sheetnames)
+        if form == "bm3c":
+            assert sheets.active["D11"].value in (None, "") and sheets.active["E11"].value in (None, "")
 
 
 def test_bm2_docx(client, admin, gv):

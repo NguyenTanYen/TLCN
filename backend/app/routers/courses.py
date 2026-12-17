@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import check_course_access, check_moodle_identity, check_section_access, require
-from ..models import CLO, CLOPLOMapping, ClassSection, Course, CourseOutline, PLO, User
+from ..models import CLO, CLOPLOMapping, ClassSection, Course, CourseOutline, Lecturer, PLO, Semester, User
 from ..services import outcomes
 from ..services.semesters import TERM_VI, ensure_semester
 from ..services.units import FACULTY_UNIT
@@ -289,6 +289,11 @@ def update_section(cs_id: int, body: SectionIn, db: Session = Depends(get_db), u
     if db.query(ClassSection).filter(ClassSection.semester_id == body.semester_id, ClassSection.section_code == body.section_code.strip(),
                                      ClassSection.id != cs_id).first():
         raise HTTPException(409, f"Học kỳ này đã có lớp {body.section_code}")
+    _course(db, body.course_id)
+    if not db.get(Semester, body.semester_id):
+        raise HTTPException(422, "Học kỳ không tồn tại")
+    if not db.get(Lecturer, body.lecturer_id):
+        raise HTTPException(422, "Giảng viên không tồn tại")
     old_lec = cs.lecturer_id
     cs.course_id, cs.semester_id, cs.lecturer_id, cs.section_code = body.course_id, body.semester_id, body.lecturer_id, body.section_code.strip()
     db.commit()

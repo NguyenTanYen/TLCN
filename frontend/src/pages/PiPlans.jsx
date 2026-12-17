@@ -19,7 +19,8 @@ export default function PiPlans() {
         <div className="row gap wrap"><ProgramPicker {...pg} /><Field label="Năm học"><select value={year || ''} onChange={e => setYear(e.target.value)}>{years.map(y => <option key={y}>{y}</option>)}</select></Field>
           <button className="btn primary" onClick={() => setForm({})}>+ Thêm kế hoạch</button></div></div>
       <PageHelp id="piplans"><p>Chỉ báo (PI) là tiêu chí nhỏ dùng để đo một chuẩn đầu ra chương trình. Ở đây Bộ môn quyết định mỗi PI được đo ở <b>môn nào</b>, <b>học kỳ nào</b> và <b>giảng viên nào</b> chịu trách nhiệm. Kết quả hiện ở cột cuối sau khi các lớp có kết quả.</p></PageHelp>
-      <Card title={`Kế hoạch năm học ${year}`}>
+      <Card title={`Kế hoạch năm học ${year}`} actions={<ActionButton className="btn sm" disabled={!pg.pid || !year}
+        onRun={() => api.download(`/api/reports/programs/${pg.pid}/bm3.xlsx?academic_year=${year}&form=bm3b`, `BM3B_${year}.xlsx`)}>Xuất BM 3B</ActionButton>}>
         <Loading {...plans} />
         <table className="tbl"><thead><tr><th className="c">CĐR</th><th className="c">PI</th><th>Môn học lấy minh chứng</th><th>CLO minh chứng</th><th>Phương pháp</th><th className="nowrap">Chu kỳ</th><th className="nowrap">Thời gian</th><th>GV phụ trách</th><th className="c">Chỉ tiêu</th><th>Kết quả</th><th className="act">Thao tác</th></tr></thead>
           <tbody>{plans.data?.map(p => <tr key={p.id}><td className="c"><b>{p.plo_code}</b></td><td className="c nowrap" title={p.pi_description}>{p.pi_code}</td><td>{p.course_code} – {p.course_name}</td><td>{p.clo_codes || '—'}</td>

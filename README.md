@@ -88,14 +88,14 @@ Phát triển giao diện: `npm run dev` (cổng 5173, tự chuyển `/api` sang
 
 1. **GV** `gv.son` → *Ngân hàng câu hỏi*: xem/sửa câu hỏi, gắn CLO có trọng số; câu đã có kết quả thi bị khóa, chỉ được *Hủy*.
 2. *Môn học của tôi → DBMS330284 → + Tạo bài KT*: chọn hình thức, chọn câu theo CLO/chương (hoặc sinh đề theo ma trận), xem độ phủ điểm theo CLO → *Lưu đề của môn* → **Giao cho lớp HP / Xuất** chọn lớp (mỗi lớp một bài, tạo luôn Quiz Moodle).
-3. Bài **online**: *Tải Moodle XML* → nhập vào Moodle, tạo Quiz → *Liên kết* ID quiz → *Đồng bộ & phân tích*.
+3. Bài **online**: tạo hoặc liên kết Quiz ở mục *Moodle*. Khi sinh viên làm xong, mở *Kết quả* → *Lấy bài làm và phân tích*. Nút *In đề* mở bản PDF A4 ngay sau khi soạn đề, kể cả đề chưa giao cho lớp.
    Bài **giấy**: *Tạo đề thi giấy trên Moodle* (số mã đề, xáo câu/phương án) → tải đề, phiếu trả lời, đáp án từng mã đề (PDF/Word, .zip) để in
    → SV làm bài, ghi MSSV trên phiếu → quét phiếu, tải ảnh lên Moodle → **Moodle nhận diện & chấm** → *Đồng bộ & phân tích*.
 4. Xem *Phân tích câu hỏi* (p, DI Kelley 27%, phân bố phương án), *Kết quả sinh viên* theo CLO.
 5. *Kết quả CĐR (BM6)*: BM6a kế hoạch, BM6b tổng hợp, minh chứng BM6c/6d từng CLO, nhập nhận xét → **Xuất bộ BM6 của lớp (.xlsx)** hoặc **Xuất theo từng bài KT** (tệp BM6c riêng cho một bài kiểm tra, kèm MSSV – họ tên; cũng có nút ở trang bài KT).
 6. *Công bố kết quả lên Moodle* → đăng nhập Moodle bằng SV `22130001` → khóa học → *Kết quả phân tích CĐR*: radar CLO và lộ trình ôn tập.
 0. Khóa học mới tạo trên Moodle (GV là Teacher) hiện ở trang *Lớp học phần* → **Đưa vào hệ thống**.
-7. **Bộ môn** `admin`: *Chương trình đào tạo*, *Học phần & đề cương* (thêm học phần, lớp HP + GV phụ trách; khai báo chương, CLO–PLO – xem HUONG_DAN_CAI_DAT.md), *Kế hoạch đo PI (BM3b)*, *Tổng hợp PLO (BM2/BM3c)* → **Xuất BM2/BM3 (.xlsx)** (BM2a kế hoạch, BM2b tổng kết, BM3b/BM3c từng CĐR) hoặc **Xuất BM2 (.docx)** đúng mẫu văn bản Word; trang Kế hoạch đo PI có nút **Xuất bảng phân công** đánh giá PIs theo học kỳ.
+7. **Bộ môn** `admin`: mở *Học phần → Lớp & giảng viên* để thêm lớp và phân công giảng viên hoặc đổi giảng viên của lớp đang có. Trang *Kế hoạch đo chỉ báo* có nút **Xuất BM 3B** và bảng phân công đánh giá PI theo học kỳ. Trang *Kết quả chương trình → Xuất biểu mẫu* cho tải riêng **BM 3B** và **BM 3C**, tệp Excel tổng hợp BM 2 và BM 3 hoặc BM 2 dạng Word.
 
 ## Kiểm thử
 
@@ -155,14 +155,13 @@ bằng `local_clo_add_resource` rồi đồng bộ và nạp), **Dùng cho lớp
 học liệu của lớp cũ sang lớp mới). Moodle phải nhận được tệp lớn: `docker/moodle/Dockerfile` nâng `post_max_size`/`upload_max_filesize`
 lên 256 MB (cần dựng lại ảnh Moodle). Từ điển thuật ngữ Việt–Anh theo môn: `backend/app/services/rag/synonyms/<mã môn>.txt`.
 
-### Kiểm tra học liệu có đúng môn
-Mỗi tệp được so với CLO và ngân hàng câu hỏi của môn (`services/rag/relevance.py`): một trang tính là liên quan khi có từ 4 thuật ngữ
-đặc trưng của môn; từ 50% số trang liên quan là "ok", 30–50% chỉ cảnh báo, dưới 30% là **không thuộc môn**. Khi tải lên, tệp có cảnh báo chưa được đăng ngay: hệ thống hiện cảnh báo và chỉ đăng lên Moodle sau khi giảng viên xác nhận (quyền quyết định thuộc về giảng viên); tệp lạc môn, dù tải lên hay đồng bộ từ Moodle, chuyển sang trạng thái *Không đúng môn* (giảng viên bấm **Vẫn dùng** nếu đánh giá nhầm) và không
-dùng để gợi ý trang; lựa chọn **Vẫn dùng** được ghi nhớ (cột `relevance_ok`) nên tệp đó được dùng để gợi ý bình thường. Lệnh `python -m app.cli do-lien-quan-hoc-lieu` in số liệu từng tệp để chỉnh ngưỡng. Môn có dưới 15 câu hỏi/CLO thì không kiểm tra. Các từ tiếng Anh phổ thông (where, while, system, allow...) không được tính là thuật ngữ đặc trưng, vì ngân hàng câu hỏi nhỏ dễ chứa chúng và làm tài liệu lạc môn bị cho là đúng môn.
+### Xử lý học liệu
+
+Giảng viên chọn học liệu cho lớp. Hệ thống chuyển đổi định dạng, nạp nội dung để tìm kiếm và giữ cảnh báo trùng nội dung. Độ phù hợp khi gợi ý trang được xét theo từng câu hỏi.
 
 ### Đo chất lượng chuỗi RAG
 
-`scripts\do_chat_luong_rag.bat` đo từng giai đoạn trên bài giảng mẫu (dựng bởi `tools/moodle_e2e/hoc_lieu_mau.py`) trộn với các PDF trong thư mục `nguon_tham_khao`: đổi định dạng, đọc PDF, chia đoạn, kiểm tra đúng môn, BM25 và cổng từ khóa; khi máy có `sentence-transformers` thì đo thêm vectơ MiniLM và kiểm định thống kê trên `backend/eval/rag_gold_mau.json`. Đặt biến `RAG_PDF_DIR` để đo tiếp bộ `eval/rag_gold.json` của môn Kho dữ liệu lớn. Kết quả ghi ở `docs/kiem_thu/rag`.
+`scripts\do_chat_luong_rag.bat` đo từng giai đoạn trên bài giảng mẫu (dựng bởi `tools/moodle_e2e/hoc_lieu_mau.py`) trộn với các PDF trong thư mục `nguon_tham_khao`: đổi định dạng, đọc PDF, chia đoạn, BM25 và cổng từ khóa; khi máy có `sentence-transformers` thì đo thêm vectơ MiniLM và kiểm định thống kê trên `backend/eval/rag_gold_mau.json`. Đặt biến `RAG_PDF_DIR` để đo tiếp bộ `eval/rag_gold.json` của môn Kho dữ liệu lớn. Kết quả ghi ở `docs/kiem_thu/rag`.
 
 ### Lọc trùng học liệu
 

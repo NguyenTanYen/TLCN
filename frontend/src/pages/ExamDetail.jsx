@@ -13,6 +13,7 @@ import { MatrixTable } from '../components/Blueprint'
 import Timing from '../components/Timing'
 import { Explanation, GenerateAll } from '../components/Explanation'
 import { openMoodle } from '../moodle'
+import { PrintExam } from '../components/PdfPreview'
 import ExamTemplate from '../components/ExamTemplate'
 import { DeployDialog, TYPE_VI } from '../components/NewExam'
 
@@ -21,8 +22,8 @@ const CLS_TONE = { 'Tốt': 'green', 'Chấp nhận được': 'blue', 'Quá d�
 const isAdmin = () => auth.user()?.role === 'admin'
 
 const REVIEW_MODES = [
-  ['full', 'Đầy đủ: điểm, đúng/sai, đáp án đúng, lời giải'],
-  ['result', 'Điểm và đúng/sai, không có đáp án đúng'],
+  ['full', 'Đầy đủ: điểm, đáp án, lời giải'],
+  ['result', 'Điểm và đúng/sai'],
   ['score', 'Chỉ điểm']]
 
 function ReviewMode({ e, onDone }) {
@@ -41,7 +42,7 @@ function ReviewMode({ e, onDone }) {
     setBusy(false)
   }
   const online = e.exam_type === 'online'
-  return <label className="small row gap" style={{ alignItems: 'center', gap: 4 }}
+  return <label className="small review-mode"
     title={online ? 'Áp dụng cho phần xem lại của Quiz trên Moodle (lúc tạo Quiz và khi bạn đổi mức) và cho trang kết quả của sinh viên.' : 'Áp dụng cho trang kết quả của sinh viên trên Moodle. Đổi mức thì bài đã công bố được gửi lại Moodle.'}>
     SV xem lại sau khi làm xong
     <select value={mode} disabled={busy} onChange={ev => change(ev.target.value)}>
@@ -87,8 +88,6 @@ export default function ExamDetail() {
   const exam = useApi(`/api/exams/${id}`)
   const [sp, setSp] = useSearchParams()
   const [copy, setCopy] = useState(false)
-  const [step, setStep] = useState(null)
-  const first = useRef(null)
   const toast = useToast()
   const [sending, setSending] = useState(false)
   const e = exam.data
@@ -97,18 +96,19 @@ export default function ExamDetail() {
   const analyzed = e.status === 'Analyzed'
   const manual = e.exam_type === 'manual', paper = e.exam_type === 'paper'
   const legacy = sp.get('tab')
-  if (!first.current) first.current = analyzed || (legacy && legacy !== 'flow') ? 'results' : manual ? 'exam' : paper ? 'release' : e.moodle_quiz_id ? 'collect' : 'release'
-  const cur = step || sp.get('step') || first.current
+  const defaultStep = analyzed || (legacy && legacy !== 'flow') ? 'results'
+    : manual ? 'exam' : paper ? 'release' : e.moodle_quiz_id ? 'results' : 'release'
+  const requestedStep = sp.get('step')
+  const cur = requestedStep === 'collect' ? 'results' : requestedStep || defaultStep
   const view = sp.get('view') || (legacy && legacy !== 'flow' ? legacy : 'clo')
-  const go = (k, v) => { setStep(k); setSp(v ? { step: k, view: v } : { step: k }, { replace: true }) }
+  const go = (k, v) => setSp(v ? { step: k, view: v } : { step: k }, { replace: true })
   const nClo = new Set(e.questions.flatMap(q => (q.clos || '').split(', ').filter(Boolean))).size
   const steps = [
-    { k: 'exam', label: manual ? 'Câu/ý & nhập điểm' : 'Đề thi', done: manual ? e.n_attempts > 0 : e.questions.length > 0,
+    { k: 'exam', label: manual ? 'Nhập điểm' : 'Đề thi', done: manual ? e.n_attempts > 0 : e.questions.length > 0,
       sub: manual ? `${e.questions.length} câu/ý · ${e.n_attempts} SV có điểm` : `${e.questions.length} câu · ${nClo} CLO` },
-    !manual && { k: 'release', label: paper ? 'In đề & chấm phiếu' : 'Đưa bài lên Moodle', done: paper ? e.status !== 'Draft' : !!e.moodle_quiz_id,
+    !manual && { k: 'release', label: paper ? 'Thi giấy' : 'Phát hành trên Moodle', done: paper ? e.status !== 'Draft' : !!e.moodle_quiz_id,
       sub: paper ? 'Sinh mã đề, in đề, chấm phiếu' : e.moodle_quiz_id ? `Quiz #${e.moodle_quiz_id} trên Moodle` : 'Tạo bài trắc nghiệm cho sinh viên làm' },
-    !manual && !paper && { k: 'collect', label: 'Lấy bài làm & phân tích', sub: `${e.n_attempts} bài làm · ${e.n_absent} vắng`, done: analyzed },
-    { k: 'results', label: 'Kết quả', sub: analyzed ? 'Điểm, câu hỏi, chuẩn đầu ra, sinh viên' : 'Có sau khi phân tích', done: analyzed },
+    { k: 'results', label: 'Kết quả', sub: analyzed || manual || paper ? 'Điểm và chuẩn đầu ra' : 'Đồng bộ bài làm và phân tích', done: analyzed },
   ]
   const [publishLabel, publishTone] = publicationStatus(e)
   const needsRetry = ['failed', 'partial'].includes(e.moodle_results_state) || (e.publish_flag && !e.moodle_results_state)
@@ -145,24 +145,22 @@ export default function ExamDetail() {
             loại đánh giá {e.assessment_type === 'final' ? 'Cuối kỳ' : 'Quá trình'} · {e.questions.length} {manual ? 'câu/ý' : 'câu'} · thang điểm {e.max_score}
             {e.target_students ? ` · dành cho ${e.target_students.split(',').length} SV` : ''}</p></div>
         <div className="row gap wrap">
-          {publish}
+          <PrintExam exam={e} label={paper ? "In đề gốc" : "In đề"} />
           {!isAdmin() && <button className="btn" onClick={() => setCopy(true)}>⧉ Dùng đề cho lớp khác</button>}
           <button className={`btn ${cur === 'log' ? 'on' : 'ghost'}`} onClick={() => go('log')}>Nhật ký</button></div>
       </div>
-      <PageHelp id="exam"><p>Đây là trang của một bài kiểm tra. Đi lần lượt các bước ở trên: <b>Đề thi</b> → <b>đưa bài cho sinh viên</b> (Moodle hoặc in giấy) → <b>lấy bài làm và phân tích</b> → <b>Kết quả</b>.</p>
-      <p>Sinh viên chỉ thấy kết quả trên Moodle sau khi bạn bấm <b>Công bố kết quả lên Moodle</b>. Mục <b>SV xem lại sau khi làm xong</b> chọn sinh viên được xem gì: <b>Đầy đủ</b> (điểm, đúng/sai, đáp án đúng, lời giải), <b>Điểm và đúng/sai</b> (chưa cho xem đáp án đúng) hoặc <b>Chỉ điểm</b> (ví dụ bài còn dùng lại). Với bài trực tuyến, mức này áp dụng luôn vào phần xem lại của Quiz trên Moodle; bạn nên chọn trước khi đưa bài lên Moodle và có thể đổi sau. Bạn vẫn thấy đầy đủ trong hệ thống.</p>
-      <p>Bài trực tuyến có thêm <b>giờ mở</b> và <b>giờ đóng</b> Quiz, nhập lúc tạo Quiz và sửa được sau đó ở bước đưa bài lên Moodle. Trên Moodle, đúng/sai và đáp án đúng chỉ hiện sau giờ đóng.</p></PageHelp>
+      <PageHelp id="exam"><p>Dùng <b>In đề</b> để xem trước PDF. Với bài trực tuyến, vào <b>Phát hành trên Moodle</b> để tạo hoặc liên kết bài trắc nghiệm rồi vào <b>Kết quả</b> để lấy bài làm, phân tích và công bố điểm. Với bài thi giấy, mục <b>Thi giấy</b> có mã đề, phiếu trả lời và chấm phiếu.</p></PageHelp>
       {e.timing_alerts?.n_warning > 0 && view !== 'timing' && <div className="alert amber row gap wrap">
-        <span>⚠ <b>{e.timing_alerts.n_warning} SV</b> có dấu hiệu làm bài bất thường (làm quá nhanh – nghi chọn đại, chọn xong không nộp để hết giờ…).</span>
+        <span><b>{e.timing_alerts.n_warning} lượt làm bài</b> có dấu hiệu thời gian cần xem lại.</span>
         <span className="grow" /><button className="btn sm" onClick={() => go('results', 'timing')}>Xem thời gian làm bài</button></div>}
       <Flow steps={steps.filter(Boolean).map(s => ({ tab: true, label: s.label, sub: s.sub, done: s.done, on: cur === s.k, onClick: () => go(s.k) }))} />
       {cur === 'exam' && (manual ? (isAdmin() ? <AdminNote e={e} />
-        : <>{e.rubric_id ? <RubricGrades e={e} reload={exam.reload} /> : <ManualGrades e={e} reload={exam.reload} />}<MoreActions e={e} reload={exam.reload} /></>)
+        : <>{e.rubric_id ? <RubricGrades e={e} reload={exam.reload} /> : <ManualGrades e={e} reload={exam.reload} />}<MoreActions e={e} /></>)
         : <ExamStep e={e} reload={exam.reload} />)}
       {cur === 'release' && (isAdmin() ? <AdminNote e={e} />
-        : paper ? <PaperFlow e={e} reload={exam.reload} /> : <Release e={e} reload={exam.reload} onNext={() => go('collect')} />)}
-      {cur === 'collect' && <Collect e={e} reload={exam.reload} onDone={() => go('results')} />}
-      {cur === 'results' && <Results e={e} view={view} setView={v => go('results', v)} reload={exam.reload} />}
+        : paper ? <PaperFlow e={e} reload={exam.reload} onResults={() => go('results')} /> : <Release e={e} reload={exam.reload} onNext={() => go('results')} />)}
+      {cur === 'results' && <Results e={e} view={view} setView={v => go('results', v)} reload={exam.reload}
+        publication={publish} onRelease={() => go('release')} />}
       {cur === 'log' && <Log id={id} />}
       {copy && <DeployDialog e={e} onClose={() => setCopy(false)} />}
     </>
@@ -173,17 +171,16 @@ function AdminNote({ e }) {
   const st = e.exam_type === 'manual' ? `${e.questions.length} câu/ý · ${e.n_attempts} SV đã có điểm`
     : e.exam_type === 'paper' ? (e.moodle_offlinequiz_id ? `Offline Quiz #${e.moodle_offlinequiz_id} trên Moodle` : `Trạng thái: ${e.status}`) + ` · ${e.n_attempts} bài đã chấm`
     : e.moodle_quiz_id ? `Quiz #${e.moodle_quiz_id} trên Moodle · ${e.n_attempts} bài làm` : 'Chưa phát hành lên Moodle'
-  return <Card title={e.exam_type === 'manual' ? 'Câu/ý & nhập điểm' : 'Phát hành và chấm bài'}>
+  return <Card title={e.exam_type === 'manual' ? 'Nhập điểm' : 'Phát hành và chấm bài'}>
     <p>{st}</p>
     <p className="muted small">Phát hành Quiz, in đề, chấm phiếu và nhập điểm do giảng viên phụ trách lớp thực hiện. Bộ môn xem kết quả ở bước Kết quả và trang Kết quả CĐR.</p>
   </Card>
 }
 
-function MoreActions({ e, reload }) {
+function MoreActions({ e }) {
   const nav = useNavigate()
   const canDel = !isAdmin() && (e.exam_type === 'manual' ? !e.n_attempts : e.status === 'Draft')
   return <div className="row gap wrap mt">
-    <ActionButton className="btn sm" disabled={!e.n_attempts} okMsg="Đã phân tích lại" onRun={async () => { await api.post(`/api/exams/${e.id}/analyze`); reload() }}>Phân tích lại</ActionButton>
     {canDel && <ActionButton className="btn sm danger" confirm={`Xóa bài kiểm tra "${e.exam_title}"? Thao tác không hoàn tác được.`}
       onRun={async () => { await api.del(`/api/exams/${e.id}`); nav(`/sections/${e.class_section_id}`) }}>Xóa bài KT</ActionButton>}
   </div>
@@ -203,7 +200,7 @@ function ExamStep({ e, reload }) {
         <ExamMatrix e={e} />
       </div>
     </div>
-    <MoreActions e={e} reload={reload} />
+    <MoreActions e={e} />
   </>
 }
 
@@ -219,7 +216,7 @@ function Release({ e, reload, onNext }) {
       {e.target_students && <div className="row gap wrap"><span className="small muted grow">Bài ôn tập: chỉ {e.target_students.split(',').length} SV được giao thấy và làm được Quiz (nhóm Moodle + điều kiện truy cập).</span>
         <ActionButton className="btn sm" okMsg={r => `Nhóm Moodle có ${r.added.length} SV${r.skipped.length ? `, ${r.skipped.length} SV chưa ghi danh khóa học` : ''}`}
           onRun={() => api.post(`/api/exams/${e.id}/moodle/restrict`)}>Giới hạn SV trên Moodle</ActionButton></div>}
-      <p className="next-hint mt">Bước tiếp theo: khi SV làm xong, <button className="btn sm" onClick={onNext}>sang Lấy bài làm &amp; phân tích →</button></p></> : <>
+      <p className="next-hint mt">Bước tiếp theo: khi SV làm xong, <button className="btn sm" onClick={onNext}>Mở Kết quả →</button></p></> : <>
       <p className="muted">Hệ thống tự đưa các câu hỏi lên Moodle, tạo bài trắc nghiệm có xáo trộn phương án và liên kết với bài kiểm tra này. Bạn chỉ cần nhập mã khóa học trên Moodle (số hiện trong địa chỉ trang của khóa học, dạng <code>course/view.php?id=…</code>).</p>
       <div className="mt"><ReviewMode e={e} onDone={reload} /><span className="small muted"> Chọn trước khi tạo: mức này được ghi vào phần xem lại của Quiz.</span></div>
       <div className="mt"><QuizTimeFields open={topen} close={tclose} setOpen={setTopen} setClose={setTclose} /></div>
@@ -235,35 +232,45 @@ function Release({ e, reload, onNext }) {
   </Card>
 }
 
-function Collect({ e, reload, onDone }) {
-  return <Card title="Lấy bài làm & phân tích">
-    <p className="muted">Hệ thống lấy bài làm của sinh viên từ Moodle, ghi nhận sinh viên vắng, rồi tính điểm, độ khó và độ phân biệt của từng câu, tỷ lệ sinh viên đạt từng chuẩn đầu ra của lớp và các chương còn yếu.</p>
-    <ActionButton className="btn primary" disabled={!e.moodle_quiz_id} okMsg={r => (r.analysis ? `Đồng bộ ${r.sync.n_attempts} bài làm, ${r.sync.n_absent} vắng – đã phân tích` : (r.analysis_skipped || 'Đã đồng bộ')) + (r.warnings ? ` ⚠ ${r.warnings.join('; ')}` : '')}
-      onRun={async () => { const r = await api.post(`/api/exams/${e.id}/sync`); await reload(); if (r.analysis) onDone(); return r }}>⟳ Lấy bài làm &amp; phân tích</ActionButton>
-    {!e.moodle_quiz_id && <p className="small muted mt">Chưa có Quiz trên Moodle – làm bước Phát hành trước.</p>}
-    <p className="mt"><b>{e.n_attempts}</b> bài làm · <b>{e.n_absent}</b> vắng{e.last_synced_at && <span className="muted"> · đồng bộ lần gần nhất {e.last_synced_at.replace('T', ' ')}</span>}</p>
-    <div className="row gap wrap mt">
-      <ActionButton className="btn sm" disabled={e.status !== 'Analyzed' || !e.moodle_course_id} okMsg={r => `Moodle đã nhận ${r.saved}/${r.sent} kết quả${r.notfound.length ? ` – không tìm thấy: ${r.notfound.join(', ')}` : ''}`}
-        onRun={async () => { try { return await api.post(`/api/exams/${e.id}/moodle/push-results`) } finally { await reload() } }}>⇪ Gửi lại kết quả lên Moodle</ActionButton>
+function ResultActions({ e, reload, publication, onRelease }) {
+  const online = e.exam_type === 'online'
+  const canSync = online ? e.moodle_quiz_id : e.exam_type === 'paper' && !isAdmin() && e.moodle_offlinequiz_id
+  return <Card title="Bài làm và công bố">
+    <div className="row gap wrap">
+      {!!canSync && <ActionButton className="btn primary" disabled={e.moodle_missing}
+        okMsg={r => (r.analysis ? `Đồng bộ ${r.sync.n_attempts} bài làm · Đã phân tích` : r.analysis_skipped || 'Đã đồng bộ')
+          + (r.warnings?.length ? ' · ' + r.warnings.join(' · ') : '')
+          + (r.scans_error ? ` · Moodle chưa xử lý phiếu chờ: ${r.scans_error}` : '')}
+        onRun={async () => { const r = await api.post('/api/exams/' + e.id + '/sync'); await reload(); return r }}>
+        Lấy bài làm và phân tích
+      </ActionButton>}
+      {online && !e.moodle_quiz_id && !isAdmin() && <button className="btn" onClick={onRelease}>Thiết lập Quiz trên Moodle</button>}
+      {e.n_attempts > 0 && <ActionButton className="btn sm" okMsg="Đã phân tích lại"
+        onRun={async () => { await api.post('/api/exams/' + e.id + '/analyze'); await reload() }}>Phân tích lại</ActionButton>}
+      <span className="small muted">{e.n_attempts} bài làm · {e.n_absent} vắng
+        {e.last_synced_at && ' · Đồng bộ ' + e.last_synced_at.replace('T', ' ')}</span>
     </div>
-    <MoreActions e={e} reload={reload} />
+    {e.status === 'Analyzed' && <div className="mt">{publication}</div>}
   </Card>
 }
 
-function Results({ e, view, setView, reload }) {
+function Results({ e, view, setView, reload, publication, onRelease }) {
   const analyzed = e.status === 'Analyzed'
-  const views = [['clo', 'Câu hỏi → chuẩn đầu ra (CLO) → kết quả của lớp'], ['overview', 'Tổng quan điểm'], ['items', 'Phân tích câu hỏi'], ['review', 'Gợi ý ôn từ học liệu'], ['students', 'Kết quả sinh viên'],
+  const views = [['clo', 'Chuẩn đầu ra (CLO)'], ['overview', 'Tổng quan điểm'], ['items', 'Phân tích câu hỏi'], ['review', 'Gợi ý ôn tập'], ['students', 'Điểm sinh viên'],
     e.exam_type === 'online' && ['timing', 'Thời gian làm bài']].filter(Boolean)
-  const can = k => analyzed || (k === 'timing' && e.status === 'Synced')
+  const can = k => analyzed || (k === 'timing' && e.exam_type === 'online' && e.status === 'Synced')
   return <>
-    <div className="row gap wrap mb">
-      <div className="tabs grow mb0">{views.map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} disabled={!can(k)} onClick={() => setView(k)}>
+    <ResultActions e={e} reload={reload} publication={publication} onRelease={onRelease} />
+    {(analyzed || can('timing')) && <div className="result-nav row gap wrap mb">
+      <div className="tabs grow mb0">{views.filter(([k]) => can(k)).map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>
         {l}{k === 'timing' && e.timing_alerts?.n_warning ? <span className="tab-badge">{e.timing_alerts.n_warning}</span> : null}</button>)}</div>
-      {analyzed && <Link className="btn sm" to={`/sections/${e.class_section_id}/stats?exam=${e.id}`}>Thống kê lớp</Link>}
-      {analyzed && <ActionButton className="btn sm" title="Biểu mẫu BM6c riêng của bài kiểm tra này: tổng hợp + minh chứng từng CLO bài kiểm tra đo"
-        onRun={() => api.download(`/api/reports/exams/${e.id}/bm6c.xlsx`, `BM6c_${e.section_code}.xlsx`)}>⬇ Xuất bảng minh chứng bài này (Excel)</ActionButton>}
-    </div>
-    {!can(view) ? <div className="alert">Bài chưa được phân tích – thực hiện bước {e.exam_type === 'manual' ? '"Câu/ý & nhập điểm"' : e.exam_type === 'paper' ? '"In đề & chấm phiếu"' : '"Lấy bài làm & phân tích"'} trước.</div> : <>
+      {analyzed && <div className="row gap wrap">
+        <Link className="btn sm" to={`/sections/${e.class_section_id}/stats?exam=${e.id}`}>Thống kê lớp</Link>
+        <ActionButton className="btn sm" onRun={() => api.download(`/api/reports/exams/${e.id}/bm6c.xlsx`, `BM6c_${e.section_code}.xlsx`)}>Xuất BM6c</ActionButton>
+      </div>}
+    </div>}
+    {!can(view) ? <div className="alert">Chưa có kết quả phân tích.
+      {e.exam_type === 'manual' ? ' Mở Nhập điểm để ghi điểm cho sinh viên.' : e.exam_type === 'paper' ? ' Chấm phiếu ở mục Thi giấy.' : ''}</div> : <>
       {view === 'clo' && <CloTrace e={e} reload={reload} />}
       {view === 'overview' && <Overview id={e.id} />}
       {view === 'items' && <Items id={e.id} manual={e.exam_type === 'manual'} />}
@@ -282,10 +289,10 @@ function CloTrace({ e, reload }) {
   const total = qs.reduce((a, q) => a + q.points, 0) || 1
   const codes = [...new Set(qs.flatMap(q => (q.clos || '').split(', ').filter(Boolean)))].sort()
   const rate = c => (st.data || []).find(x => x.clo_code === c && x.n_evaluated)
-  return <Card title="Câu hỏi → chuẩn đầu ra (CLO) → kết quả của lớp" actions={<ActionButton className={`btn sm ${e.counts_for_clo ? '' : 'ghost'}`} title="Gộp bài này vào kết quả CLO của lớp (PI, PLO)"
+  return <Card title="Kết quả theo CLO" actions={<ActionButton className={`btn sm ${e.counts_for_clo ? '' : 'ghost'}`} title="Gộp bài này vào kết quả CLO của lớp (PI, PLO)"
     okMsg={r => r.counts_for_clo ? 'Bài này được tính vào kết quả của lớp' : 'Bài này không còn được tính vào kết quả của lớp'}
     onRun={async () => { const r = await api.patch(`/api/exams/${e.id}/evidence`, { counts_for_clo: !e.counts_for_clo }); reload(); return r }}>
-    {e.counts_for_clo ? '✓ Đang tính vào kết quả của lớp' : 'Không tính vào kết quả của lớp'}</ActionButton>}>
+    {e.counts_for_clo ? 'Bỏ bài khỏi kết quả chung của lớp' : 'Tính bài vào kết quả chung của lớp'}</ActionButton>}>
     <div className="trace head"><span>Câu hỏi trong bài</span><span>Chuẩn đầu ra (CLO)</span><span>Điểm</span><span>SV đạt trong bài này</span><span>Kết quả của cả lớp</span></div>
     {codes.map(c => {
       const q = qs.filter(x => (x.clos || '').split(', ').includes(c)), pts = q.reduce((a, x) => a + x.points, 0)
@@ -320,14 +327,14 @@ function ExamMatrix({ e }) {
 
 const FILE_VI = { question: 'Đề thi', answer: 'Phiếu trả lời', correction: 'Đáp án' }
 
-function PaperFlow({ e, reload }) {
+function PaperFlow({ e, reload, onResults }) {
   const st = useApi(`/api/exams/${e.id}/paper`, [e.status, e.moodle_offlinequiz_id])
   const [mode, setMode] = useState(null)
   if (!st.data) return <Loading {...st} />
   const m = st.data.mode || mode
   const rl = () => Promise.all([st.reload(), reload()])
   if (m === 'system') return <PaperSystem e={e} st={st.data} reload={rl} />
-  if (m === 'moodle') return <PaperMoodle e={e} reload={rl} />
+  if (m === 'moodle') return <PaperMoodle e={e} reload={rl} onResults={onResults} />
   return <Card title="Bài thi giấy – chọn cách làm">
     <div className="stack">
       <button className="btn block" onClick={() => setMode('system')}><b>In và chấm ngay trên hệ thống</b>&nbsp;– sinh mã đề, xem trước đề (1 hoặc 2 cột), phiếu trả lời; chấm bằng ảnh quét / ảnh chụp điện thoại</button>
@@ -336,7 +343,7 @@ function PaperFlow({ e, reload }) {
   </Card>
 }
 
-function PaperMoodle({ e, reload }) {
+function PaperMoodle({ e, reload, onResults }) {
   const [f, setF] = useState({ moodle_course_id: e.moodle_course_id || '', numgroups: 2, shuffle_questions: true, shuffle_answers: true, file_format: 'pdf', intro: '' })
   const oq = useApi(e.moodle_offlinequiz_id ? `/api/exams/${e.id}/moodle/offlinequiz` : null, [e.moodle_offlinequiz_id])
   const o = oq.data
@@ -387,10 +394,8 @@ function PaperMoodle({ e, reload }) {
       <div className="row gap wrap">
         <ActionButton className="btn" okMsg={r => `Moodle đã chấm ${r.results} bài${r.errorpages ? ` – ${r.errorpages} phiếu cần sửa trên Moodle` : ''}`}
           onRun={async () => { const r = await api.post(`/api/exams/${e.id}/moodle/process-scans`); oq.setData(r); return r }}>Cho Moodle chấm phiếu đang chờ</ActionButton>
-        <ActionButton className="btn primary" okMsg={r => (r.analysis ? `Đồng bộ ${r.sync.n_attempts} bài đã chấm, ${r.sync.n_absent} vắng – đã phân tích` : (r.analysis_skipped || 'Đã đồng bộ')) + (r.scans_error ? ` ⚠ Không gọi được Moodle chấm phiếu đang chờ: ${r.scans_error}` : '') + (r.warnings ? ` ⚠ ${r.warnings.join('; ')}` : '')}
-          onRun={async () => { const r = await api.post(`/api/exams/${e.id}/sync`); reload(); oq.reload(); return r }}>⟳ Lấy bài làm &amp; phân tích</ActionButton>
+        <button className="btn primary" onClick={onResults}>Mở Kết quả</button>
       </div>
-      {e.last_synced_at && <p className="muted mt">Lần đồng bộ gần nhất: {e.last_synced_at.replace('T', ' ')}</p>}
     </Card>
   </>
 }

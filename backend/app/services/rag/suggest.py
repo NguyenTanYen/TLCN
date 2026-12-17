@@ -127,11 +127,11 @@ def scan(db: Session, cs_id: int, question: Question, k: int = PAGES) -> tuple[l
             .options(undefer(MaterialPassage.embedding))
             .filter(MaterialPassage.id.in_(ranked), SectionMaterial.class_section_id == cs_id,
                     SectionMaterial.status == "ready")}
-    off = relevance.off_topic_ids(db, cs_id) | duplicate.duplicates(db, cs_id).keys()
+    duplicates = duplicate.duplicates(db, cs_id)
     page_key = lambda i: (rows[i][2].id, rows[i][1].page_no)
     seen_reviews = reviews(db, cs_id, question.id)
     rejected = {k for k, r in seen_reviews.items() if r.verdict == "reject"}
-    live = [pid for pid in ranked if pid in rows and rows[pid][2].id not in off and page_key(pid) not in rejected]
+    live = [pid for pid in ranked if pid in rows and rows[pid][2].id not in duplicates and page_key(pid) not in rejected]
     if not live:
         return [], None
     pages = pages_of(live, page_key)[:k]
@@ -214,11 +214,11 @@ def diagnose(db: Session, cs_id: int, question: Question, limit: int = CHECK_PAG
             .options(undefer(MaterialPassage.embedding))
             .filter(MaterialPassage.id.in_(ranked), SectionMaterial.class_section_id == cs_id,
                     SectionMaterial.status == "ready")}
-    off = relevance.off_topic_ids(db, cs_id) | duplicate.duplicates(db, cs_id).keys()
+    duplicates = duplicate.duplicates(db, cs_id)
     page_key = lambda i: (rows[i][2].id, rows[i][1].page_no)
     seen_reviews = reviews(db, cs_id, question.id)
     rejected = set() if raw else {k for k, r in seen_reviews.items() if r.verdict == "reject"}
-    live = [pid for pid in ranked if pid in rows and rows[pid][2].id not in off and page_key(pid) not in rejected]
+    live = [pid for pid in ranked if pid in rows and rows[pid][2].id not in duplicates and page_key(pid) not in rejected]
     if not live:
         return out
     cos = semantic.scores(query, [rows[pid][0].embedding for pid in live])
@@ -258,11 +258,11 @@ def diagnose(db: Session, cs_id: int, question: Question, limit: int = CHECK_PAG
                                   round(score[key], 2) if key in score and score[key] else None))
     out["shown"] = [{"material_id": k[0], "page_no": k[1]} for k, _ in shown]
     if sheet:
-        out["pool"] = _pool_extra(db, cs_id, query, rows, page_key, {k for k, _ in ordered[:limit]}, off, entry)
+        out["pool"] = _pool_extra(db, cs_id, query, rows, page_key, {k for k, _ in ordered[:limit]}, duplicates, entry)
     return out
 
 
-def _pool_extra(db: Session, cs_id: int, query: str, rows: dict, page_key, have: set, off, entry) -> list[dict]:
+def _pool_extra(db: Session, cs_id: int, query: str, rows: dict, page_key, have: set, duplicates, entry) -> list[dict]:
     from . import semantic
     try:
         dense = semantic.dense_top(db, cs_id, query, POOL_EXTRA * 4, margin=2.0, floor=-1.0)
@@ -279,7 +279,7 @@ def _pool_extra(db: Session, cs_id: int, query: str, rows: dict, page_key, have:
             rows[p.id] = (p, pg, m)
     out, seen = [], set(have)
     for pid, c in dense:
-        if pid not in rows or rows[pid][2].id in off:
+        if pid not in rows or rows[pid][2].id in duplicates:
             continue
         key = page_key(pid)
         if key in seen:

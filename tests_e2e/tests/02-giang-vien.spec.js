@@ -54,7 +54,7 @@ test('GV1 – Giảng viên đăng nhập: menu chỉ có mục của GV', async
     await page.waitForURL(/\/(exams|sections)\//)
   })
   await test.step('Bước 2: không có mục quản trị của Bộ môn (Kế hoạch đo PI, Tổng hợp PLO, Kết nối Moodle)', async () => {
-    for (const item of ['Kế hoạch đo chỉ báo (PI)', 'Kết quả chương trình (PLO)', 'Kết nối Moodle']) await expect(nav(page, item)).toHaveCount(0)
+    for (const item of ['Kế hoạch đánh giá chuẩn đầu ra', 'Kết quả chuẩn đầu ra chương trình', 'Kết nối Moodle']) await expect(nav(page, item)).toHaveCount(0)
   })
 })
 
@@ -324,7 +324,7 @@ test('GV7 – Ra đề trực tuyến cho lớp; tải Moodle XML có idnumber Q
     await expect(card(page, 'Đề thi').locator('tbody tr').first()).toBeVisible()
   })
   await test.step('Bước 5: bước "Đưa bài lên Moodle" → "Cách thủ công…"', async () => {
-    await tab(page, 'Đưa bài lên Moodle').click()
+    await tab(page, 'Phát hành trên Moodle').click()
   })
   await test.step('Bước 6: "Cách thủ công…" → "⬇ Tải file câu hỏi Moodle XML" → tệp có <quiz> và idnumber QB-n', async () => {
     await page.getByText('Cách thủ công: tải XML, tự import và nhập ID Quiz').click()
@@ -432,20 +432,20 @@ test('GV9 – Bài nhập điểm: 2 câu gắn CLO, chặn điểm vượt tố
   })
   await test.step('Bước 6: bước "Kết quả" → "Kết quả sinh viên": có điểm từng SV nhưng KHÔNG có kết quả CLO riêng của SV (không cột %)', async () => {
     await tab(page, 'Kết quả').click()
-    await page.getByRole('button', { name: 'Kết quả sinh viên' }).click()
+    await page.getByRole('button', { name: 'Điểm sinh viên' }).click()
     await see(page.locator('tr').filter({ hasText: STUDENTS[2][0] }), STUDENTS[2][0])
     await see(page.locator('tr').filter({ hasText: STUDENTS[0][0] }), STUDENTS[0][0])
     await expect(page.locator('tr').filter({ hasText: STUDENTS[2][0] }).getByText('%')).toHaveCount(0)
   })
 })
 
-test('GV10 – Bài thi cuối kỳ demo: "⟳ Lấy bài làm & phân tích" đọc lại bài làm từ CSDL Moodle @moodle', async ({ page }) => {
-  await test.step('Bước 1: mở bài "Thi cuối kỳ (Moodle)" của lớp demo → "⟳ Lấy bài làm & phân tích" → đồng bộ N bài làm', async () => {
+test('GV10 – Bài thi cuối kỳ demo: "Lấy bài làm và phân tích" đọc lại bài làm từ CSDL Moodle @moodle', async ({ page }) => {
+  await test.step('Bước 1: mở bài "Thi cuối kỳ (Moodle)" của lớp demo → "Lấy bài làm và phân tích" → đồng bộ N bài làm', async () => {
     const { cs } = await demoIds(page)
     const exam = await H.demoFinalExam(page, cs)
     await goto(page, `/exams/${exam.id}`)
-    await tab(page, 'Lấy bài làm & phân tích').click()
-    await page.getByRole('button', { name: /Lấy bài làm & phân tích/ }).click()
+    await tab(page, 'Kết quả').click()
+    await page.getByRole('button', { name: /Lấy bài làm và phân tích/ }).click()
     await toast(page, /Đồng bộ \d+ bài làm/, 60000)
   })
 })
@@ -464,7 +464,7 @@ test('GV11 – Tổng quan điểm, phân tích câu hỏi, kết quả SV, th�
     await see(page, 'Câu tốt / chấp nhận')
   })
   await test.step('Bước 3: thẻ "Kết quả sinh viên" → có SV 22130011', async () => {
-    await page.getByRole('button', { name: 'Kết quả sinh viên' }).click()
+    await page.getByRole('button', { name: 'Điểm sinh viên' }).click()
     await see(page, '22130011')
   })
   await test.step('Bước 4: thẻ "Thời gian làm bài" mở được', async () => {
@@ -489,7 +489,7 @@ test('GV11b – Bài giấy 2 mã đề: màn hình chấm → mở phiếu → 
   const paper = await api(page, `/api/exams/${S.paperExam}`)
   await test.step('Bước 1: mở danh sách phiếu của bài giấy vừa chấm và chọn phiếu sinh viên đã nộp', async () => {
     await goto(page, `/exams/${paper.id}`)
-    await page.getByText('In đề & chấm phiếu').first().click()
+    await tab(page, 'Thi giấy').click()
     await page.getByRole('button', { name: '4. Chấm phiếu' }).click()
     await page.getByRole('button', { name: /Tất cả phiếu/ }).click()
     await page.locator('table.tbl.compact tbody tr', { hasText: STUDENTS[0][0] }).click()
@@ -567,16 +567,16 @@ test('GV12 – Lớp kiểm thử: lập kế hoạch đánh giá cho CLO1, xem 
 })
 
 test('GV13 – Môn demo: gộp 2 bài KT → mức đạt CLO; xuất Excel', async ({ page }) => {
-  await test.step('Bước 1: trang môn demo → thẻ "Chọn bài tính vào kết quả" → tích 2 bài', async () => {
+  await test.step('Bước 1: trang môn demo → thẻ "Tổng hợp nhiều bài kiểm tra" → tích 2 bài', async () => {
     const { cid } = await demoIds(page)
     await goto(page, `/courses/${cid}?tab=combine`)
-    const checks = card(page, '1. Chọn các bài kiểm tra cần gộp').locator('input[type=checkbox]')
+    const checks = card(page, 'Chọn bài để xem kết quả tổng hợp').locator('input[type=checkbox]')
     await checks.first().waitFor()
     for (let i = 0; i < 2; i++) await checks.nth(i).check()
   })
-  await test.step('Bước 2: "Phân tích gộp" → khung "2. Mức đạt CĐR môn học (CLO)"', async () => {
-    await page.getByRole('button', { name: 'Phân tích gộp' }).click()
-    await expect(card(page, '2. Mức đạt CĐR môn học (CLO)')).toBeVisible({ timeout: 30000 })
+  await test.step('Bước 2: "Xem kết quả tổng hợp" → khung "Mức đạt chuẩn đầu ra môn học (CLO)"', async () => {
+    await page.getByRole('button', { name: 'Xem kết quả tổng hợp' }).click()
+    await expect(card(page, 'Mức đạt chuẩn đầu ra môn học (CLO)')).toBeVisible({ timeout: 30000 })
   })
   await test.step('Bước 3: "⬇ Xuất Excel" → tải được tệp', async () => {
     const dl = page.waitForEvent('download')
@@ -658,14 +658,14 @@ test('AD8b – PI7.1 gộp minh chứng theo từng sinh viên: 3/4 = 75%, đạ
   const p = await H.newPage(browser)
   await H.login(p, H.ADMIN)
   await test.step('Bước 1: Bộ môn → Tổng hợp PLO → KTDL-2026, năm 2024-2025 → Tính lại', async () => {
-    await nav(p, 'Kết quả chương trình (PLO)').click()
+    await nav(p, 'Kết quả chuẩn đầu ra chương trình').click()
     await pick(p.getByLabel('Chương trình đào tạo').first(), 'KTDL-2026')
     await pick(p.getByLabel('Năm học'), '2024-2025')
-    await p.getByRole('button', { name: 'Tính lại' }).click()
-    await toast(p, 'Đã tính lại')
+    await p.getByRole('button', { name: 'Cập nhật kết quả' }).click()
+    await toast(p, 'Đã cập nhật kết quả chương trình')
   })
   await test.step('Bước 2: lấy minh chứng CLO2 từ hai bài, loại sinh viên vắng và chỉ đếm một lần sinh viên làm cả hai bài', async () => {
-    await nav(p, 'Kế hoạch đo chỉ báo (PI)').click()
+    await nav(p, 'Kế hoạch đánh giá chuẩn đầu ra').click()
     await pick(p.getByLabel('Chương trình đào tạo').first(), 'KTDL-2026')
     const row = card(p, 'Kế hoạch năm học').locator('tbody tr').filter({ hasText: S.code }).filter({ hasText: 'PI7.1' })
     await expect(row).toContainText('3/4 = 75.00%')
@@ -702,9 +702,9 @@ test('GV16 – Kết quả CLO: so sánh qua các học kỳ; ghi hành động 
 })
 
 test('GV17 – Rubric: tạo rubric của môn, tạo bài chấm theo rubric, chọn mức từng SV, lưu và phân tích', async ({ page }) => {
-  await test.step('Bước 1: trang môn → thẻ "Rubric chấm điểm" → "+ Tạo rubric"', async () => {
+  await test.step('Bước 1: trang môn → thẻ "Bảng tiêu chí chấm điểm" → "+ Tạo rubric"', async () => {
     await goto(page, `/courses/${S.cid}?tab=rubrics`)
-    await see(page, 'Rubric chấm điểm')
+    await see(page, 'Bảng tiêu chí chấm điểm')
     await page.getByRole('button', { name: '+ Tạo rubric' }).first().click()
   })
   await test.step('Bước 2: tên rubric, tiêu chí "Nội dung" 6 điểm đo CLO đầu tiên → "Lưu rubric"', async () => {
@@ -743,7 +743,7 @@ test('GV17 – Rubric: tạo rubric của môn, tạo bài chấm theo rubric, c
     await page.getByRole('button', { name: /Lưu và phân tích/ }).click()
     await toast(page, /Đã lưu điểm và phân tích/)
     await page.reload()
-    await page.getByText('Câu/ý & nhập điểm').first().click()
+    await page.getByRole('tab', { name: /^Nhập điểm/ }).click()
     await expect(page.locator('table.rub-grid tbody tr').first().locator('td').last()).toHaveText('10.00')
   })
 })

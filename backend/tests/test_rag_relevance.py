@@ -2,7 +2,7 @@ import pytest
 from sqlalchemy import text
 
 from app.database import SessionLocal
-from app.models import MaterialPage, MaterialPassage, SectionMaterial
+from app.models import SectionMaterial
 from app.services.rag import relevance
 
 COURSE = 5
@@ -92,41 +92,43 @@ def test_upload_of_course_content_is_accepted(db, cs):
     assert relevance.check_upload(db, cs, slides) is None
 
 
-def test_indexed_unrelated_material_is_rejected_and_can_be_accepted(db, cs, client, gv, monkeypatch):
-    queued = []
-    monkeypatch.setattr("app.services.rag.index.enqueue", lambda c: queued.append(c))
-    m = SectionMaterial(class_section_id=cs, source="moodle", title="ETL", status="ready", file_name="test_rel.pdf",
-                        content_hash="7c" * 20, n_pages=4, moodle_cmid=9901)
-    db.add(m)
+def test_previously_blocked_material_is_restored_by_upgrade(db, cs, client, gv):
+    from app.database import engine
+    from app.migrate import _upgrade_new_tables
+
+    rows = [
+        SectionMaterial(class_section_id=cs, source="moodle", title="ETL", status="rejected", error="Cảnh báo cũ",
+                        file_name="test_rel.pdf", n_pages=4, content_hash="7c" * 20, moodle_cmid=9901),
+        SectionMaterial(class_section_id=cs, source="moodle", title="Bản chưa có trang", status="rejected",
+                        file_name="test_rel_pending.pdf", content_hash="8c" * 20, moodle_cmid=9902),
+        SectionMaterial(class_section_id=cs, source="moodle", title="Đã bỏ chọn", status="excluded",
+                        file_name="test_rel_excluded.pdf", content_hash="9c" * 20, moodle_cmid=9903),
+    ]
+    db.add_all(rows)
     db.flush()
-    for no in range(1, 5):
-        pg = MaterialPage(material_id=m.id, page_no=no, width=720, height=540)
-        db.add(pg)
-        db.flush()
-        db.add(MaterialPassage(material_id=m.id, page_id=pg.id, seq=no, kind="text", title="Kho dữ liệu",
-                               breadcrumb="", body="Data warehouse, bảng fact, dimension, staging area.", bboxes=[[40, 80, 600, 200]]))
+    ids = [m.id for m in rows]
     db.commit()
     try:
-        reason = relevance.verdict(db, m)
-        assert reason and "Vẫn dùng" in reason
-        assert relevance.assess(db, cs)[m.id]["level"] == "off"
-        assert relevance.off_topic_ids(db, cs) == {m.id}
-        m.status, m.error = "rejected", reason
-        db.commit()
-        r = client.post(f"/api/class-sections/{cs}/materials/{m.id}/accept", headers=gv)
-        assert r.status_code == 200 and r.json()["status"] == "ready"
-        assert queued == [cs]
-        assert client.post(f"/api/class-sections/{cs}/materials/{m.id}/accept", headers=gv).status_code == 409
+        with engine.begin() as conn:
+            done = []
+            _upgrade_new_tables(conn, done)
+            assert any("Khôi phục 2 học liệu" in line for line in done)
+            done.clear()
+            _upgrade_new_tables(conn, done)
+            assert not any("Khôi phục" in line for line in done)
         db.expire_all()
-        assert relevance.assess(db, cs)[m.id] == {"share": 0.0, "level": "ok", "accepted": True}
-        assert relevance.off_topic_ids(db, cs) == set()
-        assert relevance.verdict(db, db.get(SectionMaterial, m.id)) is None
+        assert [m.status for m in rows] == ["ready", "pending", "excluded"]
+        assert rows[0].error is None
+        res = client.get(f"/api/class-sections/{cs}/materials", headers=gv)
+        assert res.status_code == 200
+        found = next(m for m in res.json()["materials"] if m["id"] == ids[0])
+        assert "relevance" not in found
     finally:
-        db.execute(text("DELETE FROM section_materials WHERE file_name = 'test_rel.pdf'"))
+        db.query(SectionMaterial).filter(SectionMaterial.id.in_(ids)).delete()
         db.commit()
 
 
-def test_upload_endpoint_asks_the_lecturer_before_posting_an_unrelated_file(db, cs, client, gv, monkeypatch):
+def test_upload_posts_pdf_without_topic_confirmation(db, cs, client, gv, monkeypatch):
     import pymupdf
     posted = []
     monkeypatch.setattr("app.services.rag.publish.push_to_class", lambda *a, **k: posted.append(1) or {"material_id": 1, "note": "Đã đăng lên Moodle và đang nạp"})
@@ -138,7 +140,5 @@ def test_upload_endpoint_asks_the_lecturer_before_posting_an_unrelated_file(db, 
     r = client.post(f"/api/class-sections/{cs}/materials/upload", headers=gv,
                     files={"file": ("etl.pdf", doc.tobytes(), "application/pdf")})
     assert r.status_code == 200, r.text
-    assert r.json()["needs_confirm"] and "không thuộc môn" in r.json()["warnings"][0] and not posted
-    r = client.post(f"/api/class-sections/{cs}/materials/upload", headers=gv, data={"confirm": "true"},
-                    files={"file": ("etl.pdf", doc.tobytes(), "application/pdf")})
-    assert r.status_code == 200 and r.json()["results"][0]["ok"] and posted
+    assert not r.json().get("needs_confirm") and r.json()["results"][0]["ok"]
+    assert posted == [1]

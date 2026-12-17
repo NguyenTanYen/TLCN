@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from sqlalchemy import text
@@ -34,9 +36,17 @@ def bm6_exam(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: 
 
 
 @router.get("/programs/{pid}/bm3.xlsx")
-def bm3(pid: int, academic_year: str, _=Depends(require("admin")), db: Session = Depends(get_db)):
-    return Response(reports_excel.build_bm3(db, pid, academic_year), media_type=XLSX,
-                    headers=attachment(f"BM2_BM3_{academic_year}.xlsx"))
+def bm3(pid: int, academic_year: str, form: Literal["bm3b", "bm3c"] | None = None,
+        _=Depends(require("admin")), db: Session = Depends(get_db)):
+    if not db.execute(text("SELECT 1 FROM programs WHERE id=:p"), {"p": pid}).scalar():
+        raise HTTPException(404, "Không tìm thấy chương trình đào tạo")
+    try:
+        data = reports_excel.build_bm3(db, pid, academic_year, form)
+    except ValueError as ex:
+        raise HTTPException(409, str(ex)) from ex
+    name = form.upper() if form else "BM2_BM3"
+    return Response(data, media_type=XLSX,
+                    headers=attachment(f"{name}_{academic_year}.xlsx"))
 
 
 @router.get("/programs/{pid}/bm2.docx")

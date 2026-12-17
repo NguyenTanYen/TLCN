@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { PageHelp } from '../components/Help'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, auth, coursesLabel, STATUS_VI } from '../api'
-import { ActionButton, Badge, Card, Crumbs, FileButton, Flow, Loading, publicationStatus, useToast } from '../components/ui'
+import { ActionButton, Badge, Card, Crumbs, FileButton, Loading, publicationStatus, useToast } from '../components/ui'
 import { useApi } from '../hooks'
 import { NewExamFlow, TYPE_VI } from '../components/NewExam'
+import { SectionForm } from './Courses'
 import SectionMaterials from '../components/SectionMaterials'
 import { openMoodle, useMoodleBase } from '../moodle'
 
@@ -12,8 +13,8 @@ const ASSESS_VI = { process: 'Quá trình', final: 'Cuối kỳ' }
 
 const nextStep = e => e.status === 'Analyzed' ? ['Xem kết quả', 'btn sm']
   : e.status === 'Draft' ? [{ online: 'Tạo bài trắc nghiệm trên Moodle', paper: 'In đề & chấm phiếu', manual: 'Nhập điểm' }[e.exam_type] || 'Mở', 'btn sm primary']
-  : e.status === 'Synced' ? ['Phân tích', 'btn sm primary']
-  : [{ online: 'Đồng bộ & phân tích', paper: 'Chấm phiếu & phân tích', manual: 'Nhập điểm & phân tích' }[e.exam_type] || 'Mở', 'btn sm primary']
+  : e.status === 'Synced' ? ['Mở kết quả', 'btn sm primary']
+  : [{ online: 'Mở kết quả', paper: 'Chấm phiếu & phân tích', manual: 'Nhập điểm & phân tích' }[e.exam_type] || 'Mở', 'btn sm primary']
 
 export default function SectionDetail() {
   const { id } = useParams()
@@ -21,13 +22,13 @@ export default function SectionDetail() {
   const cs = secs.data?.find(x => String(x.id) === id)
   const exams = useApi(`/api/class-sections/${id}/exams`)
   const students = useApi(`/api/class-sections/${id}/students`)
-  const mats = useApi(`/api/class-sections/${id}/materials`)
   const progs = useApi(`/api/class-sections/${id}/programs`)
   const [sp, setSp] = useSearchParams()
   const currentTab = sp.get('tab')
   const tab = ['materials', 'students'].includes(currentTab) ? currentTab : 'exams'
   const setTab = next => setSp(next === 'exams' ? {} : { tab: next })
   const [creating, setCreating] = useState(false)
+  const [assigning, setAssigning] = useState(false)
   const [picked, setPicked] = useState([])
   const [prog, setProg] = useState('')
   const toast = useToast()
@@ -35,7 +36,6 @@ export default function SectionDetail() {
   const moodle = useMoodleBase()
   const isAdmin = auth.user()?.role === 'admin'
   const ex = exams.data || []
-  const analyzed = ex.filter(e => e.status === 'Analyzed').length
 
   const importStudents = async file => {
     try { const r = await api.upload(`/api/class-sections/${id}/students/import`, file); toast(`Đã thêm ${r.added} SV vào lớp`); students.reload() }
@@ -63,21 +63,16 @@ export default function SectionDetail() {
               : <><ActionButton className="btn sm primary" title="Tạo khóa học mang mã lớp trên Moodle và ghi danh giảng viên + sinh viên của lớp" okMsg={r => `Đã tạo khóa học Moodle #${r.moodle_course_id}, ghi danh ${r.n_students} SV`}
                 onRun={async () => { const r = await api.post(`/api/class-sections/${id}/moodle-provision`); secs.reload(); return r }}>Tạo khóa học trên Moodle</ActionButton>{' '}<ActionButton className="btn sm" title="Tìm khóa học Moodle có tên rút gọn hoặc mã khóa học trùng mã lớp" okMsg={r => `Đã gắn với khóa học Moodle #${r.moodle_course_id}`}
                 onRun={async () => { const r = await api.post(`/api/class-sections/${id}/moodle-autolink`); secs.reload(); return r }}>Gắn Moodle theo mã lớp</ActionButton></>}</p></div>
-        <div className="row gap wrap"><Link className="btn" to={`/sections/${id}/stats`}>Thống kê lớp &amp; từng SV</Link>
+        <div className="row gap wrap">{isAdmin && cs && <button className="btn" onClick={() => setAssigning(true)}>Đổi giảng viên</button>}<Link className="btn" to={`/sections/${id}/stats`}>Thống kê lớp &amp; từng SV</Link>
           {!isAdmin && <button className="btn primary" onClick={() => setCreating(true)}>+ Tạo bài kiểm tra</button>}</div>
       </div>
-      <PageHelp id="section"><p><b>Tạo bài kiểm tra</b> → <b>lấy bài làm và phân tích</b> → xem <b>kết quả chuẩn đầu ra của lớp</b> → <b>ôn tập</b> cho sinh viên còn yếu.</p>
-      <p>Cột "Bước tiếp theo" cho biết việc nên làm với từng bài. <b>Học liệu</b> là tùy chọn để gợi ý trang cần đọc khi sinh viên làm sai.</p></PageHelp>
-      <Flow steps={[
-        !isAdmin && { label: 'Tạo bài kiểm tra', sub: 'Trực tuyến, trên giấy hoặc nhập điểm', done: ex.length > 0, onClick: () => setCreating(true) },
-        { label: 'Lấy bài làm & phân tích', sub: ex.length ? `${analyzed}/${ex.length} bài đã phân tích` : 'Mở bài → Đồng bộ & phân tích', done: analyzed > 0, on: tab === 'exams', onClick: () => setTab('exams') },
-        { label: 'Kết quả chuẩn đầu ra của lớp', sub: 'Tỷ lệ SV đạt từng CLO của lớp', done: analyzed > 0, to: `/sections/${id}/clo` },
-        { label: 'Ôn tập', sub: 'Bài riêng cho SV làm sai', to: `/sections/${id}/remedial` },
-      ]} />
+      <PageHelp id="section"><p>Mở một bài kiểm tra để phát hành hoặc xử lý bài làm. Trong <b>Kết quả</b> của bài, giảng viên có thể phân tích và công bố điểm.</p></PageHelp>
       <div className="tabs">
-        <button className={tab === 'materials' ? 'on' : ''} onClick={() => setTab('materials')}>Học liệu{mats.data?.length > 0 ? ` (${mats.data.length})` : ''}</button>
         <button className={tab === 'exams' ? 'on' : ''} onClick={() => setTab('exams')}>Bài kiểm tra ({exams.data?.length ?? 0})</button>
-        <button className={tab === 'students' ? 'on' : ''} onClick={() => setTab('students')}>Danh sách SV ({students.data?.length ?? 0})</button>
+        <button className={tab === 'students' ? 'on' : ''} onClick={() => setTab('students')}>Sinh viên ({students.data?.length ?? 0})</button>
+        <button className={tab === 'materials' ? 'on' : ''} onClick={() => setTab('materials')}>Học liệu</button>
+        <Link to={'/sections/' + id + '/clo'}>Mức đạt chuẩn đầu ra của lớp</Link>
+        <Link to={'/sections/' + id + '/remedial'}>Ôn tập</Link>
       </div>
       {tab === 'exams' && <Card>
         <Loading {...exams} />
@@ -124,6 +119,8 @@ export default function SectionDetail() {
             <td>{s.moodle_user_id ?? '—'}</td><td>{s.status === 'active' ? 'Đang học' : 'Rút HP'}</td>
             <td><Link className="btn sm" to={`/sections/${id}/students/${s.id}`} onClick={e => e.stopPropagation()}>Xem kết quả</Link></td></tr>)}</tbody></table>
       </Card>}
+      {assigning && cs && <SectionForm s={cs} lecturerOnly onClose={() => setAssigning(false)}
+        onSaved={() => { setAssigning(false); secs.reload() }} />}
       {tab === 'materials' && cs && <SectionMaterials cs={cs} canEdit={auth.user()?.role === 'lecturer'} />}
       {creating && cs && <NewExamFlow cs={cs} onClose={() => setCreating(false)} />}
     </>

@@ -45,7 +45,7 @@ def push_original(cs: ClassSection, data: bytes, filename: str, title: str, week
 
 def push_to_class(db: Session, cs: ClassSection, data: bytes, filename: str, title: str, material_type: str,
                   week: int, user_id: int | None, resource_name: str | None = None, origin_name: str | None = None,
-                  origin_hash: str | None = None, *, relevance_ok: bool = False) -> dict:
+                  origin_hash: str | None = None) -> dict:
     _ready_to_push(cs)
     digest = hashlib.sha1(data).hexdigest()
     have = db.query(SectionMaterial).filter_by(class_section_id=cs.id, content_hash=digest).first()
@@ -63,10 +63,6 @@ def push_to_class(db: Session, cs: ClassSection, data: bytes, filename: str, tit
         raise PublishError("Đã đăng lên Moodle nhưng hệ thống chưa thấy tệp (chủ đề đang ẩn, hoặc khóa đã có tệp trùng tên "
                            "nhưng nội dung khác) – kiểm tra khóa học trên Moodle rồi bấm \"Đồng bộ từ Moodle\"")
     m.material_type, m.title, m.title_custom = material_type, title.strip()[:255], True
-    if relevance_ok:
-        m.relevance_ok = True
-        if m.status == "rejected":
-            m.status, m.error = "ready", None
     if origin_hash:
         m.origin_name, m.origin_hash = (origin_name or "")[:255] or None, origin_hash
     if m.status in ("excluded", "missing"):

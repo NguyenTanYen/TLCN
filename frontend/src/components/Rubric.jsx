@@ -12,7 +12,7 @@ export function RubricsTab({ courseId, readOnly }) {
   const list = useApi(`/api/courses/${courseId}/rubrics`)
   const [edit, setEdit] = useState(null)
   const dup = id => api.post(`/api/rubrics/${id}/duplicate`).then(() => list.reload())
-  return <Card title="Rubric chấm điểm" actions={!readOnly && <button className="btn sm primary" onClick={() => setEdit('new')}>+ Tạo rubric</button>}>
+  return <Card title="Bảng tiêu chí chấm điểm" actions={!readOnly && <button className="btn sm primary" onClick={() => setEdit('new')}>+ Tạo rubric</button>}>
     <p className="muted small">Rubric là bảng tiêu chí chấm cho bài tự luận, đồ án, báo cáo, thực hành. Mỗi tiêu chí đo một chuẩn đầu ra (CLO) và có các mức (Tốt, Khá, Đạt…) quy ra % điểm.
       Khi chấm, giảng viên chỉ cần chọn mức cho từng tiêu chí; điểm và mức đạt CLO được tính tự động.</p>
     {!list.data ? <Loading {...list} /> : list.data.length === 0 ? <div className="empty"><p>Môn này chưa có rubric.</p>
@@ -80,7 +80,7 @@ export function RubricExamForm({ cs, onClose }) {
   const [f, setF] = useState({ rubric_id: '', exam_title: '', assessment_type: 'process', exam_date: '', max_score: 10 })
   const rid = f.rubric_id || list.data?.[0]?.id || ''
   return <Modal title={`Tạo bài chấm theo rubric – lớp ${cs.section_code}`} onClose={onClose}>
-    {!list.data ? <Loading {...list} /> : list.data.length === 0 ? <div className="alert amber">Môn này chưa có rubric. Vào trang môn học → thẻ "Rubric chấm điểm" để tạo trước.</div> : <>
+    {!list.data ? <Loading {...list} /> : list.data.length === 0 ? <div className="alert amber">Môn này chưa có rubric. Vào trang môn học → thẻ "Bảng tiêu chí chấm điểm" để tạo trước.</div> : <>
       <Field label="Rubric dùng để chấm"><select value={rid} onChange={e => setF({ ...f, rubric_id: e.target.value })}>
         {list.data.map(r => <option key={r.id} value={r.id}>{r.name} ({r.n_criteria} tiêu chí, {Number(r.total_points)} điểm)</option>)}</select></Field>
       <Field label="Tên bài kiểm tra"><input value={f.exam_title} onChange={e => setF({ ...f, exam_title: e.target.value })} placeholder="VD: Báo cáo đồ án giữa kỳ" /></Field>

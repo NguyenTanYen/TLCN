@@ -262,7 +262,7 @@ def class_sections(u: User = Depends(require("admin", "lecturer")), db: Session 
         return []
     lid = u.lecturer.id if u.role == "lecturer" else None
     return rows(db, """SELECT cs.id, cs.section_code, cs.course_id, c.course_code, c.course_name, cs.semester_id, s.name AS semester,
-                              s.academic_year, l.full_name AS lecturer, cs.moodle_course_id,
+                              s.academic_year, cs.lecturer_id, l.full_name AS lecturer, cs.moodle_course_id,
                               (SELECT COUNT(*) FROM enrollments e WHERE e.class_section_id=cs.id AND e.status='active') AS n_students,
                               (SELECT COUNT(*) FROM exams x WHERE x.class_section_id=cs.id) AS n_exams
                        FROM class_sections cs JOIN courses c ON c.id=cs.course_id JOIN semesters s ON s.id=cs.semester_id

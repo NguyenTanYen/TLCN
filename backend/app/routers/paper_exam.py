@@ -164,6 +164,16 @@ def _version(e: Exam, db: Session, code: str | None):
     return vs
 
 
+@router.get("/exams/{exam_id}/print.pdf")
+def print_exam(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
+    e = get_exam_for(db, u, exam_id, allow_template=True)
+    try:
+        data = paper.original_exam_pdf(e)
+    except paper.PaperError as ex:
+        raise HTTPException(409, str(ex)) from ex
+    return Response(data, media_type=PDF, headers=attachment(f"De_{e.id}_{e.exam_title}.pdf"))
+
+
 @router.get("/exams/{exam_id}/paper/exam.{fmt}")
 def exam_file(exam_id: int, fmt: str, version: str = "all", columns: Optional[int] = None,
               u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):

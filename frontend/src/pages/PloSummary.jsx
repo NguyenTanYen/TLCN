@@ -13,6 +13,7 @@ export default function PloSummary() {
   const sum = useApi(year && pg.pid ? `/api/reports/programs/${pg.pid}/plo-summary?academic_year=${year}` : null)
   const [edit, setEdit] = useState(null)
   const s = sum.data
+  const reportPath = `/api/reports/programs/${pg.pid}/bm3.xlsx?academic_year=${year}`
   const measured = s?.plos.filter(p => p.n_evaluated) || []
   return (
     <>
@@ -20,11 +21,10 @@ export default function PloSummary() {
         <div className="row gap wrap">
           <ProgramPicker {...pg} />
           <Field label="Năm học"><select value={year || ''} onChange={e => setYear(e.target.value)}>{years.map(y => <option key={y}>{y}</option>)}</select></Field>
-          <ActionButton className="btn" okMsg="Đã tính lại" onRun={async () => { await api.post(`/api/reports/programs/${pg.pid}/recompute`); sum.reload() }}>Tính lại</ActionButton>
-          <ActionButton className="btn primary" disabled={!year} onRun={() => api.download(`/api/reports/programs/${pg.pid}/bm3.xlsx?academic_year=${year}`, 'BM2_BM3.xlsx')}>⬇ Xuất BM2/BM3 (.xlsx)</ActionButton>
-          <ActionButton className="btn" disabled={!year} onRun={() => api.download(`/api/reports/programs/${pg.pid}/bm2.docx?academic_year=${year}`, `BM2_${year}.docx`)}>⬇ Xuất BM2 (.docx)</ActionButton>
+          <ActionButton className="btn" okMsg="Đã cập nhật kết quả chương trình" onRun={async () => { await api.post(`/api/reports/programs/${pg.pid}/recompute`); sum.reload() }}>Cập nhật kết quả</ActionButton>
+          <button className="btn primary" disabled={!year || !pg.pid} onClick={() => setEdit('export')}>Xuất biểu mẫu</button>
         </div></div>
-      <PageHelp id="plosummary"><p>Chọn chương trình đào tạo và năm học, bấm <b>Tính lại</b> để cập nhật. Bảng cho biết tỷ lệ đạt từng chuẩn đầu ra chương trình (PLO) so với chỉ tiêu. Dùng nút Xuất để tải biểu mẫu BM2, BM3.</p></PageHelp>
+      <PageHelp id="plosummary"><p>Chọn chương trình đào tạo và năm học, bấm <b>Cập nhật kết quả</b> để tính theo dữ liệu mới. Bảng cho biết tỷ lệ đạt từng chuẩn đầu ra chương trình (PLO) so với chỉ tiêu. Dùng nút Xuất để tải biểu mẫu BM2, BM3.</p></PageHelp>
       <Loading {...sum} />
       {s && <>
         <div className="stats">
@@ -45,7 +45,14 @@ export default function PloSummary() {
               <td>{p.n_evaluated ? <button className="btn sm" onClick={() => setEdit(p)}>Nhận xét</button> : null}</td></tr>)}</tbody></table>
         </Card>
       </>}
-      {edit && <Narr plo={edit} year={year} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); sum.reload() }} />}
+      {edit === 'export' ? <Modal title={`Xuất biểu mẫu · ${year}`} onClose={() => setEdit(null)}>
+        <div className="stack">
+          <ActionButton className="btn" onRun={() => api.download(`${reportPath}&form=bm3b`, `BM3B_${year}.xlsx`)}>BM 3B · Kế hoạch đo từng chuẩn đầu ra</ActionButton>
+          <ActionButton className="btn" onRun={() => api.download(`${reportPath}&form=bm3c`, `BM3C_${year}.xlsx`)}>BM 3C · Kết quả tổng hợp theo PI</ActionButton>
+          <ActionButton className="btn" onRun={() => api.download(reportPath, `BM2_BM3_${year}.xlsx`)}>BM 2, BM 3B và BM 3C (.xlsx)</ActionButton>
+          <ActionButton className="btn" onRun={() => api.download(`/api/reports/programs/${pg.pid}/bm2.docx?academic_year=${year}`, `BM2_${year}.docx`)}>BM 2 (.docx)</ActionButton>
+        </div>
+      </Modal> : edit && <Narr plo={edit} year={year} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); sum.reload() }} />}
     </>
   )
 }

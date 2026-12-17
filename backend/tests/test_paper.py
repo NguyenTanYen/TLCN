@@ -279,3 +279,18 @@ def test_demo_bai_giay_cham_tren_he_thong_va_sinh_vien_xem_lai(client, gv):
         c.execute(text("DELETE FROM exam_attempts WHERE exam_id=:e"), {"e": eid})
         c.execute(text("DELETE FROM exams WHERE id=:e"), {"e": eid})
     db = SessionLocal(); results.recompute_class_section(db, 1); db.close()
+def test_print_original_template_before_assigning_a_class(client, gv, gv_other):
+    source = client.get("/api/exams/2", headers=gv).json()
+    res = client.post("/api/exams", headers=gv, json={
+        "course_id": source["course_id"], "exam_title": "Đề in trước khi giao lớp", "exam_type": "paper",
+        "duration_minutes": 35, "items": [{"question_id": q["question_id"], "points": 1} for q in source["questions"][:2]],
+    })
+    assert res.status_code in (200, 201), res.text
+    path = f"/api/exams/{res.json()['id']}/print.pdf"
+    assert client.get(path, headers=gv_other).status_code == 403
+    pdf = client.get(path, headers=gv)
+    assert pdf.status_code == 200 and pdf.headers["content-type"] == "application/pdf"
+    with fitz.open(stream=pdf.content, filetype="pdf") as doc:
+        page = doc[0].get_text()
+        assert source["course_code"] in page and "35 phút" in page
+        assert "Câu 1" in page and "A." in page and "MÃ ĐỀ:" not in page

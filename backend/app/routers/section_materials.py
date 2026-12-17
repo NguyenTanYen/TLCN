@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..deps import check_section_access, lecturer_only, require
 from ..models import SectionMaterial, User
-from ..services.rag import convert, duplicate, index, ingest, moodle_files, publish, relevance, search, sync
+from ..services.rag import convert, duplicate, index, ingest, moodle_files, publish, search, sync
 
 router = APIRouter(prefix="/api/class-sections", tags=["Học liệu (RAG)"])
 
@@ -72,13 +72,12 @@ def list_materials(cs_id: int, db: Session = Depends(get_db), u: User = Depends(
     chosen = db.query(SectionMaterial).filter_by(class_section_id=cs_id).order_by(SectionMaterial.id).all()
     by_hash = {m.content_hash: m for m in chosen}
     files = moodle_files.list_course_files(db, int(cs.moodle_course_id)) if cs.moodle_course_id else []
-    rel = relevance.assess(db, cs_id)
     dup = duplicate.duplicates(db, cs_id)
     return {"moodle_course_id": cs.moodle_course_id,
             "moodle_files": [{**f, "material_id": by_hash[f["content_hash"]].id if f["content_hash"] in by_hash else None,
                               "material_status": by_hash[f["content_hash"]].status if f["content_hash"] in by_hash else None}
                              for f in files],
-            "materials": [{**_material(m), "relevance": rel.get(m.id), "duplicate": dup.get(m.id)} for m in chosen]}
+            "materials": [{**_material(m), "duplicate": dup.get(m.id)} for m in chosen]}
 
 
 @router.get("/{cs_id}/materials/search")
@@ -144,20 +143,6 @@ def reindex_material(cs_id: int, material_id: int, db: Session = Depends(get_db)
     if m.source != "moodle" or m.status not in ("ready", "failed", "rejected"):
         raise HTTPException(409, "Chỉ nạp lại được học liệu từ Moodle đã nạp xong hoặc bị lỗi")
     m.status, m.error = "pending", None
-    db.commit()
-    index.enqueue(cs_id)
-    return _material(m)
-
-
-@router.post("/{cs_id}/materials/{material_id}/accept")
-def accept_material(cs_id: int, material_id: int, db: Session = Depends(get_db), u: User = Depends(lecturer_only)):
-    check_section_access(db, u, cs_id)
-    m = db.get(SectionMaterial, material_id)
-    if not m or m.class_section_id != cs_id:
-        raise HTTPException(404, "Không tìm thấy học liệu của lớp học phần này")
-    if m.status != "rejected" and (m.status != "ready" or relevance.verdict(db, m) is None):
-        raise HTTPException(409, "Chỉ xác nhận học liệu đang được cảnh báo không đúng môn")
-    m.status, m.error, m.relevance_ok = "ready", None, True
     db.commit()
     index.enqueue(cs_id)
     return _material(m)
@@ -233,17 +218,14 @@ async def upload_material(cs_id: int, file: UploadFile = File(...), title: str =
     except index.MaterialError:
         passages = []
     by_page: dict[int, list[str]] = {}
-    bodies: dict[int, list[str]] = {}
     for ps in passages:
         if ps.body.strip():
             by_page.setdefault(ps.page, []).append(f"{ps.title} {ps.body}")
-            bodies.setdefault(ps.page, []).append(ps.body)
     texts = [" ".join(v) for v in by_page.values()]
-    warn_topic = relevance.check_upload(db, cs_id, texts, body_pages=[" ".join(v) for v in bodies.values()]) if texts else None
     sh = duplicate.shingles(texts) if texts else frozenset()
     ttl = (title.strip() or name.rsplit(".", 1)[0])[:255]
     if not confirm:
-        found = [warn_topic] if warn_topic else []
+        found = []
         for cs in targets:
             if sh and (hit := duplicate.find(db, cs.id, sh)):
                 found.append(f"Lớp {cs.section_code}: nội dung trùng {hit[1]:.0%} với học liệu \u201c{hit[0].title}\u201d đã có trong lớp "
@@ -253,13 +235,12 @@ async def upload_material(cs_id: int, file: UploadFile = File(...), title: str =
 
     def push(cs):
         if original is None:
-            out = publish.push_to_class(db, cs, data, name, ttl, material_type, max(0, week), u.id,
-                                        relevance_ok=bool(warn_topic))
+            out = publish.push_to_class(db, cs, data, name, ttl, material_type, max(0, week), u.id)
         else:
             odata, oname, ohash = original
             out = publish.push_to_class(db, cs, data, convert.pdf_name(oname), ttl, material_type, max(0, week), u.id,
                                         resource_name=ttl[:250 - len(convert.PDF_SUFFIX)] + convert.PDF_SUFFIX,
-                                        origin_name=oname, origin_hash=ohash, relevance_ok=bool(warn_topic))
+                                        origin_name=oname, origin_hash=ohash)
             try:
                 publish.push_original(cs, odata, oname, ttl, max(0, week))
                 out["note"] += " (đã đổi sang PDF, kèm tệp gốc)"

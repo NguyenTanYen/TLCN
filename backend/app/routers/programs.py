@@ -295,7 +295,7 @@ def syllabus(cid: int, version: Optional[int] = None, db: Session = Depends(get_
             pi["clos"] = [m for m in pimaps if m["pi_id"] == pi["id"]]
             pi["covered"] = pi["id"] in covered
     lid = u.lecturer.id if u.role == "lecturer" and u.lecturer else None
-    sections = rows(db, """SELECT cs.id, cs.section_code, cs.moodle_course_id, s.name AS semester, s.academic_year, l.full_name AS lecturer,
+    sections = rows(db, """SELECT cs.id, cs.course_id, cs.semester_id, cs.lecturer_id, cs.section_code, cs.moodle_course_id, s.name AS semester, s.academic_year, l.full_name AS lecturer,
                                   cs.lecturer_id = :l AS mine,
                                   (SELECT COUNT(*) FROM enrollments e WHERE e.class_section_id=cs.id AND e.status='active') AS n_students,
                                   (SELECT COUNT(*) FROM exams x WHERE x.class_section_id=cs.id) AS n_exams

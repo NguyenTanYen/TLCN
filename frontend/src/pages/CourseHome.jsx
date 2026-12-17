@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { PdfPreview } from '../components/PdfPreview'
 import { PageHelp } from '../components/Help'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, auth, fmtPct, STATUS_VI } from '../api'
-import { Achieved, ActionButton, Badge, Card, Crumbs, Field, Flow, Loading, Modal } from '../components/ui'
+import { Achieved, ActionButton, Badge, Card, Crumbs, Field, Loading, Modal } from '../components/ui'
 import { DeployDialog, NewExamFlow, TYPE_VI } from '../components/NewExam'
 import { useApi } from '../hooks'
 import { openMoodle, useMoodleBase } from '../moodle'
@@ -34,24 +35,20 @@ export default function CourseHome() {
         {!isAdmin && <button className="btn primary" onClick={() => setCreating(true)}>+ Tạo bài kiểm tra</button>}
       </div>
     </div>
-    <PageHelp id="course"><p>Trang này gom mọi việc của một môn. Làm lần lượt theo các bước ở dưới: xem <b>đề cương</b>, chọn <b>lớp học phần</b> để tạo bài kiểm tra, rồi xem <b>kết quả chuẩn đầu ra</b> của môn.</p>
-      <p>Chuẩn đầu ra môn học (CLO) là những điều sinh viên phải làm được sau khi học xong môn. Xem thêm ở <a href="/huong-dan">Hướng dẫn sử dụng</a>.</p></PageHelp>
-    {s && <Flow steps={(isAdmin ? [
-      ['setup', 'Thiết lập học phần', 'Chương, CLO, ánh xạ PI', s.clos.length > 0 && s.outlines.length > 0],
-      ['syllabus', 'Đề cương chi tiết', s.doc ? `Phiên bản ${s.doc.version_no}: ${s.doc.status_label}` : 'Chưa soạn', s.doc?.status === 'approved'],
-      ['sections', `Lớp học phần (${s.sections.length})`, 'Chọn lớp, gán giảng viên', s.sections.length > 0],
-      ['results', 'Kết quả chuẩn đầu ra của môn', 'Theo từng học kỳ, gộp các lớp', s.clo_summary.length > 0],
-    ] : [
-      ['syllabus', 'Đề cương chi tiết', 'Bộ môn ban hành – xem CLO, cách đánh giá', s.doc?.status === 'approved'],
-      ['sections', `Lớp học phần (${s.sections.length})`, 'Chọn lớp → tạo bài kiểm tra, phân tích', s.sections.some(x => x.n_exams > 0)],
-      ['results', 'Kết quả chuẩn đầu ra của môn', 'Tổng hợp mọi lớp theo học kỳ', s.clo_summary.length > 0],
-    ]).map(([k, label, sub, done]) => ({ tab: true, label, sub, done, on: tab === k, onClick: () => setSp({ tab: k }) }))}
-      extra={<>{!isAdmin && (cex.data?.exams.length > 0 || tab === 'exams') &&
-        <button role="tab" aria-selected={tab === 'exams'} className={`btn sm ${tab === 'exams' ? 'on' : 'ghost'}`} onClick={() => setSp({ tab: 'exams' })}>Đề dùng chung ({cex.data?.exams.length ?? 0})</button>}
-        <button role="tab" aria-selected={tab === 'rubrics'} className={`btn sm ${tab === 'rubrics' ? 'on' : 'ghost'}`} onClick={() => setSp({ tab: 'rubrics' })}
-          title="Bảng tiêu chí chấm đồ án, báo cáo, thực hành">Rubric chấm điểm</button>
-        <button role="tab" aria-selected={tab === 'combine'} className={`btn sm ${tab === 'combine' ? 'on' : 'ghost'}`} onClick={() => setSp({ tab: 'combine' })}
-          title="Chọn bài kiểm tra nào được tính khi đo CLO của môn">Chọn bài tính vào kết quả</button></>} />}
+    <PageHelp id="course"><p>Mở <b>Lớp học phần</b> để làm việc với một lớp. Mở <b>Mức đạt chuẩn đầu ra</b> để xem số liệu chung của môn theo học kỳ.</p></PageHelp>
+    {s && <div className="tabs course-tabs" role="tablist" aria-label="Mục của học phần">
+      {[
+        ['syllabus', 'Đề cương chi tiết'],
+        ['sections', isAdmin ? 'Lớp & giảng viên' : 'Lớp học phần'],
+        !isAdmin && ['exams', 'Đề dùng cho nhiều lớp'],
+        ['rubrics', 'Bảng tiêu chí chấm điểm'],
+        ['results', 'Mức đạt chuẩn đầu ra'],
+        ['combine', 'Tổng hợp nhiều bài kiểm tra'],
+        isAdmin && ['setup', 'Thiết lập học phần'],
+      ].filter(Boolean).map(([key, label]) => <button type="button" key={key} role="tab"
+        aria-selected={tab === key} className={tab === key ? 'on' : ''}
+        onClick={() => setSp({ tab: key })}>{label}</button>)}
+    </div>}
     <Loading {...syl} />
     {s && tab === 'syllabus' && <Syllabus s={s} isAdmin={isAdmin} onEdit={() => setSp({ tab: 'setup' })} setVer={setVer} reload={syl.reload} />}
     {s && tab === 'sections' && <SectionsTab s={s} isAdmin={isAdmin} reload={syl.reload} />}
@@ -169,7 +166,7 @@ export function Syllabus({ s, isAdmin, onEdit, setVer, reload }) {
       return <div key={t}><b className="small">{label}</b>{r.length ? <ol className="refs">{r.map(x => <li key={x.id}>{x.citation}</li>)}</ol> : <p className="muted">—</p>}</div> })}
     {text(11, 'course_policy')}
   </Card>
-  {preview && <PdfPreview url={pdfUrl} fileName={`DeCuong_${s.course_code}.pdf`} onClose={() => setPreview(false)} />}
+  {preview && <PdfPreview title="Xem trước đề cương" url={pdfUrl} fileName={`DeCuong_${s.course_code}.pdf`} onClose={() => setPreview(false)} />}
   {dlg?.kind === 'general' && <GeneralForm s={s} onClose={() => setDlg(null)} onSaved={done} />}
   {dlg?.kind === 'text' && <TextForm s={s} field={dlg.field} onClose={() => setDlg(null)} onSaved={done} />}
   {dlg?.kind === 'assess' && <AssessmentsForm s={s} onClose={() => setDlg(null)} onSaved={done} />}
@@ -188,7 +185,7 @@ function SectionsTab({ s, isAdmin, reload }) {
   return <Card title={isAdmin ? 'Các lớp học phần của môn' : 'Các lớp bạn phụ trách'} actions={<>
     <ActionButton className="btn sm" title="Lớp chưa gắn được tự gắn với khóa học Moodle trùng mã lớp; lớp đã gắn được cập nhật danh sách SV đang ghi danh" okMsg={r => r.sections.map(x => `${x.section_code}: ${x.status}${x.added_students ? `, +${x.added_students} SV` : ''}`).join(' · ') || 'Không có lớp'}
       onRun={async () => { const r = await api.post(`/api/courses/${s.id}/moodle-sync-sections`); reload(); return r }}>⟳ Cập nhật lớp từ Moodle</ActionButton>
-    {isAdmin && <button className="btn sm primary" onClick={() => setForm({ course_id: s.id })}>+ Lớp HP</button>}</>}>
+    {isAdmin && <button className="btn sm primary" onClick={() => setForm({ course_id: s.id })}>+ Thêm lớp và phân công giảng viên</button>}</>}>
     {sems.length > 0 && <div className="row gap mb"><Field label="Học kỳ"><select value={sem} onChange={e => setSem(e.target.value)}>
       <option value="">Tất cả học kỳ ({s.sections.length} lớp)</option>
       {sems.map(x => <option key={x} value={x}>{x} ({s.sections.filter(y => y.semester === x).length} lớp)</option>)}</select></Field></div>}
@@ -196,10 +193,11 @@ function SectionsTab({ s, isAdmin, reload }) {
       <tbody>{shown.map(x => <tr key={x.id} className="clickable" onClick={() => nav(`/sections/${x.id}`)}><td><Link to={`/sections/${x.id}`} onClick={e => e.stopPropagation()}><b>{x.section_code}</b></Link></td><td>{x.semester}</td><td>{x.lecturer}</td>
         <td>{x.n_students}</td><td>{x.n_exams}</td>
         <td>{x.moodle_course_id ? <a href={moodle && `${moodle}/course/view.php?id=${x.moodle_course_id}`} onClick={e => { e.preventDefault(); openMoodle(`/course/view.php?id=${x.moodle_course_id}`) }}>Khóa học #{x.moodle_course_id} ↗</a> : <span className="muted">chưa gắn</span>}</td>
-        <td className="row gap">{x.n_exams > 0 && <Link className="btn sm ghost" to={`/sections/${x.id}/clo`} onClick={e => e.stopPropagation()}>Kết quả CĐR</Link>}<span className="chev" aria-hidden="true">›</span></td></tr>)}</tbody></table>
+        <td className="row gap wrap">{isAdmin && <button className="btn sm" onClick={e => { e.stopPropagation(); setForm(x) }}>Đổi giảng viên</button>}
+          {x.n_exams > 0 && <Link className="btn sm ghost" to={`/sections/${x.id}/clo`} onClick={e => e.stopPropagation()}>Kết quả CĐR</Link>}</td></tr>)}</tbody></table>
     {!s.sections.length && <p className="muted">Chưa có lớp học phần.</p>}
     {!isAdmin && s.sections.length > 0 && <p className="next-hint mt">Bước tiếp theo: bấm vào một lớp để tạo bài kiểm tra cho lớp, đồng bộ bài làm và xem kết quả CĐR.</p>}
-    {form && <SectionForm s={form} onClose={() => setForm(null)} onSaved={() => { setForm(null); reload() }} />}
+    {form && <SectionForm s={form} fixedCourse lecturerOnly={!!form.id} onClose={() => setForm(null)} onSaved={() => { setForm(null); reload() }} />}
   </Card>
 }
 
@@ -215,7 +213,7 @@ function ExamsTab({ data, onNew }) {
         <td>{e.deployments.length ? e.deployments.map(x => <Link key={x.exam_id} to={`/exams/${x.exam_id}`} className="chip-l" title={`${x.semester} · ${STATUS_VI[x.status]}`}>
           {x.section_code} <Badge tone={x.status === 'Analyzed' ? 'green' : x.status === 'Draft' ? 'gray' : 'blue'}>{STATUS_VI[x.status]}</Badge></Link>)
           : <span className="muted small">Chưa giao lớp nào</span>}</td>
-        <td><div className="row gap"><button className="btn sm primary" onClick={() => setDep(e)}>Giao cho lớp HP / Xuất</button>
+        <td><div className="row gap"><button className="btn sm primary" onClick={() => setDep(e)}>Giao cho lớp</button>
           <Link className="btn sm" to={`/exams/${e.id}`}>Mở</Link></div></td></tr>)}</tbody></table>
       : <div className="empty"><p>Chưa có đề nào của môn.</p><button className="btn primary" onClick={onNew}>+ Tạo bài kiểm tra</button></div>}
     {dep && <DeployDialog e={dep} onClose={() => setDep(null)} onDone={data.reload} />}
@@ -282,26 +280,4 @@ function ProgRow({ p, m, courseId, onSaved }) {
       { course_id: courseId, semester_no: f.semester_no === '' ? null : Number(f.semester_no), knowledge_block: f.knowledge_block || null, is_elective: f.is_elective }); onSaved() }}>{m ? 'Lưu' : '+ Thêm'}</ActionButton>
       {m && <ActionButton className="btn sm ghost" confirm={`Bỏ học phần khỏi ${p.code}? Ma trận PI của học phần trong CTĐT này cũng bị xóa.`} okMsg="Đã bỏ"
         onRun={async () => { await api.del(`/api/programs/${p.id}/courses/${courseId}`); onSaved() }}>✕</ActionButton>}</td></tr>
-}
-
-function PdfPreview({ url, fileName, onClose }) {
-  const [f, setF] = useState(null)
-  const [err, setErr] = useState('')
-  const ref = useRef(null)
-  useEffect(() => {
-    let u = ''
-    api.blob(url, fileName).then(r => { u = URL.createObjectURL(r.blob); setF({ src: u, blob: r.blob, name: r.name }) }).catch(e => setErr(e.message || 'Không tạo được bản xem trước'))
-    return () => { if (u) URL.revokeObjectURL(u) }
-  }, [url, fileName])
-  const save = () => { const a = document.createElement('a'); a.href = f.src; a.download = f.name; a.click() }
-  const print = () => { try { ref.current.contentWindow.focus(); ref.current.contentWindow.print() } catch { window.open(f.src, '_blank') } }
-  return <Modal title="Xem trước đề cương (khổ A4, mẫu in để ký)" onClose={onClose} wide>
-    {err ? <p className="err">{err}</p> : !f ? <Loading /> : <>
-      <iframe ref={ref} title="Xem trước đề cương" src={f.src} style={{ width: '100%', height: '70vh', border: '1px solid var(--line, #d0d5dd)', borderRadius: 8 }} />
-      <div className="row gap" style={{ marginTop: 12, justifyContent: 'flex-end' }}>
-        <button className="btn" onClick={save}>⬇ Tải PDF</button>
-        <button className="btn primary" onClick={print}>🖶 In</button>
-        <button className="btn ghost" onClick={onClose}>Đóng</button>
-      </div></>}
-  </Modal>
 }

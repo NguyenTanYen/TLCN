@@ -17,7 +17,7 @@ test.afterEach(() => H.saveState(S))
 
 test('AD1 – Bộ môn đăng nhập; sai mật khẩu bị từ chối', async ({ page, browser }) => {
   await test.step('Bước 1: menu của Bộ môn có đủ các mục quản trị', async () => {
-    for (const item of ['Tổng quan', 'Chương trình đào tạo', 'Học phần', 'Lớp học phần', 'Kế hoạch đo chỉ báo (PI)', 'Kết quả chương trình (PLO)', 'Kết nối Moodle'])
+    for (const item of ['Tổng quan', 'Chương trình đào tạo', 'Học phần', 'Lớp học phần', 'Kế hoạch đánh giá chuẩn đầu ra', 'Kết quả chuẩn đầu ra chương trình', 'Kết nối Moodle'])
       await expect(nav(page, item)).toBeVisible()
   })
   await test.step('Bước 1b: Tổng quan hiện danh sách kiểm tra thiết lập (6 mục) với nút dẫn tới trang cần làm', async () => {
@@ -47,7 +47,7 @@ test('AD1b – SSO: admin Moodle bấm "Phân tích CĐR" → vào thẳng hệ 
   })
   await test.step('Bước 3: hệ thống nhận vé, tự đăng nhập và hiện menu của Bộ môn', async () => {
     await p.waitForURL(url => url.origin === new URL(H.APP).origin, { timeout: 20000 })
-    await expect(nav(p, 'Kế hoạch đo chỉ báo (PI)')).toBeVisible()
+    await expect(nav(p, 'Kế hoạch đánh giá chuẩn đầu ra')).toBeVisible()
   })
   await p.context().close()
 })
@@ -196,9 +196,9 @@ test('AD4 – Thêm chương (Enter để lưu), CLO gắn PI, chi tiết chươ
 })
 
 test('AD5 – Mở lớp HP cho giảng viên Nguyễn Thành Sơn (HKII 24-25)', async ({ page }) => {
-  await test.step('Bước 1: trang môn → thẻ Lớp học phần → "+ Lớp HP"', async () => {
+  await test.step('Bước 1: mở mục Lớp & giảng viên rồi thêm lớp', async () => {
     await goto(page, `/courses/${S.cid}?tab=sections`)
-    await page.getByRole('button', { name: '+ Lớp HP' }).click()
+    await page.getByRole('button', { name: '+ Thêm lớp và phân công giảng viên' }).click()
   })
   await test.step('Bước 2: chọn HKII 24-25, nhập mã lớp, chọn GV phụ trách → Lưu', async () => {
     const m = modal(page)
@@ -316,7 +316,7 @@ test('AD6 – Soạn đề cương, chặn tỷ trọng ≠ 100%, duyệt, tạo
 
 test('AD7 – Kế hoạch đo PI7.1 tại môn (không chọn CLO → lấy CLO gắn đúng PI); phân công đánh giá PI', async ({ page }) => {
   await test.step('Bước 1: menu Kế hoạch đo PI → chọn CTĐT KTDL-2026', async () => {
-    await nav(page, 'Kế hoạch đo chỉ báo (PI)').click()
+    await nav(page, 'Kế hoạch đánh giá chuẩn đầu ra').click()
     await pick(page.getByLabel('Chương trình đào tạo').first(), 'KTDL-2026')
   })
   await test.step('Bước 2: xóa kế hoạch PI7.1 cũ của các lần kiểm thử trước (môn mã UI…) – mỗi PI chỉ 1 kế hoạch/học kỳ', async () => {
@@ -360,24 +360,24 @@ test('AD7 – Kế hoạch đo PI7.1 tại môn (không chọn CLO → lấy CLO
 
 test('AD8 – Tổng hợp PLO: Tính lại, mở nhận xét PLO, xuất BM2/BM3 (.xlsx) và BM2 (.docx)', async ({ page }) => {
   await test.step('Bước 1: menu Tổng hợp PLO → CTĐT KTDL-2026 (có kết quả demo) → năm 2024-2025 → Tính lại', async () => {
-    await nav(page, 'Kết quả chương trình (PLO)').click()
+    await nav(page, 'Kết quả chuẩn đầu ra chương trình').click()
     await pick(page.getByLabel('Chương trình đào tạo').first(), 'KTDL-2026 –')
     await pick(page.getByLabel('Năm học'), '2024-2025')
-    await page.getByRole('button', { name: 'Tính lại' }).click()
-    await toast(page, 'Đã tính lại')
+    await page.getByRole('button', { name: 'Cập nhật kết quả' }).click()
+    await toast(page, 'Đã cập nhật kết quả chương trình')
   })
   await test.step('Bước 2: bấm "Nhận xét" của PLO đầu tiên → hộp thoại nhận xét mở → đóng', async () => {
     await card(page, 'Kết quả đo lường các CĐR').getByRole('button', { name: 'Nhận xét' }).first().click()
     await expect(modal(page)).toBeVisible()
     await modal(page).getByRole('button', { name: 'Đóng' }).click()
   })
-  await test.step('Bước 3: "⬇ Xuất BM2/BM3 (.xlsx)" và "⬇ Xuất BM2 (.docx)" → tải được tệp', async () => {
-    let dl = page.waitForEvent('download')
-    await page.getByRole('button', { name: 'Xuất BM2/BM3 (.xlsx)' }).click()
-    expect((await dl).suggestedFilename()).toMatch(/\.xlsx$/)
-    dl = page.waitForEvent('download')
-    await page.getByRole('button', { name: 'Xuất BM2 (.docx)' }).click()
-    expect((await dl).suggestedFilename()).toMatch(/\.docx$/)
+  await test.step('Bước 3: tải riêng BM 3B, BM 3C và tải BM 2', async () => {
+    await page.getByRole('button', { name: 'Xuất biểu mẫu' }).click()
+    for (const [name, file] of [['BM 3B', /^BM3B_.*\.xlsx$/], ['BM 3C', /^BM3C_.*\.xlsx$/], ['BM 2 (.docx)', /^BM2_.*\.docx$/]]) {
+      const dl = page.waitForEvent('download')
+      await modal(page).getByRole('button', { name }).first().click()
+      expect((await dl).suggestedFilename()).toMatch(file)
+    }
   })
 })
 

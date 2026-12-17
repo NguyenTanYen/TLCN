@@ -198,25 +198,25 @@ export function CourseForm({ onClose, onSaved }) {
   </Modal>
 }
 
-export function SectionForm({ s, onClose, onSaved }) {
+export function SectionForm({ s, onClose, onSaved, fixedCourse = false, lecturerOnly = false }) {
   const sems = useApi('/api/semesters').data
   const lecs = useApi('/api/lecturers').data
-  const courses = useApi('/api/courses').data
+  const courses = useApi(fixedCourse || lecturerOnly ? null : '/api/courses').data
   const [f, setF] = useState({ course_id: s.course_id, semester_id: s.semester_id || '', lecturer_id: s.lecturer_id || '', section_code: s.section_code || '' })
-  useEffect(() => { if (!f.semester_id && sems?.length) setF(x => ({ ...x, semester_id: sems[0].id })) }, [sems])
+  useEffect(() => { if (!f.semester_id && sems?.length) setF(x => ({ ...x, semester_id: sems[0].id })) }, [sems, f.semester_id])
   useEffect(() => {
     if (s.id && !f.lecturer_id && lecs) { const l = lecs.find(x => x.full_name === s.lecturer); if (l) setF(x => ({ ...x, lecturer_id: l.id })) }
   }, [lecs])
   const body = () => ({ ...f, course_id: Number(f.course_id), semester_id: Number(f.semester_id), lecturer_id: Number(f.lecturer_id) })
-  return <Modal title={s.id ? `Sửa lớp ${s.section_code}` : 'Thêm lớp học phần'} onClose={onClose}>
-    <Field label="Môn học"><CourseSelect courses={courses} value={f.course_id} onChange={v => setF({ ...f, course_id: v })} /></Field>
-    <div className="row gap">
+  return <Modal title={lecturerOnly ? `Đổi giảng viên · ${s.section_code}` : s.id ? `Sửa lớp ${s.section_code}` : 'Thêm lớp và phân công giảng viên'} onClose={onClose}>
+    {!fixedCourse && !lecturerOnly && <Field label="Môn học"><CourseSelect courses={courses} value={f.course_id} onChange={v => setF({ ...f, course_id: v })} /></Field>}
+    {!lecturerOnly && <div className="row gap">
       <Field label="Học kỳ"><select value={f.semester_id} onChange={e => setF({ ...f, semester_id: e.target.value })}>{sems?.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
       <Field label="Mã lớp học phần"><input value={f.section_code} onChange={e => setF({ ...f, section_code: e.target.value })} placeholder="VD BDES333877_01" /></Field>
-    </div>
+    </div>}
     <Field label="Giảng viên phụ trách"><LecturerSelect lecturers={lecs} value={f.lecturer_id} onChange={v => setF({ ...f, lecturer_id: v })} /></Field>
     <div className="row gap"><span className="grow" />
-      {s.id && <ActionButton className="btn danger" confirm={`Xóa lớp ${s.section_code}?`} okMsg="Đã xóa" onRun={async () => { await api.del(`/api/class-sections/${s.id}`); onSaved() }}>Xóa lớp</ActionButton>}
+      {s.id && !lecturerOnly && <ActionButton className="btn danger" confirm={`Xóa lớp ${s.section_code}?`} okMsg="Đã xóa" onRun={async () => { await api.del(`/api/class-sections/${s.id}`); onSaved() }}>Xóa lớp</ActionButton>}
       <ActionButton className="btn primary" disabled={!f.semester_id || !f.lecturer_id || f.section_code.trim().length < 2} okMsg="Đã lưu lớp học phần"
         onRun={async () => { s.id ? await api.put(`/api/class-sections/${s.id}`, body()) : await api.post('/api/class-sections', body()); onSaved() }}>Lưu</ActionButton></div>
   </Modal>

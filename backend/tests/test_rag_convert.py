@@ -170,13 +170,10 @@ def _up(client, gv, cs, data, name, **f):
 
 
 @needs_office
-def test_off_topic_office_file_waits_for_the_lecturer_and_is_posted_only_when_confirmed(client, gv, section, moodle):
+def test_office_file_posts_without_topic_confirmation(client, gv, section, moodle):
     data = _pptx([("Giải tích", "Đạo hàm và tích phân của hàm một biến.")])
     r = _up(client, gv, section, data, "toan.pptx")
-    body = r.json()
-    assert r.status_code == 200 and body["needs_confirm"] and "không thuộc môn" in body["warnings"][0], r.text
-    assert moodle == []
-    r = _up(client, gv, section, data, "toan.pptx", confirm="true")
+    assert r.status_code == 200 and not r.json().get("needs_confirm"), r.text
     res = r.json()["results"][0]
     assert r.status_code == 200 and res["ok"], r.text
     assert [p["filename"] for p in moodle] == ["toan (bản PDF).pdf", "toan.pptx"]
@@ -187,13 +184,9 @@ def deck():
     return _pptx([("Mô hình quan hệ", LINE), ("Chuẩn hóa", "Nội dung chuẩn hóa dữ liệu quan hệ.")])
 
 
-@pytest.fixture
-def on_topic(monkeypatch):
-    monkeypatch.setattr(relevance, "check_upload", lambda *a, **k: None)
-
 
 @needs_office
-def test_upload_pptx_posts_pdf_then_original_and_records_origin(client, gv, section, moodle, on_topic, deck):
+def test_upload_pptx_posts_pdf_then_original_and_records_origin(client, gv, section, moodle, deck):
     r = _up(client, gv, section, deck, "Bài 1.pptx", title="Bài 1 – Mô hình quan hệ")
     assert r.status_code == 200, r.text
     res = r.json()["results"][0]
@@ -211,7 +204,7 @@ def test_upload_pptx_posts_pdf_then_original_and_records_origin(client, gv, sect
 
 
 @needs_office
-def test_same_office_file_is_not_posted_twice(client, gv, section, moodle, on_topic, deck):
+def test_same_office_file_is_not_posted_twice(client, gv, section, moodle, deck):
     r = _up(client, gv, section, deck, "Bài 1 bản sao.pptx")
     res = r.json()["results"][0]
     assert r.status_code == 200 and not res["ok"], res
