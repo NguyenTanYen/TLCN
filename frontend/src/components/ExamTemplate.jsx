@@ -4,6 +4,7 @@ import { api, coursesLabel, STATUS_VI } from '../api'
 import { ActionButton, Badge, Card, Crumbs, Stat } from './ui'
 import { PrintExam } from './PdfPreview'
 import { DeployDialog, TYPE_VI } from './NewExam'
+import ExamQuestions from './ExamQuestions'
 
 export default function ExamTemplate({ e, reload }) {
   const nav = useNavigate()
@@ -25,9 +26,7 @@ export default function ExamTemplate({ e, reload }) {
     </div>
     <div className="grid2">
       <Card title={`Nội dung đề (${e.questions.length} ${e.exam_type === 'manual' ? 'câu/ý' : 'câu'} · tổng ${total} điểm thô)`}>
-        <div className="scroll"><table className="tbl compact"><thead><tr><th>#</th><th>{e.exam_type === 'manual' ? 'Câu / ý chấm điểm' : 'Câu hỏi'}</th><th>CLO</th><th className="num-c">Điểm</th></tr></thead>
-          <tbody>{e.questions.map(q => <tr key={q.question_id} className={q.is_cancelled ? 'cancel' : ''}><td>{q.order_index}</td>
-            <td className="wrap-cell">{q.content}</td><td>{q.clos}</td><td className="num-c">{q.points}</td></tr>)}</tbody></table></div>
+        <div className="scroll"><ExamQuestions questions={e.questions} manual={e.exam_type === 'manual'} /></div>
       </Card>
       <div className="stack">
         <div className="stats two">

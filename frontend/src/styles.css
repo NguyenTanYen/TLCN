@@ -550,6 +550,18 @@ body { background: var(--bg); }
 .confirm-inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 360px; }
 
 .qtext { white-space: normal; overflow-wrap: anywhere; }
+.exam-questions { table-layout: fixed; }
+.exam-questions th:first-child { width: 36px; }
+.exam-questions th:nth-child(3) { width: 20%; }
+.exam-questions th:last-child { width: 52px; }
+.exam-questions td { overflow-wrap: anywhere; }
+.exam-question-link { display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: none; padding: 0; text-align: left; color: var(--brand); cursor: pointer; font: inherit; }
+.exam-question-link:hover { text-decoration: underline; }
+.cancel .exam-question-link { color: inherit; text-decoration: line-through; }
+.exam-question-content { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.exam-question-options { display: grid; gap: 8px; list-style: none; margin: 16px 0 0; padding: 0; }
+.exam-question-options li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; }
+.exam-question-options li.correct { background: var(--green-soft); }
 .qcell { min-width: 320px; }
 .qcell .opts { margin: 4px 0 0; padding-left: 0; list-style: none; font-size: 12.5px; }
 .tbl.rv td, .tbl.rv th { vertical-align: middle; }

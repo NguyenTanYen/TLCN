@@ -15,6 +15,7 @@ import { Explanation, GenerateAll } from '../components/Explanation'
 import { openMoodle } from '../moodle'
 import { PrintExam } from '../components/PdfPreview'
 import ExamTemplate from '../components/ExamTemplate'
+import ExamQuestions from '../components/ExamQuestions'
 import { DEFAULT_QUIZ_SHUFFLE, DeployDialog, QuizShuffleFields, TYPE_VI } from '../components/NewExam'
 
 const CLS_TONE = { 'Tốt': 'green', 'Chấp nhận được': 'blue', 'Quá dễ': 'amber', 'Quá khó': 'amber', 'Cần xem lại (DI thấp)': 'amber', 'Cần loại bỏ/kiểm tra đáp án': 'red' }
@@ -239,8 +240,7 @@ function ExamStep({ e, reload }) {
   return <>
     <div className="grid2">
       <Card title={`Đề thi (${e.questions.length} câu)`}>
-        <table className="tbl compact"><thead><tr><th>#</th><th>Câu hỏi</th><th>CLO</th><th>Điểm</th></tr></thead>
-          <tbody>{e.questions.map(q => <tr key={q.question_id} className={q.is_cancelled ? 'cancel' : ''}><td>{q.order_index}</td><td className="clip">{q.content}</td><td>{q.clos}</td><td>{q.points}</td></tr>)}</tbody></table>
+        <ExamQuestions questions={e.questions} />
       </Card>
       <div className="stack">
         <CloTrace e={e} reload={reload} />
