@@ -82,20 +82,20 @@ export default function SectionDetail() {
         {exams.data && !ex.length ? <div className="empty"><p>Lớp chưa có bài kiểm tra.</p>
           {!isAdmin && <button className="btn primary" onClick={() => setCreating(true)}>Tạo bài kiểm tra đầu tiên</button>}</div>
         : <table className="tbl section-exams">
-          <thead><tr><th>Bài kiểm tra</th><th className="num-c">Số câu</th><th>Bài làm</th><th>Trạng thái</th><th className="exam-next-desktop">Bước tiếp theo</th></tr></thead>
+          <thead><tr><th>Bài kiểm tra</th><th className="num-c">Số câu</th><th className="num-c">Bài làm</th><th>Trạng thái</th><th className="act exam-next-desktop">Bước tiếp theo</th></tr></thead>
           <tbody>{ex.map(e => { const [label, cls] = nextStep(e)
             const [publishLabel, publishTone] = publicationStatus(e)
             return <tr key={e.id}>
               <td><Link to={`/exams/${e.id}`}><b>{e.exam_title}</b></Link>
                 <div className="muted small">#{e.id} · {TYPE_VI[e.exam_type]} · {ASSESS_VI[e.assessment_type]}{e.exam_date ? ` · ${e.exam_date}` : ''}{e.source_exam_id ? ` · giao từ đề #${e.source_exam_id}` : ''}</div>
                 <div className="exam-next-mobile"><Link className={cls} to={`/exams/${e.id}`}>{label}</Link></div></td>
-              <td className="num-c">{e.questions.length}</td><td>{e.n_attempts} dự thi · {e.n_absent} vắng</td>
+              <td className="num-c">{e.questions.length}</td><td className="num-c">{e.n_attempts} dự thi · {e.n_absent} vắng</td>
               <td><Badge tone={e.status === 'Analyzed' ? 'green' : e.status === 'Draft' ? 'gray' : 'blue'}>{STATUS_VI[e.status]}</Badge>
                 {e.moodle_missing && <span title="Quiz của bài này đã bị xóa trên Moodle: không đồng bộ được. Bài chưa có kết quả có thể xóa; bài đã có kết quả được giữ lại."><Badge tone="red">Quiz đã bị xóa trên Moodle</Badge></span>}
                 {(e.publish_flag || e.moodle_results_state === 'failed') && <Badge tone={publishTone}>{publishLabel}</Badge>}
                 {!e.counts_for_clo && <span title="Không gộp vào kết quả CLO của lớp"><Badge>Không tính vào kết quả</Badge></span>}
                 {e.timing_alerts?.n_warning > 0 && <Link to={`/exams/${e.id}?tab=timing`} title="Lượt làm bài có dấu hiệu bất thường (thời gian làm bài)"><Badge tone="red">⚠ {e.timing_alerts.n_warning} cảnh báo</Badge></Link>}</td>
-              <td className="exam-next-desktop"><Link className={cls} to={`/exams/${e.id}`}>{label}</Link></td>
+              <td className="act exam-next-desktop"><Link className={cls} to={`/exams/${e.id}`}>{label}</Link></td>
             </tr> })}
           </tbody>
         </table>}
@@ -114,13 +114,21 @@ export default function SectionDetail() {
           <ActionButton className="btn sm ghost" confirm={`Gán cho cả ${st.length} SV của lớp?`} okMsg={r => `Đã gán cho ${r.updated} SV`} onRun={() => assign(null)}>Gán cho cả lớp</ActionButton>
           <span className="muted small">{unassigned ? `${unassigned} SV chưa gán CTĐT nên được tính vào mọi CTĐT có kế hoạch đo môn này.` : 'Mọi SV đã có CTĐT: kết quả PI/PLO chỉ tính SV thuộc CTĐT đó.'}</span>
         </div>}
-        <table className="tbl"><thead><tr>{several && <th />}<th>MSSV</th><th>Họ tên</th><th>Lớp</th>{several && <th>CTĐT</th>}<th>Moodle user</th><th>Trạng thái</th><th /></tr></thead>
+        <table className="tbl" aria-label="Danh sách sinh viên">
+          <thead><tr>{several && <th className="check-cell" aria-label="Chọn sinh viên" />}
+            <th className="w-s">MSSV</th><th className="name-cell">Họ tên</th><th className="w-s">Lớp</th>
+            {several && <th className="w-s">CTĐT</th>}<th className="w-s num-c">ID Moodle</th>
+            <th className="w-s c">Trạng thái</th><th className="act">Kết quả</th>
+          </tr></thead>
           <tbody>{st.map(s => <tr key={s.id} className="click" onClick={() => nav(`/sections/${id}/students/${s.id}`)}>
-            {several && <td onClick={e => e.stopPropagation()}><input type="checkbox" aria-label={`Chọn ${s.full_name}`} checked={picked.includes(s.id)} onChange={() => toggle(s.id)} /></td>}
-            <td>{s.student_code}</td><td><b>{s.full_name}</b></td><td>{s.class_name}</td>
-            {several && <td>{s.program_code || <span className="muted">Chưa gán</span>}</td>}
-            <td>{s.moodle_user_id ?? '—'}</td><td>{s.status === 'active' ? 'Đang học' : 'Rút HP'}</td>
-            <td><Link className="btn sm" to={`/sections/${id}/students/${s.id}`} onClick={e => e.stopPropagation()}>Xem kết quả</Link></td></tr>)}</tbody></table>
+            {several && <td className="check-cell" onClick={e => e.stopPropagation()}><input type="checkbox" aria-label={`Chọn ${s.full_name}`} checked={picked.includes(s.id)} onChange={() => toggle(s.id)} /></td>}
+            <td className="nowrap">{s.student_code}</td><td><b>{s.full_name}</b></td>
+            <td>{s.class_name || <span className="muted">—</span>}</td>
+            {several && <td className="nowrap">{s.program_code || <span className="muted">Chưa gán</span>}</td>}
+            <td className="num-c">{s.moodle_user_id ?? '—'}</td><td className="c nowrap">{s.status === 'active' ? 'Đang học' : 'Rút HP'}</td>
+            <td className="act"><Link className="btn sm" to={`/sections/${id}/students/${s.id}`} onClick={e => e.stopPropagation()}>Xem kết quả</Link></td>
+          </tr>)}</tbody>
+        </table>
       </Card>}
       {assigning && cs && <SectionForm s={cs} lecturerOnly onClose={() => setAssigning(false)}
         onSaved={() => { setAssigning(false); secs.reload() }} />}

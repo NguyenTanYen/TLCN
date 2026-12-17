@@ -502,16 +502,29 @@ body { background: var(--bg); }
 .tbl tbody tr:hover td { background: #eef4fb; }
 .tbl tr.dim td { color: #7a8494; }
 .tbl th.num-c, .tbl td.num-c, .tbl th.c, .tbl td.c { text-align: center; }
+.tbl th.num-c, .tbl td.num-c { font-variant-numeric: tabular-nums; }
+.tbl td.num-c input[type="number"] { text-align: center; }
+.tbl .check-cell { width: 1%; text-align: center; }
+.tbl .check-cell input { display: block; margin: 0 auto; }
+.tbl .name-cell { min-width: 150px; }
+.tbl .heading-wrap { min-width: 110px; max-width: 200px; white-space: normal; }
+.tbl .table-actions { justify-content: flex-end; }
+.tbl .table-actions .btn { white-space: nowrap; }
 .tbl td .badge, .tbl td .pill { margin-left: 0; }
 .tbl td.act, .tbl th.act { width: 1%; white-space: nowrap; text-align: right; }
+.tbl .align-end { text-align: right; }
 .tbl td.nowrap, .tbl th.nowrap { white-space: nowrap; }
 .tbl .w-stt { width: 56px; text-align: center; }
 .tbl .w-s { width: 110px; } .tbl .w-m { width: 160px; } .tbl .w-l { width: 240px; }
+.table-wrap { overflow-x: auto; }
 .scroll { border-radius: 4px; border-color: #dfe3e8; }
 .scroll.tall { max-height: none; overflow-x: auto; overflow-y: visible; }
 .scroll.tall.fix { max-height: calc(100vh - 300px); min-height: 280px; overflow: auto; }
 .card-b { padding: 16px 18px; }
 .card > .card-b > .tbl:only-child { margin: -4px 0; }
+@media (max-width: 600px) {
+  .tbl th, .tbl td { padding-inline: 9px; }
+}
 
 /* thanh lọc */
 .toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; background: #fff; border-radius: 4px; padding: 14px 18px; margin-bottom: 16px; }

@@ -149,9 +149,9 @@ export default function LecturerAccounts({ scoped = false }) {
     <Loading error={error} loading={loading} />
     {noAcc > 0 && <div className="alert amber">{noAcc} giảng viên chưa được cấp tài khoản.</div>}
     <Card title={`Danh sách giảng viên (${list.length})`} actions={<div className="row gap wrap">{!scoped && <select value={dep} onChange={e => setDep(e.target.value)} aria-label="Lọc theo bộ môn"><option value="">Tất cả bộ môn ({(data || []).length})</option>{(departments || []).map(d => <option key={d} value={d}>{d} ({(data || []).filter(l => l.department === d).length})</option>)}{data?.some(l => !l.department) && <option value="__none">Chưa có bộ môn ({data.filter(l => !l.department).length})</option>}</select>}<input aria-label="Tìm giảng viên" placeholder="Tìm mã, tên, tài khoản…" value={q} onChange={e => setQ(e.target.value)} /></div>}>
-      <div style={{ overflowX: 'auto' }}><table className="tbl compact"><thead><tr><th>Mã GV</th><th>Họ và tên</th><th>Bộ môn</th><th>Tài khoản</th>{!scoped && <th className="num-c">Lớp</th>}<th>Moodle</th><th /></tr></thead>
+      <table className="tbl" aria-label="Danh sách giảng viên"><thead><tr><th className="w-s">Mã GV</th><th className="name-cell">Họ và tên</th><th>Bộ môn</th><th>Tài khoản</th>{!scoped && <th className="w-stt num-c">Lớp</th>}<th>Moodle</th><th className="w-l align-end">Thao tác</th></tr></thead>
         <tbody>{list.map(l => <tr key={l.id}>
-          <td><b>{l.lecturer_code}</b></td><td>{l.full_name}</td><td className="small">{l.department || <Badge tone="amber">Chưa chọn</Badge>}</td>
+          <td className="nowrap"><b>{l.lecturer_code}</b></td><td>{l.full_name}</td><td className="small">{l.department || <Badge tone="amber">Chưa chọn</Badge>}</td>
           <td>{l.user_id ? <>{l.username} {!l.is_active && <Badge tone="red">Đã khóa</Badge>}
             {!scoped && <div className="small muted">{l.email || 'chưa có email'}{l.issued_by && <> · Cấp bởi {l.issued_by}</>}</div>}</>
             : <><Badge tone="amber">Chưa có</Badge>{scoped && !l.has_contact_email && <div className="small muted">Chờ quản lý xác nhận email</div>}</>}</td>
@@ -161,7 +161,7 @@ export default function LecturerAccounts({ scoped = false }) {
             {l.moodle_identity_verified == null && !l.n_sections && <span className="muted">—</span>}
             {sync[l.id] && <div className="small" style={{ color: sync[l.id].n_error ? '#991b1b' : 'var(--muted)' }}>{sync[l.id].skipped ? 'Chưa cấu hình Moodle' : `Vừa đồng bộ ${sync[l.id].n_ok}/${sync[l.id].sections.length}`}
               {sync[l.id].sections.filter(s => s.status === 'error').map(s => <div key={s.section_id}>{s.section_code}: {s.message}</div>)}</div>}</td>
-          <td><div className="row gap wrap">
+          <td><div className="row gap wrap table-actions">
             {!scoped && <button className="btn sm" onClick={() => setForm(l)}>Sửa</button>}
             {l.moodle_identity_verified != null && !l.moodle_identity_verified && l.is_active &&
               <ActionButton className="btn sm" onRun={() => verifyMoodle(l)}>Thử xác minh Moodle</ActionButton>}
@@ -174,7 +174,7 @@ export default function LecturerAccounts({ scoped = false }) {
                 title="Đồng bộ các lớp được phân công sau khi tài khoản Moodle đã sẵn sàng"
                 onRun={() => toMoodle(l)} okMsg={r => r.skipped ? 'Chưa cấu hình kết nối Moodle' : `Đã đồng bộ ${r.n_ok}/${r.sections.length} lớp lên Moodle`}>Đồng bộ lớp lên Moodle</ActionButton>}</>}
           </div></td></tr>)}
-          {!list.length && !loading && <tr><td colSpan={scoped ? 6 : 7} className="muted">Không có giảng viên nào.</td></tr>}</tbody></table></div>
+          {!list.length && !loading && <tr><td colSpan={scoped ? 6 : 7} className="muted">Không có giảng viên nào.</td></tr>}</tbody></table>
     </Card>
     {form && <LecturerForm lec={form.id ? form : null} departments={departments} onClose={() => setForm(null)}
       onDone={(r, created) => { setForm(null); reload(); setNote(r.moodle ? moodleNote(r.moodle) : r.moodle_account ? accNote(r.moodle_account) : null); if (created && r.password) setSecret({ title: 'Đã tạo giảng viên và tài khoản', username: r.username, password: r.password }) }} />}

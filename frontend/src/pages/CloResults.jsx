@@ -58,12 +58,12 @@ export default function CloResults() {
           <AttainmentChart xTitle="Chuẩn đầu ra môn học (CLO)" items={r.clos.filter(c => c.n_evaluated).map(c => ({ label: c.clo_code, k: c.n_achieved, n: c.n_evaluated, target: Number(c.target_pct) }))} />
         </Card>
         <Card title="Kết quả cả lớp theo từng chuẩn đầu ra môn học">
-          <table className="tbl"><thead><tr><th>CĐR</th><th>Nội dung</th><th>PLO</th><th>Minh chứng</th><th>SV đạt</th><th>SV đánh giá</th><th>Tỷ lệ</th><th>Chỉ tiêu</th><th>Kết quả</th><th /></tr></thead>
+          <table className="tbl"><thead><tr><th>CĐR</th><th>Nội dung</th><th>PLO</th><th>Minh chứng</th><th className="num-c">SV đạt</th><th className="num-c">SV đánh giá</th><th className="num-c">Tỷ lệ</th><th className="num-c">Chỉ tiêu</th><th className="c">Kết quả</th><th className="act">Chi tiết</th></tr></thead>
             <tbody>{r.clos.map(c => <tr key={c.clo_id}><td><b>{c.clo_code}</b></td><td className="clip">{c.description}</td><td>{c.plos}</td><td>{EVID[c.evidence_type] || '—'}</td>
-              <td>{c.n_achieved ?? '—'}</td><td>{c.n_evaluated ?? '—'}</td><td><b>{fmtPct(c.achieved_pct)}</b></td><td>{c.target_pct}%</td>
-              <td><Achieved ok={c.n_evaluated ? !!c.is_achieved : null} /></td>
-              <td><button className="btn sm" disabled={!c.n_evaluated} onClick={() => setEvid(c)}>Minh chứng</button></td></tr>)}
-              <tr className="total"><td colSpan={4}>KẾT QUẢ ĐẠT ĐƯỢC CĐR MÔN HỌC</td><td>{cr.n_achieved}</td><td>{cr.n_evaluated}</td><td>{fmtPct(cr.achieved_pct)}</td><td>{cr.target_pct}%</td><td><Achieved ok={cr.n_evaluated ? cr.is_achieved : null} /></td><td /></tr>
+              <td className="num-c">{c.n_achieved ?? '—'}</td><td className="num-c">{c.n_evaluated ?? '—'}</td><td className="num-c"><b>{fmtPct(c.achieved_pct)}</b></td><td className="num-c">{c.target_pct}%</td>
+              <td className="c"><Achieved ok={c.n_evaluated ? !!c.is_achieved : null} /></td>
+              <td className="act"><button className="btn sm" disabled={!c.n_evaluated} onClick={() => setEvid(c)}>Minh chứng</button></td></tr>)}
+              <tr className="total"><td colSpan={4}>KẾT QUẢ ĐẠT ĐƯỢC CĐR MÔN HỌC</td><td className="num-c">{cr.n_achieved}</td><td className="num-c">{cr.n_evaluated}</td><td className="num-c">{fmtPct(cr.achieved_pct)}</td><td className="num-c">{cr.target_pct}%</td><td className="c"><Achieved ok={cr.n_evaluated ? cr.is_achieved : null} /></td><td /></tr>
             </tbody></table>
         </Card>
         {cs && <CloTrend courseId={cs.course_id} />}

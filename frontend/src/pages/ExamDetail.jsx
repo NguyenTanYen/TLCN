@@ -618,13 +618,13 @@ function Students({ e, reload }) {
   return (
     <Card title="Điểm từng sinh viên" actions={<span className="muted">Bấm vào sinh viên để xem chi tiết từng câu và các chương cần ôn</span>}>
       <div className="grid-wrap"><table className="tbl">
-        <thead><tr><th>MSSV</th><th>Họ tên</th><th>Nguồn</th><th>Mã đề</th><th>Điểm thô</th>{e.exam_type === 'manual' && <th>Ghi chú</th>}{canEdit && <th>Thao tác</th>}</tr></thead>
+        <thead><tr><th className="w-s">MSSV</th><th className="name-cell">Họ tên</th><th className="w-s">Nguồn</th><th className="w-s c">Mã đề</th><th className="w-s num-c">Điểm thô</th>{e.exam_type === 'manual' && <th>Ghi chú</th>}{canEdit && <th className="w-l align-end">Thao tác</th>}</tr></thead>
         <tbody>{data.map(d => <tr key={d.attempt_id} className={`click ${d.status === 'absent' ? 'dim' : ''}`} onClick={() => nav(`/sections/${cs}/students/${d.student_id}?exam=${id}`)}>
-          <td>{d.student_code}</td><td><Link to={`/sections/${cs}/students/${d.student_id}?exam=${id}`} onClick={ev => ev.stopPropagation()}>{d.full_name}</Link></td>
+          <td className="nowrap">{d.student_code}</td><td><Link to={`/sections/${cs}/students/${d.student_id}?exam=${id}`} onClick={ev => ev.stopPropagation()}>{d.full_name}</Link></td>
           <td>{d.status === 'absent' ? 'Vắng' : d.is_makeup ? <Badge tone="blue">Làm bù</Badge> : SRC_VI[d.source] || d.source}</td>
-          <td>{d.version_code || '—'}</td><td>{d.status === 'absent' ? '—' : d.total_score}</td>
+          <td className="c nowrap">{d.version_code || '—'}</td><td className="num-c">{d.status === 'absent' ? '—' : d.total_score}</td>
           {e.exam_type === 'manual' && <td className="wrap-cell">{d.grading_note || '—'}</td>}
-          {canEdit && <td onClick={ev => ev.stopPropagation()}><div className="row gap wrap">
+          {canEdit && <td onClick={ev => ev.stopPropagation()}><div className="row gap wrap table-actions">
             {(d.status === 'absent' || d.is_makeup) && <button type="button" className="btn sm"
               onClick={() => setMakeup(d)}>{d.is_makeup ? 'Sửa điểm làm bù' : 'Nhập điểm làm bù'}</button>}
             {d.status === 'absent' && e.assessment_type === 'process' && <ActionButton className="btn sm ghost"

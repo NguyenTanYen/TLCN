@@ -56,15 +56,15 @@ export default function Sections() {
       {groups.map(g => (
         <Card key={g.id} title={<span style={{ cursor: 'pointer' }} onClick={() => setOpen({ ...open, [g.id]: !isOpen(g.id) })}>{isOpen(g.id) ? '▾' : '▸'} {g.name} <span className="muted small">· {g.code} · {g.rows.length} lớp</span></span>} className="mb">
           {isOpen(g.id) && <div className="table-wrap"><table className="tbl compact">
-            <thead><tr><th>Mã lớp</th><th>Học kỳ</th><th>Giảng viên</th><th className="num-c">SV</th><th className="num-c">Bài KT</th><th>Moodle</th><th /></tr></thead>
+            <thead><tr><th className="w-m">Mã lớp</th><th className="w-s">Học kỳ</th><th className="name-cell">Giảng viên</th><th className="num-c w-stt">SV</th><th className="num-c w-stt">Bài KT</th><th className="c">Moodle</th><th className="w-l align-end">Thao tác</th></tr></thead>
             <tbody>{g.rows.map(cs => <tr key={cs.id}>
-              <td><b>{cs.section_code}</b></td>
+              <td className="nowrap"><b>{cs.section_code}</b></td>
               <td className="small">{cs.semester}</td>
               <td className="small">{cs.lecturer || <span className="muted">—</span>}</td>
               <td className="num-c">{cs.n_students}</td>
               <td className="num-c">{cs.n_exams}</td>
-              <td className="small">{cs.moodle_course_id ? <span className="pill blue">#{cs.moodle_course_id}</span> : <span className="muted">—</span>}</td>
-              <td><div className="row gap wrap">
+              <td className="small c">{cs.moodle_course_id ? <span className="pill blue">#{cs.moodle_course_id}</span> : <span className="muted">—</span>}</td>
+              <td><div className="row gap wrap table-actions">
                 <Link className="btn sm primary" to={`/sections/${cs.id}`}>Bài kiểm tra</Link>
                 <Link className="btn sm" to={`/sections/${cs.id}/clo`}>Kết quả CĐR</Link>
                 {isAdmin && !cs.n_exams && <ActionButton className="btn sm ghost" confirm={`Xóa lớp ${cs.section_code}? Danh sách sinh viên của lớp bị xóa${cs.moodle_course_id ? ', khóa học tương ứng trên Moodle cũng bị xóa (nếu do hệ thống tạo)' : ''}. Không hoàn tác được.`}
@@ -93,12 +93,12 @@ export function MoodleCourses({ onImported }) {
   if (!pending.length) return null
   return <Card title={`Khóa học trên Moodle chưa có trong hệ thống (${pending.length})`} className="mb">
     <p className="muted small">{isAdmin ? 'Mọi khóa học trên Moodle chưa gắn lớp học phần.' : 'Các khóa học bạn là giảng viên trên Moodle nhưng chưa có lớp học phần tương ứng.'} Bấm "Đưa vào hệ thống" để tạo lớp học phần, gắn khóa học và lấy danh sách sinh viên đang ghi danh.</p>
-    <table className="tbl compact"><thead><tr><th>Khóa học Moodle</th><th>Giảng viên</th><th className="num-c">SV</th><th /></tr></thead>
+    <table className="tbl compact"><thead><tr><th>Khóa học Moodle</th><th>Giảng viên</th><th className="num-c w-stt">SV</th><th className="act">Thao tác</th></tr></thead>
       <tbody>{pending.map(c => <tr key={c.moodle_course_id} className={c.moodle_course_id === focus ? 'hl' : ''}>
         <td><b>{c.shortname}</b> <small className="muted">#{c.moodle_course_id}</small><div className="small muted">{c.fullname}</div></td>
         <td className="small">{c.teachers.map(t => t.name).join(', ') || <span className="muted">chưa có</span>}</td>
         <td className="num-c">{c.n_students}</td>
-        <td><button className="btn sm primary" onClick={() => setDlg(c)}>Đưa vào hệ thống</button></td></tr>)}</tbody></table>
+        <td className="act"><button className="btn sm primary" onClick={() => setDlg(c)}>Đưa vào hệ thống</button></td></tr>)}</tbody></table>
     {dlg && <ImportForm c={dlg} isAdmin={isAdmin} onClose={() => { setDlg(null); if (focus) setSp({}) }}
       onDone={() => { setDlg(null); if (focus) setSp({}); mc.reload(); onImported() }} />}
   </Card>
