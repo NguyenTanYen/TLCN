@@ -194,8 +194,23 @@ details.bp > summary { cursor: pointer; font-weight: 600; color: var(--brand2); 
 @media (max-width: 860px) { .topbar-in { flex-wrap: wrap; padding: 8px 14px; gap: 8px; } .topbar-r { margin-left: auto; } .mainnav { order: 3; flex: 1 0 100%; overflow-x: auto; flex-wrap: nowrap; } .navcap { display: none; } .navgroup { padding-left: 8px; } .uname { display: none; } }
 
 .course-card { display: grid; gap: 10px; }
-.course-card .cc-h { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.my-course-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr)); gap: 16px; }
+.course-card { min-width: 0; container-type: inline-size; }
+.course-card .card-b { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.course-card .cc-h { min-width: 0; overflow-wrap: anywhere; }
+.course-actions, .section-metrics { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.course-actions .btn, .section-metrics > * { white-space: nowrap; }
+.course-card .secrow { grid-template-columns: minmax(0, 1fr) max-content auto; }
+.course-card .secrow > :first-child { overflow-wrap: anywhere; }
+@container (max-width: 31rem) {
+  .course-card .secrow { grid-template-columns: minmax(0, 1fr) auto; }
+  .section-metrics { grid-column: 1; }
+  .course-card .secrow .chev { grid-column: 2; grid-row: 1; }
+}
 .course-card .cc-h h3 { font-size: 16px; }
+@container (min-width: 31rem) {
+  .course-card .cc-h :is(h3, .cc-meta) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 .course-card .cc-h a { color: var(--ink); } .course-card .cc-h a:hover { color: var(--brand2); }
 .secrow { display: grid; grid-template-columns: minmax(130px, 1.2fr) 1fr auto; gap: 10px; align-items: center; padding: 9px 10px; border: 1px solid var(--line);
   border-radius: 8px; background: #fcfcfd; }
@@ -473,6 +488,11 @@ body { background: var(--bg); }
 .toolbar .field select, .toolbar .field input { height: 38px; }
 .toolbar .sp { flex: 1; }
 .toolbar .btn { height: 38px; }
+.course-filter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+.course-filter .field, .course-filter .field :is(select, input) { min-width: 0; width: 100%; }
+@media (max-width: 700px) {
+  .course-filter { grid-template-columns: minmax(0, 1fr); }
+}
 .page-h .row.gap.wrap { margin-top: 8px; align-items: flex-end; }
 .page-h .row.gap.wrap .field { margin: 0; }
 .page-h .row.gap.wrap select, .page-h .row.gap.wrap input { height: 38px; }

@@ -23,7 +23,7 @@ import { ProgramDetail, ProgramList } from './pages/Programs'
 import Remedial from './pages/Remedial'
 import Guide from './components/Help'
 import Home from './pages/Home'
-import { DepartmentAdmin, DepartmentOverview } from './pages/Departments'
+import { DepartmentOverview } from './pages/Departments'
 
 function useMoodleUrl() {
   const [url, setUrl] = useState('')
@@ -112,7 +112,6 @@ export default function App() {
     <Route path="/programs/:id" element={<ProgramDetail />} />
     <Route path="/sections" element={<Sections />} />
     {admin && <Route path="/lecturers" element={<LecturerAccounts />} />}
-    {admin && <Route path="/departments" element={<DepartmentAdmin />} />}
     <Route path="/sections/:id" element={<SectionDetail />} />
     <Route path="/sections/:id/clo" element={<CloResults />} />
     <Route path="/sections/:id/stats" element={<ClassStats />} />

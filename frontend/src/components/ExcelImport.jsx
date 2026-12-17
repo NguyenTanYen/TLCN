@@ -60,7 +60,6 @@ const KINDS = [
   { id: 'students', title: '5. Sinh viên theo lớp', help: 'Danh sách sinh viên và lớp học phần họ học. Cần có sẵn lớp học phần (bước 3). Chỉ ghi năm học + học kỳ khi một mã lớp có ở nhiều học kỳ; nhập sinh viên không tạo học kỳ mới.' },
   { id: 'program', title: '6. Chương trình đào tạo', help: 'Khi có quyết định ban hành hoặc điều chỉnh CTĐT: chép nội dung quyết định và phụ lục vào file Excel gồm các sheet CTĐT, PLO, PI, Học phần CTĐT, Đóng góp PI, CLO, CLO-PI (file mẫu đã điền sẵn dữ liệu hiện có). Hệ thống không tự đọc file PDF/Word. Xem trước từng dòng tạo hoặc cập nhật, báo lỗi theo số dòng rồi mới lưu; không xóa gì chỉ vì thiếu dòng trong file.' },
   { id: 'lecturer_profiles', title: 'Hồ sơ giảng viên chờ cấp', help: 'Nhập mã, họ tên, bộ môn và email định danh. Trưởng bộ môn cấp tài khoản ở bước tiếp theo.' },
-  { id: 'departments', title: 'Bộ môn và phân quyền', help: 'Nhập danh mục bộ môn, tài khoản Trưởng bộ môn, bộ môn quản lý học phần và hồ sơ giảng viên. Học phần phải có sẵn. Hồ sơ giảng viên chỉ được chuẩn bị để Trưởng bộ môn cấp tài khoản sau.' },
 ]
 
 export default function ExcelImport({ scope, label = 'Nhập Excel', className = 'btn', onApplied }) {

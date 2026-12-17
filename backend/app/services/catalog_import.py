@@ -101,7 +101,6 @@ DEPARTMENT_ORDER = ("departments", "department_heads", "department_courses", "de
 ORDER = CATALOG_ORDER + DEPARTMENT_ORDER
 SCOPES = {
     "all": ("File tổng", CATALOG_ORDER),
-    "departments": ("Phân quyền bộ môn", DEPARTMENT_ORDER),
     "lecturer_profiles": ("Hồ sơ giảng viên", ("department_lecturers",)),
     "lecturers": ("Giảng viên", ("lecturers",)),
     "courses": ("Môn học", ("courses",)),
@@ -343,7 +342,7 @@ class Run:
                     assignment = self.db.get(DepartmentHead, user.id)
                     if (user.role != "department_head" or not assignment
                             or assignment.department_id != department.id or user.full_name != name):
-                        raise RowError("Tài khoản đã tồn tại với vai trò hoặc phân công khác. Kiểm tra tại mục Bộ môn và phân quyền.")
+                        raise RowError("Tài khoản đã tồn tại với vai trò hoặc phân công khác.")
                     action = "giữ nguyên"
                 else:
                     user, password = accounts.new_department_head(self.db, department.id, username, name, dry=not self.apply)

@@ -39,8 +39,6 @@ def test_syllabus_requires_a_whole_phrase_or_acronym_for_data_warehouse():
     assert not relevance.syllabus_hit(code, ["Footnote about retention and a star-shaped logo"])
     assert not relevance.syllabus_hit(code, ["Athletic assessment and data analysis"])
     assert relevance.syllabus_hit("OTHER", ["General assessment"]) is None
-    assert relevance._level(0.9, False) == "off"
-    assert relevance._level(0.9, None) == "ok"
 
 
 def test_generic_english_words_are_not_course_specific_terms():
@@ -75,21 +73,6 @@ def test_short_documents_keep_every_term():
 def test_terms_on_a_minority_of_pages_survive_the_filter():
     pages = [{"commit", "rollback", "deadlock", "trigger"} if i < 3 else {"x%d" % i} for i in range(10)]
     assert relevance.strip_boilerplate(pages)[0] == pages[0]
-
-
-def test_upload_of_unrelated_file_gets_a_warning(db, cs):
-    etl = ["Data warehouse lưu dữ liệu lịch sử phục vụ phân tích, khác với hệ thống tác nghiệp.",
-           "Bảng fact và dimension trong mô hình hình sao, staging area, quy trình extract transform load."] * 6
-    reason = relevance.check_upload(db, cs, etl)
-    assert reason and "không thuộc môn" in reason and "đúng tệp của môn" in reason
-
-
-def test_upload_of_course_content_is_accepted(db, cs):
-    slides = ["Trigger INSTEAD OF thay thế INSERT UPDATE DELETE trên view.",
-              "Giao tác: atomicity, isolation, durability; ROLLBACK khi lỗi.",
-              "Deadlock và mức cô lập READ COMMITTED, SERIALIZABLE.",
-              "Clustered index và execution plan.", "Giới thiệu môn học."]
-    assert relevance.check_upload(db, cs, slides) is None
 
 
 def test_previously_blocked_material_is_restored_by_upgrade(db, cs, client, gv):

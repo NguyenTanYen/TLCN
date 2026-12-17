@@ -341,8 +341,8 @@ def test_master_template_has_every_sheet_and_looks_up_inside_the_file(client, ad
 
 def test_lecturer_department_must_be_registered_and_is_listed(client, admin):
     custom = "Bộ môn kiểm thử hồ sơ giảng viên"
-    created = client.post("/api/departments", headers=admin, json={"name": custom})
-    assert created.status_code == 201
+    with engine.begin() as db:
+        department_id = db.execute(text("INSERT INTO departments(name) VALUES (:name)"), {"name": custom}).lastrowid
     r = client.get("/api/lecturer-accounts/departments", headers=admin)
     assert {"Công nghệ phần mềm", "Hệ thống thông tin", "Mạng và An ninh mạng", "Trí tuệ nhân tạo", custom} <= set(r.json())
     bad = client.post("/api/lecturer-accounts", headers=admin, json={"lecturer_code": "ZV01", "full_name": "Zv Một", "department": "Khoa học dữ liệu"})
@@ -358,4 +358,4 @@ def test_lecturer_department_must_be_registered_and_is_listed(client, admin):
     with engine.begin() as c:
         c.execute(text("DELETE FROM users WHERE username='zv01'"))
         c.execute(text("DELETE FROM lecturers WHERE lecturer_code='ZV01'"))
-        c.execute(text("DELETE FROM departments WHERE id=:id"), {"id": created.json()["id"]})
+        c.execute(text("DELETE FROM departments WHERE id=:id"), {"id": department_id})

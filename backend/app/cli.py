@@ -609,27 +609,6 @@ def day_ket_qua() -> None:
             print(f"Bai {e.id}: LOI {ex}")
 
 
-def do_lien_quan_hoc_lieu() -> None:
-    from collections import Counter, defaultdict
-    from .database import SessionLocal
-    from .models import ClassSection, MaterialPassage, SectionMaterial
-    from .services.rag import relevance
-    from .services.rag.search import tokens
-    with SessionLocal() as db:
-        for cs in db.query(ClassSection).all():
-            terms = relevance.fingerprint(db, cs.course_id)
-            for m in db.query(SectionMaterial).filter_by(class_section_id=cs.id, status="ready"):
-                pages = defaultdict(set)
-                for pid, title, body in db.query(MaterialPassage.page_id, MaterialPassage.title, MaterialPassage.body).filter_by(material_id=m.id):
-                    pages[pid].update(tokens(f"{title} {body}"))
-                hits = [p & terms for p in pages.values()]
-                n = max(len(hits), 1)
-                share = " ".join(f">={k}:{sum(len(h) >= k for h in hits) / n:.0%}" for k in (1, 2, 3, 4, 6))
-                top = Counter(t for h in hits for t in h).most_common(8)
-                print(f"Lop {cs.section_code} #{m.id} {m.title} ({len(hits)} trang, {len(terms)} thuat ngu): {share}")
-                print("   hay gap:", ", ".join(f"{t}({c})" for t, c in top))
-
-
 def chuan_bi_rag() -> None:
     from . import migrate
     from .config import settings
@@ -664,7 +643,7 @@ def chuan_bi_rag() -> None:
 
 
 def main(argv: list[str]) -> None:
-    cmds = {"kiem-tra-ket-qua": kiem_tra_ket_qua, "dong-bo-hoc-lieu": dong_bo_hoc_lieu, "kiem-tra-gan-clo-pi": kiem_tra_gan_clo_pi, "day-ket-qua": day_ket_qua, "do-lien-quan-hoc-lieu": do_lien_quan_hoc_lieu, "bootstrap": bootstrap, "init-db": init_db, "seed-demo": seed_demo, "seed-kho-du-lieu": seed_kho_du_lieu,
+    cmds = {"kiem-tra-ket-qua": kiem_tra_ket_qua, "dong-bo-hoc-lieu": dong_bo_hoc_lieu, "kiem-tra-gan-clo-pi": kiem_tra_gan_clo_pi, "day-ket-qua": day_ket_qua, "bootstrap": bootstrap, "init-db": init_db, "seed-demo": seed_demo, "seed-kho-du-lieu": seed_kho_du_lieu,
             "simulate-moodle": simulate_moodle, "cham-bai-giay": lambda: print(cham_bai_giay_tren_he_thong()), "install-bridge": _install_bridge, "chuan-bi-rag": chuan_bi_rag}
     if len(argv) < 2 or argv[1] not in cmds:
         print(__doc__); sys.exit(1)

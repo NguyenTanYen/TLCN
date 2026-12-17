@@ -13,7 +13,6 @@ export const MENUS = {
     ['Bắt đầu', [['/', 'Tổng quan', [], 'Mức hoàn thiện thiết lập và những việc còn thiếu']]],
     ['Đào tạo', [['/programs', 'Chương trình đào tạo', [], 'Khai báo chương trình, chuẩn đầu ra (PLO) và chỉ báo đo (PI)'],
       ['/courses', 'Học phần', [], 'Đề cương, chuẩn đầu ra môn học (CLO) và liên kết CLO với PI'],
-      ['/departments', 'Bộ môn và phân quyền', [], 'Phân công Trưởng bộ môn và xác định học phần thuộc từng bộ môn'],
       ['/lecturers', 'Giảng viên và tài khoản', [], 'Cấp tài khoản, đặt lại mật khẩu, khóa tài khoản và đồng bộ lớp của giảng viên lên Moodle']]],
     ['Giảng dạy', [['/sections', 'Lớp học phần', ['/exams'], 'Mở lớp, phân công giảng viên, đưa danh sách sinh viên, nối với Moodle'],
       ['/questions', 'Ngân hàng câu hỏi', [], 'Kho câu hỏi dùng chung của các môn']]],

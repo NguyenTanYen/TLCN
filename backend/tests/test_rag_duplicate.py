@@ -6,7 +6,7 @@ from sqlalchemy import text
 
 from app.database import SessionLocal
 from app.models import MaterialPage, MaterialPassage, SectionMaterial
-from app.services.rag import duplicate, relevance
+from app.services.rag import duplicate
 
 COURSE = 5
 FONT = os.path.join(os.path.dirname(__file__), "..", "app", "assets", "fonts", "DejaVuSans.ttf")
@@ -78,7 +78,6 @@ def test_upload_with_same_text_asks_the_lecturer_and_is_published_only_when_conf
     doc = pymupdf.open()
     for ln in LINES:
         doc.new_page().insert_text((40, 80), ln, fontsize=9, fontfile=FONT, fontname="dv")
-    monkeypatch.setattr(relevance, "check_upload", lambda *a, **k: None)
     called = []
     monkeypatch.setattr("app.services.rag.publish.push_to_class", lambda *a, **k: called.append(1) or {"material_id": 1, "note": "Đã đăng lên Moodle và đang nạp"})
     pdf = doc.tobytes()

@@ -18,13 +18,14 @@ export default function CourseList() {
     <div className="page-h"><div><h1>Học phần &amp; đề cương</h1>
       <p className="muted">Chọn chương trình đào tạo để xem các học phần của chương trình đó. Bấm một học phần để xem đề cương chi tiết, khai báo chương, chuẩn đầu ra môn học (CLO) và gắn CLO với chỉ báo (PI).</p></div>
 </div>
-    <div className="toolbar">
+    <div className="toolbar course-filter">
         <Field label="Chương trình đào tạo"><select value={pid} onChange={e => setPid(e.target.value)}><option value="">Tất cả</option>
           {progs?.map(p => <option key={p.id} value={p.id}>{p.code} – {p.name}</option>)}</select></Field>
         <Field label="Tìm học phần"><input value={q} onChange={e => setQ(e.target.value)} placeholder="mã hoặc tên…" /></Field>
-        <span className="sp" />
-        <ExcelImport scope="courses" onApplied={list.reload} />
-        <button className="btn primary" onClick={() => setAdding(true)}>+ Học phần mới</button>
+        <div className="course-actions">
+          <ExcelImport scope="courses" onApplied={list.reload} />
+          <button className="btn primary" onClick={() => setAdding(true)}>+ Học phần mới</button>
+        </div>
     </div>
     <PageHelp id="courselist"><p>Danh sách học phần theo chương trình đào tạo. Với mỗi học phần, Bộ môn khai báo các chương, chuẩn đầu ra môn học (CLO), soạn đề cương chi tiết và mở lớp cho giảng viên.</p></PageHelp>
     <Card>
