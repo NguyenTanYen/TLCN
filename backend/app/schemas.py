@@ -56,7 +56,7 @@ class ExamIn(BaseModel):
     course_id: Optional[int] = None
     exam_title: str = Field(min_length=3, max_length=255)
     assessment_type: Literal["process", "final"] = "final"
-    exam_type: Literal["online", "paper"] = "online"
+    exam_type: Literal["unassigned", "online", "paper"] = "online"
     exam_date: Optional[date] = None
     duration_minutes: Optional[int] = Field(default=None, gt=0, le=600)
     max_score: float = Field(default=10, gt=0, le=999)

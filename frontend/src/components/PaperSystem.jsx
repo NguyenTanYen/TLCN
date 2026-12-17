@@ -3,37 +3,48 @@ import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { ActionButton, Badge, Card, Field, FileButton, Loading, Modal, Stat, useToast } from './ui'
 import { useApi } from '../hooks'
+import { PdfPreview } from './PdfPreview'
 
 const authFetch = (url, opts = {}) => fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: `Bearer ${localStorage.getItem('tlcn_token')}` } })
 
-export default function PaperSystem({ e, st, reload }) {
+export default function PaperSystem({ e, st, reload, printOnly = false }) {
   const [tab, setTab] = useState(st.versions.length ? 'preview' : 'versions')
+  const tabs = [['versions', 'Mã đề'], ['preview', 'Xem trước và in', !st.versions.length], ['sheet', 'Phiếu trả lời', !st.versions.length],
+    ...(!printOnly ? [['scan', 'Chấm phiếu', !st.versions.length]] : [])]
+  const activeTab = st.versions.length ? tab : 'versions'
+  const content = <>
+    <div className="tabs">{tabs.map(([k, l, d], i) => <button key={k} disabled={d} className={activeTab === k ? 'on' : ''} onClick={() => setTab(k)}>
+      {printOnly ? l : `${i + 1}. ${k === 'preview' ? 'Xem trước & xuất đề' : l}`}
+    </button>)}</div>
+    {activeTab === 'versions' && <Versions e={e} st={st} reload={reload} onDone={() => setTab('preview')} />}
+    {activeTab === 'preview' && <Preview e={e} st={st} reload={reload} printOnly={printOnly} />}
+    {activeTab === 'sheet' && <Sheet e={e} st={st} reload={reload} />}
+    {activeTab === 'scan' && <Scan e={e} st={st} reload={reload} />}
+  </>
+  if (printOnly) return content
   return <Card title="Đề thi giấy – in và chấm trên hệ thống" actions={<span className="muted small">Không cần Moodle · chấm bằng máy quét hoặc ảnh chụp điện thoại</span>}>
-    <div className="tabs">{[['versions', '1. Mã đề'], ['preview', '2. Xem trước & xuất đề', !st.versions.length], ['sheet', '3. Phiếu trả lời', !st.versions.length],
-      ['scan', '4. Chấm phiếu', !st.versions.length]].map(([k, l, d]) => <button key={k} disabled={d} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
-    {tab === 'versions' && <Versions e={e} st={st} reload={reload} onDone={() => setTab('preview')} />}
-    {tab === 'preview' && <Preview e={e} st={st} reload={reload} />}
-    {tab === 'sheet' && <Sheet e={e} st={st} reload={reload} />}
-    {tab === 'scan' && <Scan e={e} st={st} reload={reload} />}
+    {content}
   </Card>
 }
 
 function Versions({ e, st, reload, onDone }) {
-  const [f, setF] = useState({ n_versions: Math.max(2, st.versions.length || 2), shuffle_questions: true, shuffle_options: true })
+  const [f, setF] = useState({ n_versions: st.versions.length || 2, shuffle_questions: true, shuffle_options: true, ...st.version_settings })
   const counts = [...new Set(e.questions.map(q => q.n_options).filter(Boolean))]
   return <>
-    {st.versions.length > 0 && <p>Đã sinh <b>{st.versions.length}</b> mã đề: {st.versions.map(v => <Badge key={v.id} tone="blue">{v.version_code}</Badge>)}. Mã đề 01 giữ nguyên thứ tự gốc; các mã sau xáo trộn.</p>}
+    {st.versions.length > 0 && <p>Đã sinh <b>{st.versions.length}</b> mã đề {st.versions.map(v => <Badge key={v.id} tone="blue">{v.version_code}</Badge>)}</p>}
+    <p className="muted small">Mã 01 giữ thứ tự gốc. Các mã tiếp theo xáo trộn theo tùy chọn bên dưới.</p>
+    {st.versions_locked && <p className="alert amber">Bài đã có kết quả. Bạn vẫn có thể chỉnh bố cục và in lại mã đề hiện tại.</p>}
     <div className="row gap wrap">
-      <Field label="Số mã đề"><select value={f.n_versions} onChange={x => setF({ ...f, n_versions: Number(x.target.value) })}>
+      <Field label="Số mã đề"><select value={f.n_versions} disabled={st.versions_locked} onChange={x => setF({ ...f, n_versions: Number(x.target.value) })}>
         {[1, 2, 3, 4, 5, 6, 7, 8].map(n => <option key={n} value={n}>{n} mã đề ({Array.from({ length: n }, (_, i) => String(i + 1).padStart(2, '0')).join(', ')})</option>)}</select></Field>
-      <label className="row gap check"><input type="checkbox" checked={f.shuffle_questions} onChange={x => setF({ ...f, shuffle_questions: x.target.checked })} /> Xáo thứ tự câu</label>
-      <label className="row gap check"><input type="checkbox" checked={f.shuffle_options} onChange={x => setF({ ...f, shuffle_options: x.target.checked })} /> Xáo thứ tự phương án</label>
+      <label className="row gap check"><input type="checkbox" checked={f.shuffle_questions} disabled={st.versions_locked} onChange={x => setF({ ...f, shuffle_questions: x.target.checked })} /> Xáo thứ tự câu</label>
+      <label className="row gap check"><input type="checkbox" checked={f.shuffle_options} disabled={st.versions_locked} onChange={x => setF({ ...f, shuffle_options: x.target.checked })} /> Xáo thứ tự phương án</label>
     </div>
     <p className="muted small">Mỗi câu giữ đúng số phương án của câu (2, 3, 4… tùy câu{counts.length ? `; đề này có câu ${counts.sort().join(', ')} phương án` : ''}); phiếu trả lời in đúng số ô tương ứng.</p>
     <div className="row gap">
-      {st.versions.length > 0 && <ActionButton className="btn danger" disabled={st.n_scanned > 0} confirm="Xóa các mã đề đã sinh? Đề/phiếu đã in theo mã đề cũ sẽ không chấm được."
-        okMsg="Đã xóa mã đề" onRun={async () => { await api.del(`/api/exams/${e.id}/paper/versions`); reload() }}>Xóa mã đề</ActionButton>}
-      <ActionButton className="btn primary" disabled={st.n_scanned > 0} confirm={st.versions.length ? 'Sinh lại mã đề? Đề/phiếu đã in theo mã đề cũ sẽ không chấm được.' : undefined}
+      {st.versions.length > 0 && <ActionButton className="btn danger" disabled={st.versions_locked} confirm="Xóa các mã đề đã sinh? Hãy ngừng sử dụng bộ đề và phiếu đã in."
+        okMsg="Đã xóa mã đề" onRun={async () => { await api.del(`/api/exams/${e.id}/paper/versions`); await reload() }}>Xóa mã đề</ActionButton>}
+      <ActionButton className="btn primary" disabled={st.versions_locked} confirm={st.versions.length ? 'Sinh lại mã đề sẽ thay bộ đề và đáp án hiện tại. Hãy in lại đề và phiếu trước khi phát cho sinh viên.' : undefined}
         okMsg={r => `Đã sinh ${r.versions.length} mã đề`} onRun={async () => { const r = await api.post(`/api/exams/${e.id}/paper/versions`, f); await reload(); onDone(); return r }}>
         {st.versions.length ? 'Sinh lại mã đề' : 'Sinh mã đề'}</ActionButton>
     </div>
@@ -42,11 +53,12 @@ function Versions({ e, st, reload, onDone }) {
 
 const PAPER_KEYS = ['columns', 'font_size', 'school', 'faculty', 'exam_name', 'duration', 'notes', 'show_points', 'option_layout']
 
-function Preview({ e, st, reload }) {
+function Preview({ e, st, reload, printOnly }) {
   const [p, setP] = useState(st.paper)
   const [vi, setVi] = useState(0)
   const [showKey, setShowKey] = useState(false)
   const [edit, setEdit] = useState(null)
+  const [pdf, setPdf] = useState(null)
   const v = st.versions[vi] || st.versions[0]
   if (!v) return <Loading loading />
   const dirty = PAPER_KEYS.some(k => String(p[k]) !== String(st.paper[k]))
@@ -76,7 +88,7 @@ function Preview({ e, st, reload }) {
       <b>Mã đề:</b>{st.versions.map((x, i) => <button key={x.id} className={`chip ${i === vi ? 'on' : ''}`} onClick={() => setVi(i)}>{x.version_code}</button>)}
       <span className="grow" />
       {dirty && <ActionButton className="btn" okMsg="Đã lưu tùy chọn in" onRun={async () => { await save(); reload() }}>Lưu tùy chọn</ActionButton>}
-      <ActionButton className="btn primary" onRun={async () => { if (dirty) await save(); return api.download(`/api/exams/${e.id}/paper/exam.pdf?version=${v.version_code}`, `De_${v.version_code}.pdf`) }}>⬇ PDF mã {v.version_code}</ActionButton>
+      <ActionButton className="btn primary" onRun={async () => { if (dirty) { await save(); await reload() } setPdf(v.version_code) }}>In / tải PDF mã {v.version_code}</ActionButton>
       <ActionButton className="btn" onRun={async () => { if (dirty) await save(); return api.download(`/api/exams/${e.id}/paper/exam.docx?version=${v.version_code}`, `De_${v.version_code}.docx`) }}>⬇ Word mã {v.version_code}</ActionButton>
       <ActionButton className="btn" onRun={async () => { if (dirty) await save(); return api.download(`/api/exams/${e.id}/paper/exam.pdf`, 'De_tat_ca.pdf') }}>⬇ PDF tất cả mã đề</ActionButton>
       <ActionButton className="btn" onRun={() => api.download(`/api/exams/${e.id}/paper/answer-key.pdf`, 'DapAn.pdf')}>⬇ Đáp án</ActionButton>
@@ -90,14 +102,15 @@ function Preview({ e, st, reload }) {
         {p.notes && <p style={{ fontStyle: 'italic', margin: '0 0 8px', fontSize: '0.9em' }}>{p.notes}</p>}
         <div className={`qs ${p.columns === 2 ? 'c2' : ''}`}>{v.questions.map(q => <div key={q.position} className="q">
           <div><b>Câu {q.position}.</b>{p.show_points ? <i> ({q.points} điểm)</i> : ''} {q.content}
-            <button className="btn sm ghost no-print" title="Sửa câu hỏi (cập nhật ngân hàng câu hỏi và mọi mã đề)" onClick={() => setEdit(q.question_id)}>✎</button></div>
+            {!printOnly && <button className="btn sm ghost no-print" title="Sửa câu hỏi (cập nhật ngân hàng câu hỏi và mọi mã đề)" onClick={() => setEdit(q.question_id)}>✎</button>}</div>
           <div className="opts" style={{ gridTemplateColumns: `repeat(${optCols(q)}, 1fr)` }}>{q.options.map(o =>
             <div key={o.label} className={showKey && o.label === q.answer ? 'ans' : ''}><b>{o.label}.</b> {o.content}</div>)}</div>
         </div>)}</div>
         <p style={{ textAlign: 'center', fontWeight: 700 }}>--- HẾT ---</p>
       </div>
     </div>
-    <p className="muted small">Bản xem trước theo đúng nội dung và thứ tự của mã đề; tệp PDF/Word dùng cùng tùy chọn (khổ A4, phông Times New Roman nếu máy có). Bấm ✎ để sửa nội dung câu hoặc phương án ngay tại đây.</p>
+    <p className="muted small">PDF và Word dùng cùng tùy chọn in trên khổ A4.{!printOnly && ' Bấm ✎ để sửa nội dung trong ngân hàng câu hỏi.'}</p>
+    {pdf && <PdfPreview title={`In mã đề ${pdf}`} url={`/api/exams/${e.id}/paper/exam.pdf?version=${pdf}`} fileName={`De_${pdf}.pdf`} onClose={() => setPdf(null)} />}
     {edit && <EditQuestion id={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload() }} />}
   </>
 }

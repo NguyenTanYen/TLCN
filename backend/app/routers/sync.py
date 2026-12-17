@@ -20,6 +20,8 @@ def _db_error(ex: DBAPIError) -> str:
 def sync_moodle(exam_id: int, analyze: bool = True, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
     e = get_exam_for(db, u, exam_id)
     out = {}
+    if e.exam_type == "unassigned":
+        raise HTTPException(422, "Chọn hình thức thi trước khi lấy bài làm")
     if e.exam_type == "online" and not e.moodle_quiz_id:
         raise HTTPException(422, "Bài KT chưa được liên kết với Moodle Quiz (moodle_quiz_id)")
     if e.exam_type == "paper":

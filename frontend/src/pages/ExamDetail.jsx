@@ -4,7 +4,7 @@ import { Histogram, ItemScatter } from '../components/ChartKit'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, auth, coursesLabel, fmtNum, fmtPct } from '../api'
 import { C } from '../charts'
-import { Achieved, ActionButton, Badge, Card, Crumbs, Field, Flow, Loading, Stat, diClass, pClass, publicationStatus, useToast } from '../components/ui'
+import { Achieved, ActionButton, Badge, Card, Crumbs, Field, Flow, Loading, Modal, Stat, diClass, pClass, publicationStatus, useToast } from '../components/ui'
 import { ManualGrades } from '../components/ManualExam'
 import { RubricGrades } from '../components/Rubric'
 import PaperSystem from '../components/PaperSystem'
@@ -87,7 +87,9 @@ export default function ExamDetail() {
   const { id } = useParams()
   const exam = useApi(`/api/exams/${id}`)
   const [sp, setSp] = useSearchParams()
+  const nav = useNavigate()
   const [copy, setCopy] = useState(false)
+  const [paperRevision, setPaperRevision] = useState(0)
   const toast = useToast()
   const [sending, setSending] = useState(false)
   const e = exam.data
@@ -95,6 +97,7 @@ export default function ExamDetail() {
   if (e.is_template) return <ExamTemplate e={e} reload={exam.reload} />
   const analyzed = e.status === 'Analyzed'
   const manual = e.exam_type === 'manual', paper = e.exam_type === 'paper'
+  const unassigned = e.exam_type === 'unassigned'
   const legacy = sp.get('tab')
   const defaultStep = analyzed || (legacy && legacy !== 'flow') ? 'results'
     : manual ? 'exam' : paper ? 'release' : e.moodle_quiz_id ? 'results' : 'release'
@@ -102,13 +105,30 @@ export default function ExamDetail() {
   const cur = requestedStep === 'collect' ? 'results' : requestedStep || defaultStep
   const view = sp.get('view') || (legacy && legacy !== 'flow' ? legacy : 'clo')
   const go = (k, v) => setSp(v ? { step: k, view: v } : { step: k }, { replace: true })
+  const canManagePrint = !isAdmin() && paper && !e.moodle_offlinequiz_id
+  const setPrint = open => {
+    const next = new URLSearchParams(sp)
+    if (open) next.set('print', '1')
+    else next.delete('print')
+    setSp(next, { replace: true })
+  }
+  const openPaper = async () => {
+    if (unassigned) {
+      await api.patch(`/api/exams/${e.id}/format`, { exam_type: 'paper' })
+      await exam.reload()
+      setPrint(true)
+      return
+    }
+    const { copies } = await api.post(`/api/exams/${e.id}/copy`, { class_section_ids: [e.class_section_id], exam_type: 'paper' })
+    nav(`/exams/${copies[0].exam_id}?print=1`)
+  }
   const nClo = new Set(e.questions.flatMap(q => (q.clos || '').split(', ').filter(Boolean))).size
   const steps = [
     { k: 'exam', label: manual ? 'Nhập điểm' : 'Đề thi', done: manual ? e.n_attempts > 0 : e.questions.length > 0,
       sub: manual ? `${e.questions.length} câu/ý · ${e.n_attempts} SV có điểm` : `${e.questions.length} câu · ${nClo} CLO` },
-    !manual && { k: 'release', label: paper ? 'Thi giấy' : 'Phát hành trên Moodle', done: paper ? e.status !== 'Draft' : !!e.moodle_quiz_id,
-      sub: paper ? 'Sinh mã đề, in đề, chấm phiếu' : e.moodle_quiz_id ? `Quiz #${e.moodle_quiz_id} trên Moodle` : 'Tạo bài trắc nghiệm cho sinh viên làm' },
-    { k: 'results', label: 'Kết quả', sub: analyzed || manual || paper ? 'Điểm và chuẩn đầu ra' : 'Đồng bộ bài làm và phân tích', done: analyzed },
+    !manual && { k: 'release', label: unassigned ? 'Chọn hình thức thi' : paper ? 'Thi giấy' : 'Phát hành trên Moodle', done: paper ? e.status !== 'Draft' : !!e.moodle_quiz_id,
+      sub: unassigned ? 'Trực tuyến hoặc trên giấy' : paper ? 'Sinh mã đề, in đề, chấm phiếu' : e.moodle_quiz_id ? `Quiz #${e.moodle_quiz_id} trên Moodle` : 'Tạo bài trắc nghiệm cho sinh viên làm' },
+    !unassigned && { k: 'results', label: 'Kết quả', sub: analyzed || manual || paper ? 'Điểm và chuẩn đầu ra' : 'Đồng bộ bài làm và phân tích', done: analyzed },
   ]
   const [publishLabel, publishTone] = publicationStatus(e)
   const needsRetry = ['failed', 'partial'].includes(e.moodle_results_state) || (e.publish_flag && !e.moodle_results_state)
@@ -145,11 +165,21 @@ export default function ExamDetail() {
             loại đánh giá {e.assessment_type === 'final' ? 'Cuối kỳ' : 'Quá trình'} · {e.questions.length} {manual ? 'câu/ý' : 'câu'} · thang điểm {e.max_score}
             {e.target_students ? ` · dành cho ${e.target_students.split(',').length} SV` : ''}</p></div>
         <div className="row gap wrap">
-          <PrintExam exam={e} label={paper ? "In đề gốc" : "In đề"} />
-          {!isAdmin() && <button className="btn" onClick={() => setCopy(true)}>⧉ Dùng đề cho lớp khác</button>}
+          {canManagePrint ? <button className="btn" disabled={!e.questions.some(q => !q.is_cancelled)} onClick={() => setPrint(true)}>In đề</button>
+            : <PrintExam key={e.id} exam={e}>
+              {close => !isAdmin() && !manual && <div className="row gap wrap mb">
+                {paper ? <button className="btn" onClick={() => { close(); go('release') }}>Mở mã đề trên Moodle Offline Quiz</button>
+                  : <ActionButton className="btn" onRun={openPaper}
+                    confirm={unassigned ? 'Chọn thi trên giấy cho bài này để sinh mã đề?' : undefined}>
+                    {unassigned ? 'Chọn thi trên giấy để sinh mã đề' : 'Tạo / mở bản thi giấy để sinh mã đề'}
+                  </ActionButton>}
+                {!paper && !unassigned && <span className="muted small">Bản giấy dùng lại câu hỏi cho cùng lớp và lưu kết quả riêng.</span>}
+              </div>}
+            </PrintExam>}
+          {!isAdmin() && !unassigned && <button className="btn" onClick={() => setCopy(true)}>Dùng đề cho lượt thi khác</button>}
           <button className={`btn ${cur === 'log' ? 'on' : 'ghost'}`} onClick={() => go('log')}>Nhật ký</button></div>
       </div>
-      <PageHelp id="exam"><p>Dùng <b>In đề</b> để xem trước PDF. Với bài trực tuyến, vào <b>Phát hành trên Moodle</b> để tạo hoặc liên kết bài trắc nghiệm rồi vào <b>Kết quả</b> để lấy bài làm, phân tích và công bố điểm. Với bài thi giấy, mục <b>Thi giấy</b> có mã đề, phiếu trả lời và chấm phiếu.</p></PageHelp>
+      <PageHelp id="exam"><p>Dùng <b>In đề</b> để xem PDF gốc hoặc mở bản thi giấy. Với bản thi giấy trên hệ thống, tại đây bạn có thể sinh mã đề, chỉnh bố cục và tải phiếu trả lời. Để chấm phiếu, mở <b>Thi giấy</b>. Với bài trực tuyến, vào <b>Phát hành trên Moodle</b> để đưa bài lên Moodle và mở <b>Kết quả</b> để lấy bài làm, phân tích và công bố điểm.</p></PageHelp>
       {e.timing_alerts?.n_warning > 0 && view !== 'timing' && <div className="alert amber row gap wrap">
         <span><b>{e.timing_alerts.n_warning} lượt làm bài</b> có dấu hiệu thời gian cần xem lại.</span>
         <span className="grow" /><button className="btn sm" onClick={() => go('results', 'timing')}>Xem thời gian làm bài</button></div>}
@@ -158,13 +188,30 @@ export default function ExamDetail() {
         : <>{e.rubric_id ? <RubricGrades e={e} reload={exam.reload} /> : <ManualGrades e={e} reload={exam.reload} />}<MoreActions e={e} /></>)
         : <ExamStep e={e} reload={exam.reload} />)}
       {cur === 'release' && (isAdmin() ? <AdminNote e={e} />
-        : paper ? <PaperFlow e={e} reload={exam.reload} onResults={() => go('results')} /> : <Release e={e} reload={exam.reload} onNext={() => go('results')} />)}
+        : unassigned ? <FormatPicker e={e} reload={exam.reload} />
+          : paper ? <PaperFlow e={e} reload={exam.reload} revision={paperRevision} onResults={() => go('results')} /> : <Release e={e} reload={exam.reload} onNext={() => go('results')} />)}
       {cur === 'results' && <Results e={e} view={view} setView={v => go('results', v)} reload={exam.reload}
         publication={publish} onRelease={() => go('release')} />}
       {cur === 'log' && <Log id={id} />}
+      {canManagePrint && sp.get('print') === '1' && <PaperPrint key={e.id} e={e}
+        reload={() => { setPaperRevision(r => r + 1); return exam.reload() }} onClose={() => setPrint(false)} />}
       {copy && <DeployDialog e={e} onClose={() => setCopy(false)} />}
     </>
   )
+}
+
+function FormatPicker({ e, reload }) {
+  const [format, setFormat] = useState('')
+  return <Card title="Chọn hình thức thi">
+    <p className="muted">Đề đã lưu. Chọn cách tổ chức lượt thi này.</p>
+    <Field label="Hình thức thi"><select value={format} onChange={event => setFormat(event.target.value)}>
+      <option value="" disabled>Chọn hình thức</option>
+      <option value="online">Trực tuyến trên Moodle</option>
+      <option value="paper">Thi trên giấy</option>
+    </select></Field>
+    <ActionButton className="btn primary" disabled={!format}
+      onRun={async () => { await api.patch(`/api/exams/${e.id}/format`, { exam_type: format }); await reload() }}>Xác nhận hình thức thi</ActionButton>
+  </Card>
 }
 
 function AdminNote({ e }) {
@@ -327,8 +374,15 @@ function ExamMatrix({ e }) {
 
 const FILE_VI = { question: 'Đề thi', answer: 'Phiếu trả lời', correction: 'Đáp án' }
 
-function PaperFlow({ e, reload, onResults }) {
-  const st = useApi(`/api/exams/${e.id}/paper`, [e.status, e.moodle_offlinequiz_id])
+function PaperPrint({ e, reload, onClose }) {
+  const st = useApi(`/api/exams/${e.id}/paper`)
+  return <Modal title="In đề thi giấy" wide onClose={onClose}>
+    {st.data ? <PaperSystem e={e} st={st.data} reload={() => Promise.all([st.reload(), reload()])} printOnly /> : <Loading {...st} />}
+  </Modal>
+}
+
+function PaperFlow({ e, reload, revision, onResults }) {
+  const st = useApi(`/api/exams/${e.id}/paper`, [e.status, e.moodle_offlinequiz_id, revision])
   const [mode, setMode] = useState(null)
   if (!st.data) return <Loading {...st} />
   const m = st.data.mode || mode

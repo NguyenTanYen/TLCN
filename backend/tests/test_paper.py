@@ -50,6 +50,15 @@ def test_system_paper_exam_end_to_end(client, gv, gv_other):
     assert f"1.{v2['questions'][0]['answer']}" in key
     z = zipfile.ZipFile(io.BytesIO(client.get(f"/api/exams/{eid}/paper/package.zip", headers=gv).content))
     assert {"phieu_tra_loi.pdf", "dap_an.pdf", "de_ma_01.pdf", "de_ma_03.docx"} <= set(z.namelist())
+    assert client.get(f"/api/exams/{eid}/paper", headers=gv).json()["sheet_printed"]
+    r = client.post(f"/api/exams/{eid}/paper/versions", headers=gv, json={"n_versions": 3, "shuffle_options": False})
+    assert r.status_code == 200, r.text
+    st = client.get(f"/api/exams/{eid}/paper", headers=gv).json()
+    assert not st["sheet_printed"] and not st["versions_locked"]
+    assert st["paper"]["duration"] == "30 phút"
+    assert st["version_settings"] == {"n_versions": 3, "shuffle_questions": True, "shuffle_options": False}
+    assert st["versions"][0]["questions"] == v1["questions"]
+    assert st["versions"][1]["questions"] != v2["questions"]
 
     studs = [r[0] for r in _q("""SELECT s.student_code FROM enrollments e JOIN students s ON s.id=e.student_id
                                  WHERE e.class_section_id=1 ORDER BY s.student_code LIMIT 6""")]
@@ -94,6 +103,8 @@ def test_system_paper_exam_end_to_end(client, gv, gv_other):
                      WHERE a.exam_id=:e AND a.status='finished'""", e=eid))
     assert float(tot[studs[0]]) == truth[studs[0]] + 1 and all(float(tot[c]) == truth[c] for c in studs[1:])
     assert client.get(f"/api/exams/{eid}", headers=gv).json()["status"] == "Analyzed"
+    assert client.get(f"/api/exams/{eid}/paper", headers=gv).json()["versions_locked"]
+    assert client.post(f"/api/exams/{eid}/paper/versions", headers=gv, json={"n_versions": 2}).status_code == 409
     assert client.delete(f"/api/exams/{eid}/paper/versions", headers=gv).status_code == 409
     with engine.begin() as c:
         c.execute(text("DELETE FROM exam_attempts WHERE exam_id=:e"), {"e": eid})

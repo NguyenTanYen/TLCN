@@ -1,4 +1,5 @@
 import math
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -47,7 +48,7 @@ def exam_dict(db: Session, e: Exam) -> dict:
 
 def deployments(db: Session, exam_id: int) -> list[dict]:
     return [dict(r) for r in db.execute(text("""
-        SELECT e.id AS exam_id, e.class_section_id, cs.section_code, s.name AS semester, e.status, e.moodle_quiz_id,
+        SELECT e.id AS exam_id, e.class_section_id, cs.section_code, s.name AS semester, e.status, e.exam_type, e.moodle_quiz_id,
                (SELECT COUNT(*) FROM exam_attempts a WHERE a.exam_id=e.id AND a.status='finished') AS n_attempts
         FROM exams e JOIN class_sections cs ON cs.id=e.class_section_id JOIN semesters s ON s.id=cs.semester_id
         WHERE e.source_exam_id=:e ORDER BY s.start_date DESC, cs.section_code"""), {"e": exam_id}).mappings()]
@@ -352,6 +353,33 @@ def set_quiz_times(exam_id: int, body: QuizTimesIn, u: User = Depends(require("a
 class CopyIn(BaseModel):
     class_section_ids: list[int] = Field(min_length=1, max_length=30)
     create_moodle: bool = True
+    exam_type: Literal["online", "paper"] | None = None
+
+
+class ExamFormatIn(BaseModel):
+    exam_type: Literal["online", "paper"]
+
+
+@router.patch("/exams/{exam_id}/format")
+def select_exam_format(exam_id: int, body: ExamFormatIn, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
+    e = get_exam_for(db, u, exam_id)
+    db.refresh(e, with_for_update=True)
+    if e.exam_type == body.exam_type:
+        return {"exam_type": e.exam_type}
+    if e.exam_type != "unassigned" or e.status != "Draft":
+        raise HTTPException(409, "Bài đã chọn hình thức thi. Dùng đề này cho lượt thi mới nếu cần hình thức khác.")
+    _check_format_questions(e, body.exam_type)
+    e.exam_type = body.exam_type
+    db.commit()
+    return {"exam_type": e.exam_type}
+
+
+def _check_format_questions(exam: Exam, exam_type: str) -> None:
+    questions = [row.question for row in exam.questions if not row.question.is_cancelled]
+    if not questions or any(q.question_type != "multichoice" for q in questions):
+        raise HTTPException(422, "Đề cần có câu trắc nghiệm đang sử dụng")
+    if exam_type == "paper" and any(not 2 <= len(q.options) <= 6 for q in questions):
+        raise HTTPException(422, "Thi giấy cần từ 2 đến 6 phương án mỗi câu")
 
 
 @router.post("/exams/{exam_id}/copy")
@@ -359,28 +387,38 @@ def copy_exam(exam_id: int, body: CopyIn, u: User = Depends(lecturer_only), db: 
     e = get_exam_for(db, u, exam_id, allow_template=True)
     src_cs = e.class_section
     src_course = src_cs.course_id if src_cs else e.course_id
+    exam_type = body.exam_type or e.exam_type
+    if exam_type == "unassigned":
+        raise HTTPException(422, "Chọn thi trực tuyến hoặc thi trên giấy trước khi giao đề")
+    if body.exam_type and e.exam_type == "manual":
+        raise HTTPException(422, "Bài nhập điểm không thể chuyển sang đề trắc nghiệm")
+    if exam_type != e.exam_type:
+        _check_format_questions(e, exam_type)
+    targets = [check_section_access(db, u, cs_id) for cs_id in dict.fromkeys(body.class_section_ids)
+               if not src_cs or cs_id != src_cs.id or exam_type != e.exam_type]
+    if any(cs.course_id != src_course for cs in targets):
+        raise HTTPException(422, "Lớp nhận đề phải cùng môn học với đề gốc")
     out = []
-    for cs_id in dict.fromkeys(body.class_section_ids):
-        if src_cs and cs_id == src_cs.id:
-            continue
-        cs = check_section_access(db, u, cs_id)
-        if cs.course_id != src_course:
-            raise HTTPException(422, f"Lớp {cs.section_code} không cùng môn học với đề gốc")
-        dup = db.execute(text("SELECT id FROM exams WHERE source_exam_id=:e AND class_section_id=:c"), {"e": e.id, "c": cs.id}).scalar()
+    for cs in targets:
+        db.refresh(e, with_for_update=True)
+        previous = db.query(Exam).filter_by(source_exam_id=e.id, class_section_id=cs.id).with_for_update().all()
+        dup = next((row.id for row in previous if row.exam_type == exam_type), None)
         if dup:
             out.append({"class_section_id": cs.id, "section_code": cs.section_code, "exam_id": dup, "skipped": True,
                         "moodle": f"lớp đã được giao đề này (bài #{dup}) – không tạo thêm"})
             continue
-        n = Exam(class_section_id=cs.id, exam_title=e.exam_title, assessment_type=e.assessment_type, exam_type=e.exam_type,
-                 exam_date=e.exam_date, duration_minutes=e.duration_minutes, max_score=e.max_score, counts_for_clo=e.counts_for_clo,
-                 paper_settings=e.paper_settings, status="Published" if e.exam_type == "manual" else "Draft", created_by=u.id,
+        alternate = bool((src_cs and src_cs.id == cs.id) or previous)
+        n = Exam(class_section_id=cs.id, exam_title=e.exam_title, assessment_type=e.assessment_type, exam_type=exam_type,
+                 exam_date=e.exam_date, duration_minutes=e.duration_minutes, max_score=e.max_score, counts_for_clo=e.counts_for_clo and not alternate,
+                 paper_settings=e.paper_settings if exam_type == e.exam_type else None, status="Published" if exam_type == "manual" else "Draft", created_by=u.id,
                  source_exam_id=e.id, review_mode=e.review_mode or "full",
                  quiz_timeopen=e.quiz_timeopen, quiz_timeclose=e.quiz_timeclose)
-        for q in e.questions:
-            n.questions.append(ExamQuestion(question_id=q.question_id, order_index=q.order_index, points=q.points))
+        questions = [q for q in e.questions if exam_type == e.exam_type or not q.question.is_cancelled]
+        for i, q in enumerate(questions, 1):
+            n.questions.append(ExamQuestion(question_id=q.question_id, order_index=i, points=q.points))
         db.add(n); db.commit(); db.refresh(n)
         r = {"class_section_id": cs.id, "section_code": cs.section_code, "exam_id": n.id, "moodle": None}
-        if body.create_moodle and e.exam_type == "online":
+        if body.create_moodle and exam_type == "online":
             if not cs.moodle_course_id:
                 r["moodle"] = "lớp chưa gắn khóa học Moodle – tạo Quiz sau"
             elif not lms.configured():

@@ -12,7 +12,7 @@ import { openMoodle, useMoodleBase } from '../moodle'
 const ASSESS_VI = { process: 'Quá trình', final: 'Cuối kỳ' }
 
 const nextStep = e => e.status === 'Analyzed' ? ['Xem kết quả', 'btn sm']
-  : e.status === 'Draft' ? [{ online: 'Tạo bài trắc nghiệm trên Moodle', paper: 'In đề & chấm phiếu', manual: 'Nhập điểm' }[e.exam_type] || 'Mở', 'btn sm primary']
+  : e.status === 'Draft' ? [{ unassigned: 'Chọn hình thức thi', online: 'Tạo bài trắc nghiệm trên Moodle', paper: 'In đề & chấm phiếu', manual: 'Nhập điểm' }[e.exam_type] || 'Mở', 'btn sm primary']
   : e.status === 'Synced' ? ['Mở kết quả', 'btn sm primary']
   : [{ online: 'Mở kết quả', paper: 'Chấm phiếu & phân tích', manual: 'Nhập điểm & phân tích' }[e.exam_type] || 'Mở', 'btn sm primary']
 

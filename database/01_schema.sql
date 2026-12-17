@@ -496,7 +496,7 @@ CREATE TABLE exams (
   CONSTRAINT uq_exam_moodle_quiz UNIQUE (moodle_quiz_id),
   CONSTRAINT uq_exam_moodle_oq UNIQUE (moodle_offlinequiz_id),
   CONSTRAINT ck_exam_assess   CHECK (assessment_type IN ('process','final')),
-  CONSTRAINT ck_exam_type     CHECK (exam_type IN ('online','paper','manual')),
+  CONSTRAINT ck_exam_type     CHECK (exam_type IN ('online','paper','manual','unassigned')),
   CONSTRAINT ck_exam_status   CHECK (status IN ('Draft','Published','Synced','Analyzed')),
   CONSTRAINT ck_exam_duration CHECK (duration_minutes IS NULL OR duration_minutes > 0),
   CONSTRAINT ck_exam_online   CHECK (exam_type = 'online' OR moodle_quiz_id IS NULL),

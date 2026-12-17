@@ -31,15 +31,15 @@ export default function ExamTemplate({ e, reload }) {
       </Card>
       <div className="stack">
         <div className="stats two">
-          <Stat label="Đã giao cho" value={`${e.deployments.length} lớp`} sub={e.deployments.length ? e.deployments.map(d => d.section_code).join(', ') : 'chưa giao lớp nào'} />
+          <Stat label="Đã giao cho" value={`${new Set(e.deployments.map(d => d.class_section_id)).size} lớp`} />
           <Stat label="Bài làm đã có" value={e.deployments.reduce((a, d) => a + d.n_attempts, 0)} sub="cộng các lớp" />
         </div>
         <Card title="Các lớp đã giao">
-          {e.deployments.length ? <table className="tbl compact"><thead><tr><th>Lớp</th><th>Học kỳ</th><th>Trạng thái</th><th>Moodle</th><th className="num-c">Bài làm</th><th /></tr></thead>
+          {e.deployments.length ? <div className="scroll"><table className="tbl compact"><thead><tr><th>Lớp</th><th>Học kỳ</th><th>Hình thức</th><th>Trạng thái</th><th>Moodle</th><th className="num-c">Bài làm</th><th /></tr></thead>
             <tbody>{e.deployments.map(d => <tr key={d.exam_id}><td><b>{d.section_code}</b></td><td>{d.semester}</td>
-              <td><Badge tone={d.status === 'Analyzed' ? 'green' : d.status === 'Draft' ? 'gray' : 'blue'}>{STATUS_VI[d.status]}</Badge></td>
+              <td>{TYPE_VI[d.exam_type]}</td><td><Badge tone={d.status === 'Analyzed' ? 'green' : d.status === 'Draft' ? 'gray' : 'blue'}>{STATUS_VI[d.status]}</Badge></td>
               <td>{d.moodle_quiz_id ? `Quiz #${d.moodle_quiz_id}` : '—'}</td><td className="num-c">{d.n_attempts}</td>
-              <td><Link className="btn sm" to={`/exams/${d.exam_id}`}>Mở bài của lớp</Link></td></tr>)}</tbody></table>
+              <td><Link className="btn sm" to={`/exams/${d.exam_id}`}>Mở bài của lớp</Link></td></tr>)}</tbody></table></div>
             : <p className="muted">Chưa giao cho lớp nào.</p>}
         </Card>
       </div>

@@ -7,13 +7,11 @@ import Blueprint from './Blueprint'
 import { ManualExamForm } from './ManualExam'
 import { RubricExamForm } from './Rubric'
 
-export const TYPE_VI = { online: 'Trực tuyến (Moodle)', paper: 'Trên giấy', manual: 'Nhập điểm' }
+export const TYPE_VI = { unassigned: 'Chưa chọn hình thức thi', online: 'Trực tuyến (Moodle)', paper: 'Trên giấy', manual: 'Nhập điểm' }
 
 const CHOICES = [
-  { k: 'online', icon: '🖥', title: 'Trắc nghiệm trực tuyến', sub: 'Moodle Quiz',
-    desc: 'Chọn câu từ ngân hàng hoặc sinh đề theo ma trận; tạo Quiz trên khóa học Moodle, SV làm bài trực tuyến, hệ thống đồng bộ và phân tích.' },
-  { k: 'paper', icon: '📝', title: 'Trắc nghiệm trên giấy', sub: 'In đề – chấm phiếu',
-    desc: 'Hệ thống sinh mã đề, in đề và phiếu trả lời, chấm phiếu bằng ảnh quét hoặc ảnh chụp điện thoại (hoặc dùng Moodle Offline Quiz).' },
+  { k: 'unassigned', icon: '📝', title: 'Soạn đề trắc nghiệm', sub: 'Chọn hình thức thi sau',
+    desc: 'Chọn câu từ ngân hàng hoặc sinh đề theo ma trận. Sau khi lưu, chọn thi trực tuyến trên Moodle hoặc thi trên giấy.' },
   { k: 'manual', icon: '✍', title: 'Nhập điểm', sub: 'Tự luận, thực hành, đồ án',
     desc: 'Khai báo các câu/ý chấm điểm gắn CLO rồi nhập điểm tay hoặc từ Excel – cho bài làm ngoài hệ thống.' },
   { k: 'rubric', icon: '📋', title: 'Chấm theo rubric', sub: 'Đồ án, báo cáo, thực hành',
@@ -47,17 +45,17 @@ export function NewExamFlow({ cs, course, sections, start = 'choose', onClose })
   if (step === 'rubric') return sec ? <RubricExamForm cs={sec} onClose={onClose} />
     : <Modal title="Chấm theo rubric" onClose={onClose}><div className="alert amber">Bài chấm theo rubric là bài của một lớp. Hãy quay lại và chọn một lớp học phần cụ thể (không chọn "đề dùng chung").</div></Modal>
   if (step === 'manual') return <ManualExamForm cs={sec} courseId={course?.id} sections={sections} onClose={onClose} />
-  return <CreateExam cs={sec} course={course} type={step} onClose={onClose} />
+  return <CreateExam cs={sec} course={course} onClose={onClose} />
 }
 
 const STEPS = ['Thông tin bài', 'Chọn câu hỏi', 'Kiểm tra & lưu']
 
-function CreateExam({ cs, course, type, onClose }) {
+function CreateExam({ cs, course, onClose }) {
   const nav = useNavigate()
   const courseId = cs ? cs.course_id : course.id
   const base = cs ? `/api/class-sections/${cs.id}` : `/api/courses/${course.id}`
   const bank = useApi(`/api/questions?course_id=${courseId}`)
-  const [f, setF] = useState({ exam_title: '', exam_type: type || 'online', assessment_type: 'final', exam_date: '', duration_minutes: 45, max_score: 10 })
+  const [f, setF] = useState({ exam_title: '', assessment_type: 'final', exam_date: '', duration_minutes: 45, max_score: 10 })
   const [step, setStep] = useState(0)
   const [how, setHow] = useState(null)
   const [picked, setPicked] = useState({})
@@ -85,7 +83,7 @@ function CreateExam({ cs, course, type, onClose }) {
   const save = async () => {
     const items = Object.entries(picked).map(([question_id, points]) => ({ question_id: Number(question_id), points: Number(points) }))
     const owner = cs ? { class_section_id: cs.id } : { course_id: course.id }
-    const body = { ...f, ...owner, items, exam_date: f.exam_date || null, duration_minutes: Number(f.duration_minutes) || null, max_score: Number(f.max_score) }
+    const body = { ...f, ...owner, items, exam_type: 'unassigned', exam_date: f.exam_date || null, duration_minutes: Number(f.duration_minutes) || null, max_score: Number(f.max_score) }
     const e = await api.post('/api/exams', body)
     nav(`/exams/${e.id}`)
   }
@@ -97,7 +95,6 @@ function CreateExam({ cs, course, type, onClose }) {
 
       {step === 0 && <>
         {!cs && <div className="alert blue small">Đề được lưu ở môn học. Khi xuất (tạo Quiz trên Moodle, in đề, chấm phiếu) bạn chọn giao cho một hoặc nhiều lớp học phần – mỗi lớp nhận một bài riêng để chấm và phân tích.</div>}
-        <p className="muted small">Hình thức: <b>{TYPE_VI[f.exam_type]}</b></p>
         <div className="grid3 exam-info">
           <Field label="Tên bài kiểm tra"><input value={f.exam_title} onChange={e => setF({ ...f, exam_title: e.target.value })} placeholder="VD: Thi cuối kỳ" /></Field>
           <Field label="Loại đánh giá của bài" hint="Bài cuối kỳ hay bài quá trình theo kế hoạch đánh giá CLO"><select value={f.assessment_type} onChange={e => setF({ ...f, assessment_type: e.target.value })}>
@@ -173,31 +170,34 @@ function CreateExam({ cs, course, type, onClose }) {
 export function DeployDialog({ e, onClose, onDone }) {
   const nav = useNavigate()
   const secs = useApi('/api/class-sections').data
-  const given = new Set((e.deployments || []).map(d => d.class_section_id))
-  const options = (secs || []).filter(s => s.course_id === e.course_id && s.id !== e.class_section_id)
+  const [format, setFormat] = useState(e.exam_type === 'unassigned' ? '' : e.exam_type)
+  const given = new Set((e.deployments || []).filter(d => d.exam_type === format).map(d => d.class_section_id))
+  const options = (secs || []).filter(s => s.course_id === e.course_id && (s.id !== e.class_section_id || format !== e.exam_type))
   const [sel, setSel] = useState([])
   const [moodle, setMoodle] = useState(true)
   const [res, setRes] = useState(null)
   const fresh = options.filter(s => !given.has(s.id))
-  const verb = { online: 'tạo Quiz', paper: 'in đề và chấm phiếu', manual: 'nhập điểm' }[e.exam_type]
-  const run = async () => { const r = await api.post(`/api/exams/${e.id}/copy`, { class_section_ids: sel, create_moodle: moodle }); setRes(r); onDone?.() }
-  return <Modal title={e.is_template ? `Giao đề "${e.exam_title}" cho lớp học phần` : `Dùng đề "${e.exam_title}" cho lớp khác`} size="md" onClose={onClose}>
+  const run = async () => { const r = await api.post(`/api/exams/${e.id}/copy`, { class_section_ids: sel, exam_type: format === 'manual' ? null : format, create_moodle: format === 'online' && moodle }); setRes(r); onDone?.() }
+  return <Modal title={`Dùng lại đề "${e.exam_title}"`} size="md" onClose={onClose}>
     {!res ? <>
-      <p className="small">Chọn các lớp học phần sẽ làm bài. Mỗi lớp nhận một bài kiểm tra riêng (cùng câu hỏi, điểm, cấu hình) để {verb}; kết quả từng lớp được đồng bộ, phân tích riêng và có thể gộp ở trang môn học.</p>
-      {options.length ? <div className="pick-list">
+      <p className="small">Mỗi lớp nhận một bài riêng, dùng lại câu hỏi và điểm của đề gốc. Bạn có thể chọn lớp hiện tại khi dùng hình thức thi khác.</p>
+      {e.exam_type !== 'manual' && <Field label="Hình thức thi"><select value={format} onChange={x => { setFormat(x.target.value); setSel([]) }}>
+        <option value="" disabled>Chọn hình thức</option><option value="online">Trực tuyến trên Moodle</option><option value="paper">Thi trên giấy</option>
+      </select></Field>}
+      {format && (options.length ? <div className="pick-list">
         {fresh.length > 1 && <label className="pick all"><input type="checkbox" checked={sel.length === fresh.length}
           onChange={x => setSel(x.target.checked ? fresh.map(s => s.id) : [])} /> <b>Chọn tất cả lớp chưa giao ({fresh.length})</b></label>}
         {options.map(s => { const done = given.has(s.id)
           return <label key={s.id} className={`pick ${done ? 'dim' : ''}`}>
             <input type="checkbox" disabled={done} checked={sel.includes(s.id)} onChange={x => setSel(x.target.checked ? [...sel, s.id] : sel.filter(i => i !== s.id))} />
             <span className="grow"><b>{s.section_code}</b> <span className="muted small">{s.semester} · {s.n_students} SV</span></span>
-            {done ? <Badge tone="green">Đã giao</Badge> : e.exam_type === 'online' && (s.moodle_course_id ? <Badge tone="blue">Moodle #{s.moodle_course_id}</Badge> : <Badge tone="amber">Chưa gắn Moodle</Badge>)}
+            {done ? <Badge tone="green">Đã giao</Badge> : format === 'online' && (s.moodle_course_id ? <Badge tone="blue">Moodle #{s.moodle_course_id}</Badge> : <Badge tone="amber">Chưa gắn Moodle</Badge>)}
           </label> })}</div>
-        : <p className="muted">Bạn chưa phụ trách lớp học phần nào {e.is_template ? 'của môn này' : 'khác của môn này'}.</p>}
-      {e.exam_type === 'online' && <label className="row gap check mt"><input type="checkbox" checked={moodle} onChange={x => setMoodle(x.target.checked)} />
+        : <p className="muted">Chưa có lớp phù hợp để giao đề theo hình thức này.</p>)}
+      {format === 'online' && <label className="row gap check mt"><input type="checkbox" checked={moodle} onChange={x => setMoodle(x.target.checked)} />
         Tạo luôn Quiz trên khóa học Moodle của từng lớp (lớp chưa gắn Moodle thì tạo sau ở trang bài kiểm tra)</label>}
       <div className="row mt"><span className="grow" /><button className="btn ghost" onClick={onClose}>Hủy</button>
-        <ActionButton className="btn primary" disabled={!sel.length} onRun={run}>{e.is_template ? `Giao cho ${sel.length || ''} lớp` : `Sao đề sang ${sel.length || ''} lớp`}</ActionButton></div>
+        <ActionButton className="btn primary" disabled={!format || !sel.length} onRun={run}>Tạo bài cho lớp đã chọn</ActionButton></div>
     </> : <>
       <table className="tbl compact"><thead><tr><th>Lớp</th><th>Bài kiểm tra</th><th>Kết quả</th></tr></thead>
         <tbody>{res.copies.map(c => <tr key={c.class_section_id}><td><b>{c.section_code}</b></td>

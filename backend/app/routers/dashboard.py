@@ -20,7 +20,9 @@ def _lecturer_todos(db, lid):
                           FROM exams e JOIN class_sections cs ON cs.id=e.class_section_id
                           WHERE cs.lecturer_id=:l ORDER BY cs.section_code, e.id""", l=lid):
         where = f"{e['section_code']} · {e['exam_title']}"
-        if e["status"] == "Draft" and e["exam_type"] == "online" and not e["moodle_quiz_id"]:
+        if e["status"] == "Draft" and e["exam_type"] == "unassigned":
+            todos.append({"kind": "exam", "step": 1, "title": "Chọn hình thức thi", "where": where, "to": f"/exams/{e['id']}"})
+        elif e["status"] == "Draft" and e["exam_type"] == "online" and not e["moodle_quiz_id"]:
             todos.append({"kind": "exam", "step": 1, "title": "Tạo bài trắc nghiệm trên Moodle", "where": where, "to": f"/exams/{e['id']}"})
         elif e["status"] in ("Draft", "Published", "Synced") and (e["moodle_quiz_id"] or e["moodle_offlinequiz_id"] or e["exam_type"] != "online"):
             todos.append({"kind": "exam", "step": 2, "title": "Lấy bài làm / nhập điểm và phân tích", "where": where, "to": f"/exams/{e['id']}"})

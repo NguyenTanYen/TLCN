@@ -73,7 +73,7 @@ NEW_TABLES = ("question_moodle_links", "course_syllabi", "syllabus_references", 
 
 NEW_CHECKS = [
     ("question_bank", "ck_qb_type", "question_type IN ('multichoice','manual')", "manual"),
-    ("exams", "ck_exam_type", "exam_type IN ('online','paper','manual')", "manual"),
+    ("exams", "ck_exam_type", "exam_type IN ('online','paper','manual','unassigned')", "unassigned"),
     ("exam_attempts", "ck_att_source", "source IN ('moodle','paper','scan','manual')", "scan"),
     ("item_level_results", "ck_ilr_status", "response_status IN ('answered','blank','absent','graded')", "graded"),
     ("item_level_results", "ck_ilr_consistency",

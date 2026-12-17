@@ -77,7 +77,7 @@ def generate_versions(db: Session, exam: Exam, n_versions: int, shuffle_question
         raise PaperError("Đề giấy chấm phiếu chỉ gồm câu trắc nghiệm")
     if any(not (2 <= len(q.options) <= 6) for q in qs):
         raise PaperError("Mỗi câu trên phiếu trả lời có từ 2 đến 6 phương án")
-    rng = random.Random(seed if seed is not None else exam.id * 7919)
+    rng = random.Random(seed)
     exam.versions.clear(); db.flush()
     out = []
     for k in range(n_versions):

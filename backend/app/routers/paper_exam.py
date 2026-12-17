@@ -103,21 +103,29 @@ def paper_state(exam_id: int, u: User = Depends(require("admin", "lecturer")), d
     st = _settings(e)
     mode = "moodle" if e.moodle_offlinequiz_id else ("system" if e.versions else None)
     sheet = _sheet_opts(db, e) if e.questions else None
+    attempts, scans = db.execute(text("SELECT COUNT(*), COUNT(CASE WHEN source='scan' THEN 1 END) FROM exam_attempts WHERE exam_id=:e"),
+                                 {"e": exam_id}).one()
     return {"mode": mode, "versions": paper.versions_data(db, e) if mode == "system" else [],
             "paper": asdict(_paper_opts(e)), "sheet": {k: getattr(sheet, k) for k in SHEET_KEYS} if sheet else {},
             "sheet_printed": bool(st.get("sheet_printed")),
-            "n_scanned": db.execute(text("SELECT COUNT(*) FROM exam_attempts WHERE exam_id=:e AND source='scan'"), {"e": exam_id}).scalar()}
+            "version_settings": st.get("version_settings", {}),
+            "versions_locked": bool(attempts), "n_scanned": scans}
 
 
 @router.post("/exams/{exam_id}/paper/versions")
 def make_versions(exam_id: int, body: VersionsIn, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
     e = _paper(db, u, exam_id)
+    db.refresh(e, with_for_update=True)
     try:
         v = paper.generate_versions(db, e, body.n_versions, body.shuffle_questions, body.shuffle_options, body.seed)
     except paper.PaperError as ex:
         db.rollback(); raise HTTPException(409, str(ex))
     if e.status == "Draft":
         e.status = "Published"
+    st = _settings(e)
+    st.pop("sheet_printed", None)
+    st["version_settings"] = body.model_dump(exclude={"seed"})
+    e.paper_settings = json.dumps(st, ensure_ascii=False)
     db.commit()
     return {"versions": v}
 
@@ -125,6 +133,7 @@ def make_versions(exam_id: int, body: VersionsIn, u: User = Depends(lecturer_onl
 @router.delete("/exams/{exam_id}/paper/versions")
 def delete_versions(exam_id: int, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
     e = _paper(db, u, exam_id)
+    db.refresh(e, with_for_update=True)
     if e.moodle_offlinequiz_id:
         raise HTTPException(409, "Mã đề do Moodle Offline Quiz quản lý")
     if db.execute(text("SELECT COUNT(*) FROM exam_attempts WHERE exam_id=:e"), {"e": exam_id}).scalar():
@@ -139,6 +148,7 @@ def delete_versions(exam_id: int, u: User = Depends(lecturer_only), db: Session 
 @router.put("/exams/{exam_id}/paper/settings")
 def save_settings(exam_id: int, body: SettingsIn, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
     e = _paper(db, u, exam_id)
+    db.refresh(e, with_for_update=True)
     st = _settings(e)
     new_sheet = {k: v for k, v in body.sheet.items() if k in SHEET_KEYS}
     layout_keys = ("student_digits", "version_digits", "essay_lines")

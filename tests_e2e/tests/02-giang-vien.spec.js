@@ -296,10 +296,10 @@ test('GV6 – Đồng bộ câu hỏi 2 chiều: đẩy lên; sửa cả hai bê
 })
 
 test('GV7 – Ra đề trực tuyến cho lớp; tải Moodle XML có idnumber QB-n', async ({ page }) => {
-  await test.step('Bước 1: mở lớp → "+ Tạo bài kiểm tra" → "Trắc nghiệm trực tuyến"', async () => {
+  await test.step('Bước 1: mở lớp → "+ Tạo bài kiểm tra" → "Soạn đề trắc nghiệm"', async () => {
     await goto(page, `/sections/${S.cs}`)
     await page.getByRole('button', { name: '+ Tạo bài kiểm tra' }).click()
-    await modal(page).getByRole('button', { name: /Trắc nghiệm trực tuyến/ }).click()
+    await modal(page).getByRole('button', { name: /Soạn đề trắc nghiệm/ }).click()
   })
   await test.step('Bước 2 (1. Thông tin bài): tên bài, minh chứng Cuối kỳ → "Tiếp: chọn câu hỏi"', async () => {
     const m = modal(page)
@@ -324,7 +324,9 @@ test('GV7 – Ra đề trực tuyến cho lớp; tải Moodle XML có idnumber Q
     await expect(card(page, 'Đề thi').locator('tbody tr').first()).toBeVisible()
   })
   await test.step('Bước 5: bước "Đưa bài lên Moodle" → "Cách thủ công…"', async () => {
-    await tab(page, 'Phát hành trên Moodle').click()
+    await tab(page, 'Chọn hình thức thi').click()
+    await page.getByLabel('Hình thức thi').selectOption('online')
+    await page.getByRole('button', { name: 'Xác nhận hình thức thi' }).click()
   })
   await test.step('Bước 6: "Cách thủ công…" → "⬇ Tải file câu hỏi Moodle XML" → tệp có <quiz> và idnumber QB-n', async () => {
     await page.getByText('Cách thủ công: tải XML, tự import và nhập ID Quiz').click()
@@ -338,10 +340,10 @@ test('GV7 – Ra đề trực tuyến cho lớp; tải Moodle XML có idnumber Q
 
 test('GV8 – Đề giấy: sinh 2 mã đề, tải đề/đáp án, tải ảnh phiếu đã tô → hệ thống đọc và chấm', async ({ page }) => {
   let eid
-  await test.step('Bước 1: lớp → "+ Tạo bài kiểm tra" → "Trắc nghiệm trên giấy" → thông tin → tự chọn tất cả câu → kiểm tra → Lưu', async () => {
+  await test.step('Bước 1: lớp → "+ Tạo bài kiểm tra" → "Soạn đề trắc nghiệm" → thông tin → tự chọn tất cả câu → kiểm tra → Lưu', async () => {
     await goto(page, `/sections/${S.cs}`)
     await page.getByRole('button', { name: '+ Tạo bài kiểm tra' }).click()
-    await modal(page).getByRole('button', { name: /Trắc nghiệm trên giấy/ }).click()
+    await modal(page).getByRole('button', { name: /Soạn đề trắc nghiệm/ }).click()
     const m = modal(page)
     await m.getByLabel('Tên bài kiểm tra').fill('Kiểm tra giữa kỳ trên giấy (kiểm thử UI)')
     await m.getByRole('button', { name: /Tiếp: chọn câu hỏi/ }).click()
@@ -355,6 +357,8 @@ test('GV8 – Đề giấy: sinh 2 mã đề, tải đề/đáp án, tải ảnh
     eid = examIdFromUrl(page)
   })
   await test.step('Bước 2: "In và chấm ngay trên hệ thống" → 2 mã đề → "Sinh mã đề"', async () => {
+    await page.getByLabel('Hình thức thi').selectOption('paper')
+    await page.getByRole('button', { name: 'Xác nhận hình thức thi' }).click()
     await page.getByRole('button', { name: /In và chấm ngay trên hệ thống/ }).click()
     await pick(page.getByLabel('Số mã đề'), '2 mã đề')
     await page.getByRole('button', { name: 'Sinh mã đề' }).click()
