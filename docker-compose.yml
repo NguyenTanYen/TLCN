@@ -1,17 +1,18 @@
 services:
   db:
-    image: mysql:8.0
+    build: ./docker/mysql
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --log-bin-trust-function-creators=1
     environment:
       MYSQL_ROOT_PASSWORD: root_pass
     volumes:
       - dbdata:/var/lib/mysql
-      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
     ports: ["127.0.0.1:3307:3306"]
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot_pass"]
-      interval: 5s
-      retries: 30
+      test: ["CMD", "mysqladmin", "ping", "--protocol=TCP", "-h", "127.0.0.1", "--silent"]
+      interval: 15s
+      timeout: 10s
+      start_period: 15m
+      retries: 60
 
   moodle:
     build: ./docker/moodle
