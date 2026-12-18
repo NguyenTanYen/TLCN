@@ -53,21 +53,23 @@ for i in $(seq 1 40); do
   if "${C[@]}" exec -T app python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/public-config', timeout=5)" >/dev/null 2>&1; then
     echo "== Kiểm tra CSDL phân quyền và dịch vụ Moodle"
     "${C[@]}" exec -T app python - <<'PY'
-from sqlalchemy import select
+from sqlalchemy import select, text
 from app.database import engine
-from app.models import Course, Department, DepartmentHead, Lecturer
+from app.models import Course, Lecturer
 from app.services import lms
 
 with engine.connect() as db:
-    for model in (Department, DepartmentHead, Course, Lecturer):
+    for model in (Course, Lecturer):
         db.execute(select(model).limit(0))
+    if db.execute(text("SELECT 1 FROM users WHERE role='department_head' AND is_active=1 LIMIT 1")).scalar():
+        raise SystemExit("Còn tài khoản Trưởng bộ môn chưa bị vô hiệu hóa.")
 if not lms.configured():
     raise SystemExit("App đã khởi động, nhưng chưa cấu hình Moodle Web Service.")
 try:
     available = {f["name"] for f in lms.site_info()["functions"]}
 except (lms.MoodleWSError, KeyError):
     raise SystemExit("App đã khởi động, nhưng chưa xác nhận được Moodle Web Service.")
-required = {"local_clo_ensure_users", "local_clo_set_user_suspended", "local_clo_provision_course"}
+required = {"local_clo_ensure_users", "local_clo_set_user_suspended", "local_clo_provision_course", "local_clo_add_resource"}
 if missing := required - available:
     raise SystemExit("Moodle Web Service chưa bật: " + ", ".join(sorted(missing)))
 PY

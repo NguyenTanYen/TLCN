@@ -57,6 +57,7 @@ def push_to_class(db: Session, cs: ClassSection, data: bytes, filename: str, tit
         res = lms.add_resource(int(cs.moodle_course_id), resource_name or title, filename, data, week)
     except lms.MoodleWSError as ex:
         raise PublishError(str(ex)) from ex
+    db.commit()
     sync.sync_section(db, cs, user_id)
     m = db.query(SectionMaterial).filter_by(class_section_id=cs.id, content_hash=digest).first()
     if not m:

@@ -363,7 +363,7 @@ def upgrade_schema() -> list[str]:
             done.append(f"đối chiếu đề cương: bổ sung {added} CLO, nối lại {corrected} mô tả CLO bị cắt")
         linked, missing = seed_approved_links(c)
         if linked:
-            done.append(f"nạp {linked} ánh xạ CLO–PI đã chốt")
+            done.append(f"nạp hoặc hiệu chỉnh {linked} ánh xạ CLO–PI đã chốt")
         if missing:
             log.warning("%s còn %s liên kết thiếu CLO hoặc PI học phần, sẽ thử lại ở lần nâng cấp sau", MIGRATION, missing)
         n = classify_courses(c)

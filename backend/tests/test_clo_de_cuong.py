@@ -1,9 +1,7 @@
+import pytest
 from sqlalchemy import text
 
 from app.database import engine
-
-
-import pytest
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -62,19 +60,11 @@ def test_upgrade_does_not_reload_clos():
 
 
 def test_approved_links_retry_when_assignment_is_restored():
-    from app.services.clo_pi_approved import MIGRATION, seed_approved_links
-    from app.services.clo_sources import source_for
+    from app.services.clo_pi_approved import MIGRATION, RECONCILIATION, seed_approved_links
 
     with engine.connect() as conn:
         transaction = conn.begin()
         try:
-            course = conn.execute(text("SELECT id FROM courses WHERE course_code='DBMS330284'")).scalar_one()
-            for clo in source_for("DBMS330284")["clos"]:
-                if clo["code"] in {"G2.1", "G4.1", "G4.2"}:
-                    conn.execute(text("INSERT IGNORE INTO clos (course_id, clo_code, description) VALUES (:course,:code,:description)"),
-                                 {"course": course, "code": clo["code"], "description": clo["text"]})
-            conn.execute(text("DELETE FROM data_migrations WHERE name=:name"), {"name": MIGRATION})
-            assert seed_approved_links(conn)[1] == 0
             pid, cid, kid, level = conn.execute(text("""
                 SELECT pi.id, c.id, k.id, x.level
                 FROM pi_courses x JOIN courses c ON c.id=x.course_id
@@ -85,7 +75,7 @@ def test_approved_links_retry_when_assignment_is_restored():
             """)).one()
             excluded = {"pi": pid, "course": cid, "clo": kid, "level": level}
             conn.execute(text("INSERT IGNORE INTO data_migrations (name) VALUES ('clo-pi-approved-2026-v1')"))
-            conn.execute(text("DELETE FROM data_migrations WHERE name=:name"), {"name": MIGRATION})
+            conn.execute(text("DELETE FROM data_migrations WHERE name IN (:v2, :fix)"), {"v2": MIGRATION, "fix": RECONCILIATION})
             conn.execute(text("DELETE FROM clo_pi_mapping WHERE pi_id=:pi AND clo_id=:clo"), excluded)
             conn.execute(text("DELETE FROM pi_courses WHERE pi_id=:pi AND course_id=:course"), excluded)
             assert seed_approved_links(conn) == (0, 1)
@@ -94,6 +84,98 @@ def test_approved_links_retry_when_assignment_is_restored():
             assert seed_approved_links(conn) == (1, 0)
             assert conn.execute(text("SELECT level FROM clo_pi_mapping WHERE pi_id=:pi AND clo_id=:clo"), excluded).scalar_one() == "M"
             assert seed_approved_links(conn) == (0, 0)
+        finally:
+            transaction.rollback()
+
+
+@pytest.mark.parametrize("has_v2_marker", [False, True])
+def test_approved_links_reconcile_all_41_from_a_legacy_database(has_v2_marker):
+    import json
+    from collections import Counter
+
+    from app.services.clo_pi_approved import APPROVED_LINKS, MIGRATION, RECONCILIATION, seed_approved_links
+    from app.services.clo_sources import source_for
+
+    expected = {
+        (program, course, pi, clo): (level, reference)
+        for program, rows in json.loads(APPROVED_LINKS.read_text(encoding="utf-8")).items()
+        for course, pi, clo, level, reference in rows
+    }
+    approved_rows = text("""
+        SELECT p.code, co.course_code, pi.pi_code, k.clo_code, m.level, m.source_reference
+        FROM clo_pi_mapping m JOIN clos k ON k.id=m.clo_id JOIN courses co ON co.id=k.course_id
+        JOIN performance_indicators pi ON pi.id=m.pi_id
+        JOIN plos pl ON pl.id=pi.plo_id JOIN programs p ON p.id=pl.program_id
+    """)
+    dbms_clos = text("""
+        SELECT k.id, k.clo_code, k.description, k.source_reference
+        FROM clos k JOIN courses co ON co.id=k.course_id
+        WHERE co.course_code='DBMS330284' ORDER BY k.id
+    """)
+    parent = text("""
+        SELECT x.level FROM clo_plo_mapping x JOIN clos k ON k.id=x.clo_id
+        JOIN courses c ON c.id=k.course_id JOIN plos pl ON pl.id=x.plo_id JOIN programs p ON p.id=pl.program_id
+        WHERE c.course_code='DAWH430784' AND k.clo_code='G2.3' AND pl.plo_code='PLO6' AND p.code='KTDL-2026'
+    """)
+
+    def links(conn):
+        return {tuple(r[:4]): tuple(r[4:]) for r in conn.execute(approved_rows)}
+
+    restored_codes = {"G2.1", "G4.1", "G4.2"}
+    with engine.connect() as conn, conn.begin() as transaction:
+        try:
+            original = links(conn)
+            assert {key: original[key] for key in expected} == expected
+            original_clos = {r.clo_code: tuple(r) for r in conn.execute(dbms_clos) if r.clo_code not in restored_codes}
+            conn.execute(text("DELETE FROM data_migrations WHERE name=:name"), {"name": RECONCILIATION})
+            if not has_v2_marker:
+                conn.execute(text("DELETE FROM data_migrations WHERE name=:name"), {"name": MIGRATION})
+            conn.execute(text("""
+                DELETE k FROM clos k JOIN courses c ON c.id=k.course_id
+                WHERE c.course_code='DBMS330284' AND k.clo_code IN ('G2.1','G4.1','G4.2')
+            """))
+            conn.execute(text("""
+                UPDATE clo_pi_mapping m JOIN clos k ON k.id=m.clo_id JOIN courses c ON c.id=k.course_id
+                JOIN performance_indicators pi ON pi.id=m.pi_id JOIN plos pl ON pl.id=pi.plo_id
+                JOIN programs p ON p.id=pl.program_id
+                SET m.level='M', m.source_reference='Dữ liệu cũ'
+                WHERE c.course_code='DAWH430784' AND p.code='KTDL-2026'
+                  AND ((k.clo_code='G2.3' AND pi.pi_code='PI6.2') OR (k.clo_code='G5.2' AND pi.pi_code='PI5.2'))
+            """))
+            conn.execute(text("""
+                UPDATE clo_plo_mapping x JOIN clos k ON k.id=x.clo_id JOIN courses c ON c.id=k.course_id
+                JOIN plos pl ON pl.id=x.plo_id JOIN programs p ON p.id=pl.program_id
+                SET x.level='M'
+                WHERE c.course_code='DAWH430784' AND k.clo_code='G2.3' AND pl.plo_code='PLO6' AND p.code='KTDL-2026'
+            """))
+            before = links(conn)
+            assert sum(key in before for key in expected) == 34
+            assert sum(before.get(key) == value for key, value in expected.items()) == 32
+            marker = text("SELECT 1 FROM data_migrations WHERE name=:name")
+            assert bool(conn.execute(marker, {"name": MIGRATION}).scalar()) is has_v2_marker
+
+            assert seed_approved_links(conn) == (9, 0)
+            assert conn.execute(marker, {"name": MIGRATION}).scalar_one() == 1
+            assert conn.execute(marker, {"name": RECONCILIATION}).scalar_one() == 1
+            after = links(conn)
+            assert {key: after[key] for key in expected} == expected
+            assert Counter(after[key][0] for key in expected) == {"I": 6, "R": 30, "M": 5}
+            assert all(after[key] == value for key, value in before.items() if key not in expected)
+            current = {r.clo_code: r for r in conn.execute(dbms_clos)}
+            assert {code: tuple(current[code]) for code in original_clos} == original_clos
+            for clo in source_for("DBMS330284")["clos"]:
+                if clo["code"] in restored_codes:
+                    row = current[clo["code"]]
+                    assert row.description == clo["text"]
+                    assert "tr. 2" in row.source_reference and clo["refs"][0] in row.source_reference
+            levels = conn.execute(text("""
+                SELECT m.level FROM clo_pi_mapping m JOIN clos k ON k.id=m.clo_id JOIN courses c ON c.id=k.course_id
+                JOIN performance_indicators pi ON pi.id=m.pi_id JOIN plos pl ON pl.id=pi.plo_id JOIN programs p ON p.id=pl.program_id
+                WHERE c.course_code='DAWH430784' AND k.clo_code='G2.3' AND pl.plo_code='PLO6' AND p.code='KTDL-2026'
+            """)).scalars().all()
+            assert conn.execute(parent).scalar_one() == max(levels, key="IRM".index)
+            assert seed_approved_links(conn) == (0, 0)
+            assert links(conn) == after
         finally:
             transaction.rollback()
 
