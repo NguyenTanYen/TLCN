@@ -8,8 +8,7 @@ BM6a–6d (CĐR môn học, cả BM6c riêng từng bài kiểm tra) và BM2a–
 
 Hệ thống dành cho **giảng viên và quản trị viên**; sinh viên làm bài và xem kết quả phân tích trên **Moodle**. Hai hệ thống nối với nhau qua plugin Moodle `local_clo` (nút *Phân tích CĐR* đăng nhập một lần, Web Service tạo Quiz / Offline Quiz và nhận kết quả) và cầu nối CSDL chỉ đọc để kéo bài làm – xem `HUONG_DAN_CAI_DAT.md`.
 
-> **Cài trên Windows + XAMPP:** xem `HUONG_DAN_CAI_DAT.md` (các tệp trong `scripts\`). Sau khi cập nhật bản 15/10 cần chạy lại **scripts\cai_dat.bat**
-> (thư viện reportlab, opencv-python-headless) và chép lại plugin `moodle/local/clo` phiên bản 1.16.0, sau đó vào Moodle → Quản trị trang để nâng cấp. Plugin hỗ trợ đồng bộ câu hỏi, Quiz một câu mỗi trang để đo thời gian trả lời và giới hạn Quiz phụ đạo cho sinh viên được giao. Khi tạo Quiz từ hệ thống, giảng viên có thể bật riêng xáo thứ tự câu hỏi và xáo phương án trong mỗi câu.
+> **Cài từ ZIP NopBai:** xem [hướng dẫn cài web trên Windows](HUONG_DAN_CAI_DAT.md). Khi tạo Quiz, giảng viên có thể bật riêng xáo thứ tự câu hỏi và xáo phương án.
 > Bài trực tuyến đã đồng bộ trước bản thời gian làm bài: bấm **Đồng bộ lại** để lấy thời điểm trả lời từng câu.
 
 ### Bổ sung theo góp ý 15/10
@@ -45,12 +44,9 @@ Hệ thống dành cho **giảng viên và quản trị viên**; sinh viên làm
 | `database/00_moodle_subset_for_test.sql` | 22 bảng Moodle 4.4 (từ install.xml) – chỉ dùng cho kiểm thử tự động |
 | `backend/` | FastAPI + SQLAlchemy 2 + Pandas (Analysis Engine), xuất Excel/Word |
 | `frontend/` | React 19 + Vite + Chart.js |
-| `scripts/` | Tệp `.bat` chạy trên Windows: `cai_dat`, `chay`, `tao_du_lieu_demo`, `kiem_thu` |
 | `tools/moodle_e2e/` | Kiểm thử đầu-cuối với **Moodle 4.5 thật** |
 | `docker-compose.yml`, `docker/` | MySQL 8.0 + Moodle 4.5 + hệ thống |
 | `moodle/theme/ute/` | Giao diện Moodle "UTE – Khảo thí & CĐR" (kế thừa Boost) |
-| `database/heidisql/` | Tệp SQL chạy trực tiếp trong HeidiSQL (MariaDB 10.4+) |
-| `.gitignore`, `.gitattributes`, `backend/cau_hinh.env.example`, `scripts/cau_hinh_may.example.bat` | Không đưa `.venv`, `__pycache__`, cấu hình có mật khẩu/token lên Git; máy mới tự tạo `cau_hinh.env` từ tệp mẫu; đường dẫn Moodle/PHP riêng từng máy khai báo trong `scripts/cau_hinh_may.bat` (nếu cần) |
 
 ## Chạy bằng Docker
 
@@ -68,21 +64,9 @@ docker compose up -d --build
 
 ## Chạy thủ công (không Docker)
 
-```bash
-# 1) CSDL (MySQL 8.0+) – tạo user có quyền trên assessment_db và SELECT trên moodle
-cd backend && pip install -r requirements.txt
-echo 'DATABASE_URL=mysql+pymysql://USER:PASS@127.0.0.1:3306/assessment_db?charset=utf8mb4' > .env
-python -m app.cli init-db          # 58 bảng + dữ liệu tham chiếu
-python -m app.cli seed-demo        # tài khoản, môn DBMS330284, 4 CLO, 30 câu hỏi, lớp HP 40 SV, 2 bài KT
-python -m app.cli seed-kho-du-lieu  # (tùy chọn) môn Kho dữ liệu DAWH430784 của GV Trần Trọng Bình: 13 CĐR, đề cương, 200 câu hỏi, lớp 40 SV có điểm quá trình, project và 4 bài trắc nghiệm, rubric
-python -m app.cli install-bridge   # khi đã có CSDL Moodle trên cùng server
+Dùng [hướng dẫn cài từ ZIP](HUONG_DAN_CAI_DAT.md) để cài phụ thuộc, build giao diện, tạo dữ liệu tham chiếu trên schema trống và dùng `bootstrap` để tạo quản trị viên. Quy trình này chạy web cục bộ với `DEMO_DATA=0`. Cài mới Moodle và cấu hình Web Service theo hướng dẫn triển khai nếu cần kiểm thử tích hợp.
 
-# 2) Giao diện
-cd ../frontend && npm install && npm run build     # backend tự phục vụ frontend/dist
-cd ../backend && uvicorn app.main:app --port 8000  # tài liệu API: http://localhost:8000/docs
-```
-
-Phát triển giao diện: `npm run dev` (cổng 5173, tự chuyển `/api` sang cổng 8000).
+Phát triển giao diện: chạy `npm.cmd run dev` trong `frontend` (cổng 5173, chuyển yêu cầu `/api` sang backend ở cổng 8000).
 
 ## Quy trình demo
 
@@ -161,7 +145,7 @@ Giảng viên chọn học liệu cho lớp. Hệ thống chuyển đổi địn
 
 ### Đo chất lượng chuỗi RAG
 
-`scripts\do_chat_luong_rag.bat` đo từng giai đoạn trên bài giảng mẫu (dựng bởi `tools/moodle_e2e/hoc_lieu_mau.py`) trộn với các PDF trong thư mục `nguon_tham_khao`: đổi định dạng, đọc PDF, chia đoạn, BM25 và cổng từ khóa; khi máy có `sentence-transformers` thì đo thêm vectơ MiniLM và kiểm định thống kê trên `backend/eval/rag_gold_mau.json`. Đặt biến `RAG_PDF_DIR` để đo tiếp bộ `eval/rag_gold.json` của môn Kho dữ liệu lớn. Kết quả ghi ở `docs/kiem_thu/rag`.
+`tools/kiem_thu/do_tung_giai_doan_rag.py` dùng để đo từng giai đoạn trên bài giảng mẫu (dựng bởi `tools/moodle_e2e/hoc_lieu_mau.py`) trộn với các PDF trong thư mục `nguon_tham_khao`: đổi định dạng, đọc PDF, chia đoạn, BM25 và cổng từ khóa; khi máy có `sentence-transformers` thì đo thêm vectơ MiniLM và kiểm định thống kê trên `backend/eval/rag_gold_mau.json`. Đặt biến `RAG_PDF_DIR` để đo tiếp bộ `eval/rag_gold.json` của môn Kho dữ liệu lớn. Kết quả ghi ở `docs/kiem_thu/rag`.
 
 ### Lọc trùng học liệu
 

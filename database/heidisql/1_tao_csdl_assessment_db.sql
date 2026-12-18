@@ -5,7 +5,7 @@ USE assessment_db;
 
 SET FOREIGN_KEY_CHECKS = 0;
 DROP VIEW IF EXISTS v_question_integrity, v_clo_plo_matrix, v_course_clo_summary, v_student_clo_radar;
-DROP TABLE IF EXISTS material_page_reviews, material_explanations, material_passages, material_pages, section_materials,
+DROP TABLE IF EXISTS data_migrations, material_page_reviews, material_explanations, material_passages, material_pages, section_materials,
   rubric_grades, exam_rubric_items, exam_rubrics, rubric_levels, rubric_criteria, rubrics, improvement_actions, scan_sheets,
   sync_runs, learning_reading_items, material_chunks, course_materials, learning_path_items, personalized_learning_paths,
   plo_results, pi_results, clo_results, attempt_clo_results, item_statistics,
@@ -15,20 +15,26 @@ DROP TABLE IF EXISTS material_page_reviews, material_explanations, material_pass
   assessment_assignments, pi_plan_clos, pi_assessment_plans, clo_assessment_plans,
   outline_clos, syllabus_assessment_clos, syllabus_assessments, syllabus_references, course_syllabi,
   clo_pi_mapping, clo_plo_mapping, clos, bloom_levels, course_outlines, courses,
-  pi_courses, program_courses, performance_indicators, plo_measurement_plans, plos, programs,
-  semesters, students, lecturers, users;
+  lecturer_programs, pi_courses, program_courses, performance_indicators, plo_measurement_plans, plos, programs,
+  semesters, students, lecturers, department_heads, users, departments;
 SET FOREIGN_KEY_CHECKS = 1;
+
+CREATE TABLE data_migrations (
+  name VARCHAR(100) PRIMARY KEY
+) ENGINE=InnoDB COMMENT='Dữ liệu khởi tạo đã nạp';
 
 CREATE TABLE users (
   id             INT AUTO_INCREMENT PRIMARY KEY,
-  username       VARCHAR(50)  NOT NULL COMMENT 'Tên đăng nhập (trùng tài khoản Moodle để SSO)',
+  username       VARCHAR(50)  NOT NULL,
+  moodle_username VARCHAR(50) NULL,
   password_hash  VARCHAR(255) NOT NULL COMMENT 'Mật khẩu băm PBKDF2-SHA256',
   full_name      VARCHAR(100) NOT NULL,
   email          VARCHAR(150) NULL COMMENT 'Thư điện tử',
-  role           VARCHAR(20)  NOT NULL COMMENT 'admin = Bộ môn/Trưởng BM; lecturer; student',
+  role           VARCHAR(20)  NOT NULL COMMENT 'admin, lecturer, student',
   is_active      BOOLEAN      NOT NULL DEFAULT TRUE COMMENT '1 = tài khoản đang hoạt động',
   created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT uq_users_username UNIQUE (username),
+  CONSTRAINT uq_users_moodle_username UNIQUE (moodle_username),
   CONSTRAINT uq_users_email    UNIQUE (email),
   CONSTRAINT ck_users_role     CHECK (role IN ('admin','lecturer','student'))
 ) ENGINE=InnoDB COMMENT='Tài khoản đăng nhập';
@@ -39,6 +45,10 @@ CREATE TABLE lecturers (
   lecturer_code  VARCHAR(20)  NOT NULL COMMENT 'Mã giảng viên',
   full_name      VARCHAR(100) NOT NULL,
   department     VARCHAR(150) NULL COMMENT 'Bộ môn',
+  contact_email  VARCHAR(150) NULL COMMENT 'Email định danh do quản lý xác nhận trước khi cấp tài khoản',
+  account_issued_by INT NULL,
+  moodle_identity_verified BOOLEAN NULL COMMENT 'NULL = luồng cấp tài khoản cũ; 0/1 = trạng thái xác minh định danh Moodle',
+  CONSTRAINT fk_lecturer_issuer FOREIGN KEY (account_issued_by) REFERENCES users(id) ON DELETE SET NULL,
   CONSTRAINT fk_lecturer_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
   CONSTRAINT uq_lecturer_user UNIQUE (user_id),
   CONSTRAINT uq_lecturer_code UNIQUE (lecturer_code)
@@ -51,6 +61,7 @@ CREATE TABLE students (
   full_name       VARCHAR(100) NOT NULL,
   class_name      VARCHAR(50)  NULL COMMENT 'Lớp sinh hoạt',
   moodle_user_id  BIGINT       NULL COMMENT 'mdl_user.id',
+  program_id      INT          NULL COMMENT 'CTĐT áp dụng cho sinh viên (NULL = chưa gán, được tính cho mọi CTĐT)',
   CONSTRAINT fk_student_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
   CONSTRAINT uq_student_user   UNIQUE (user_id),
   CONSTRAINT uq_student_code   UNIQUE (student_code),
@@ -87,6 +98,8 @@ CREATE TABLE programs (
   CONSTRAINT uq_program_code UNIQUE (code),
   CONSTRAINT ck_program_target CHECK (target_pct BETWEEN 0 AND 100)
 ) ENGINE=InnoDB COMMENT='Chương trình đào tạo';
+
+ALTER TABLE students ADD CONSTRAINT fk_student_program FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE SET NULL;
 
 CREATE TABLE plos (
   id           INT AUTO_INCREMENT PRIMARY KEY,
@@ -141,6 +154,14 @@ CREATE TABLE courses (
   CONSTRAINT ck_course_target  CHECK (clo_target_pct BETWEEN 0 AND 100)
 ) ENGINE=InnoDB COMMENT='Học phần / môn học';
 
+CREATE TABLE lecturer_programs (
+  lecturer_id  INT NOT NULL,
+  program_id   INT NOT NULL,
+  PRIMARY KEY (lecturer_id, program_id),
+  CONSTRAINT fk_lp_lecturer FOREIGN KEY (lecturer_id) REFERENCES lecturers(id) ON DELETE CASCADE,
+  CONSTRAINT fk_lp_program  FOREIGN KEY (program_id)  REFERENCES programs(id)  ON DELETE CASCADE
+) ENGINE=InnoDB COMMENT='Giảng viên thuộc (gắn với) chương trình đào tạo nào';
+
 CREATE TABLE program_courses (
   program_id       INT          NOT NULL,
   course_id        INT          NOT NULL,
@@ -188,6 +209,7 @@ CREATE TABLE clos (
   course_id       INT          NOT NULL,
   clo_code        VARCHAR(10)  NOT NULL COMMENT 'VD G1.1, CLO1',
   description     TEXT         NOT NULL,
+  source_reference VARCHAR(500) NULL,
   bloom_level_id  TINYINT      NULL COMMENT 'Mức nhận thức mục tiêu',
   CONSTRAINT fk_clo_course FOREIGN KEY (course_id)      REFERENCES courses(id)      ON DELETE CASCADE,
   CONSTRAINT fk_clo_bloom  FOREIGN KEY (bloom_level_id) REFERENCES bloom_levels(id) ON DELETE SET NULL,
@@ -208,6 +230,7 @@ CREATE TABLE clo_pi_mapping (
   clo_id  INT     NOT NULL,
   pi_id   INT     NOT NULL,
   level   CHAR(1) NOT NULL DEFAULT 'R' COMMENT 'I = Giới thiệu, R = Củng cố, M = Thành thạo',
+  source_reference VARCHAR(500) NULL,
   PRIMARY KEY (clo_id, pi_id),
   CONSTRAINT fk_cpi_clo FOREIGN KEY (clo_id) REFERENCES clos(id)                   ON DELETE CASCADE,
   CONSTRAINT fk_cpi_pi  FOREIGN KEY (pi_id)  REFERENCES performance_indicators(id) ON DELETE RESTRICT,
@@ -345,6 +368,7 @@ CREATE TABLE class_sections (
   lecturer_id       INT          NOT NULL,
   section_code      VARCHAR(30)  NOT NULL COMMENT 'Mã lớp học phần, VD DBMS330284_01',
   moodle_course_id  BIGINT       NULL COMMENT 'mdl_course.id',
+  process_grade_weights JSON NULL,
   CONSTRAINT fk_cs_course   FOREIGN KEY (course_id)   REFERENCES courses(id)   ON DELETE RESTRICT,
   CONSTRAINT fk_cs_semester FOREIGN KEY (semester_id) REFERENCES semesters(id) ON DELETE RESTRICT,
   CONSTRAINT fk_cs_lecturer FOREIGN KEY (lecturer_id) REFERENCES lecturers(id) ON DELETE RESTRICT,
@@ -436,7 +460,8 @@ CREATE TABLE exams (
   moodle_quiz_id    BIGINT       NULL COMMENT 'mdl_quiz.id',
   moodle_offlinequiz_id BIGINT   NULL COMMENT 'mdl_offlinequiz.id (bài thi giấy chấm trên Moodle)',
   status            VARCHAR(20)  NOT NULL DEFAULT 'Draft' COMMENT 'Draft → Published → Synced → Analyzed',
-  publish_flag      BOOLEAN      NOT NULL DEFAULT FALSE COMMENT '1 = SV đã xem được kết quả trên Moodle',
+  publish_flag      BOOLEAN      NOT NULL DEFAULT FALSE COMMENT '1 = yêu cầu công bố kết quả trên Moodle',
+  moodle_results_state VARCHAR(10) NULL COMMENT 'Xác nhận đồng bộ Moodle: synced, partial, failed; NULL = chưa xác nhận',
   review_mode       VARCHAR(10)  NOT NULL DEFAULT 'full' COMMENT 'Sau khi làm xong SV được xem: full = đủ (đúng/sai, đáp án, lời giải); result = điểm và đúng/sai; score = chỉ điểm',
   quiz_timeopen     BIGINT       NULL COMMENT 'Giờ mở Quiz trên Moodle (unix, NULL = không giới hạn)',
   quiz_timeclose    BIGINT       NULL COMMENT 'Giờ đóng Quiz trên Moodle (unix, NULL = không đóng)',
@@ -456,7 +481,7 @@ CREATE TABLE exams (
   CONSTRAINT uq_exam_moodle_quiz UNIQUE (moodle_quiz_id),
   CONSTRAINT uq_exam_moodle_oq UNIQUE (moodle_offlinequiz_id),
   CONSTRAINT ck_exam_assess   CHECK (assessment_type IN ('process','final')),
-  CONSTRAINT ck_exam_type     CHECK (exam_type IN ('online','paper','manual')),
+  CONSTRAINT ck_exam_type     CHECK (exam_type IN ('online','paper','manual','unassigned')),
   CONSTRAINT ck_exam_status   CHECK (status IN ('Draft','Published','Synced','Analyzed')),
   CONSTRAINT ck_exam_duration CHECK (duration_minutes IS NULL OR duration_minutes > 0),
   CONSTRAINT ck_exam_online   CHECK (exam_type = 'online' OR moodle_quiz_id IS NULL),
@@ -520,6 +545,8 @@ CREATE TABLE exam_attempts (
   time_limit_sec     INT          NULL COMMENT 'Giới hạn thời gian của Quiz khi làm bài (giây; NULL = không giới hạn)',
   last_answer_at     DATETIME     NULL COMMENT 'Lần cuối SV chọn/đổi một đáp án (từ các bước question engine của Moodle)',
   finished_by_timeout BOOLEAN     NULL COMMENT '1 = bài được nộp khi hết giờ (Moodle tự nộp), không do SV bấm nộp',
+  is_makeup          BOOLEAN      NOT NULL DEFAULT FALSE,
+  grading_note       VARCHAR(500) NULL,
   CONSTRAINT fk_att_exam    FOREIGN KEY (exam_id)    REFERENCES exams(id)         ON DELETE RESTRICT,
   CONSTRAINT fk_att_student FOREIGN KEY (student_id) REFERENCES students(id)      ON DELETE RESTRICT,
   CONSTRAINT fk_att_version FOREIGN KEY (version_id) REFERENCES exam_versions(id) ON DELETE RESTRICT,
@@ -785,6 +812,8 @@ CREATE TABLE section_materials (
   material_type        VARCHAR(10)   NOT NULL DEFAULT 'slide' COMMENT 'slide = bài giảng, textbook = giáo trình, reference = tài liệu tham khảo',
   title                VARCHAR(255)  NOT NULL COMMENT 'Tên hiển thị cho SV',
   title_custom         TINYINT(1)    NOT NULL DEFAULT 0 COMMENT '1 = GV tự đặt tên – đồng bộ không ghi đè bằng tên hoạt động Moodle',
+  origin_name          VARCHAR(255)  NULL COMMENT 'Tên tệp gốc (PowerPoint/Word…) khi học liệu này là bản PDF do hệ thống đổi ra',
+  origin_hash          CHAR(40)      NULL COMMENT 'SHA-1 của tệp gốc – chống đăng lại cùng một tệp Office (bản PDF đổi ra khác nhau mỗi lần)',
   file_name            VARCHAR(255)  NOT NULL,
   content_hash         CHAR(40)      NOT NULL COMMENT 'SHA-1 nội dung tệp (= contenthash của Moodle) – chống nạp trùng',
   file_size            BIGINT        NULL,
@@ -2152,3 +2181,268 @@ INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, '6' 
 INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, '6' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'GRPR473880' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
 INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, '6' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'GRPR473880' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.2';
 INSERT IGNORE INTO plo_measurement_plans (plo_id, round_no, academic_year, target_pct) SELECT pl.id, 1, '2024-2025', 75.00 FROM plos pl JOIN programs g ON g.id = pl.program_id WHERE g.code IN ('ATTT-2026', 'CNTT-2026', 'KTDL-2026');
+SET NAMES utf8mb4;
+INSERT IGNORE INTO programs (code, name, name_en, level, department, faculty, major_code, cohort_year, total_credits, decision_no, objective, target_pct) VALUES ('CNTT-VN-2026', 'Công nghệ thông tin (hệ Việt – Nhật)', 'Information Technology (Vietnamese - Japanese)', 'Đại học', NULL, 'Khoa Công nghệ Thông Tin', '7480201', 2026, 160, '3136/QĐ-ĐHCNKT ngày 20/8/2026', 'Đào tạo kỹ sư ngành Công nghệ thông tin (CNTT) phát triển toàn diện, có đạo đức, tri thức, sức khỏe, thẩm mỹ, trung thành với lý tưởng dân tộc và chủ nghĩa xã hội, có kiến thức khoa học cơ bản, kiến thức cơ sở và chuyên ngành về CNTT, có khả năng phân tích, giải quyết vấn đề, có khả năng đánh giá và lựa chọn các giải pháp phù hợp, có năng lực xây dựng và quản trị các hệ thống dữ liệu lớn, có kỹ năng giao tiếp và làm việc nhóm, có thái độ nghề nghiệp phù hợp và năng lực tự học để đáp ứng được các yêu cầu phát triển của ngành và xã hội. Với kiến thức cơ sở ngành và chuyên ngành Công nghệ thông tin được trang bị, học viên có khả năng nghiên cứu một cách độc lập, sáng tạo, có năng lực phát hiện và giải quyết vấn đề kỹ thuật phức tạp. Ngoài ra, chương trình cung cấp nền tảng kiến thức vững chắc để học viên có thể tiếp tục nâng cao và mở rộng kiến thức nhằm thích ứng với nhu cầu phát triển kinh tế - xã hội trong nước và quốc tế.', 75.00);
+SET @p := (SELECT id FROM programs WHERE code = 'CNTT-VN-2026');
+INSERT IGNORE INTO plos (program_id, group_no, plo_code, description, target_pct, competency_level, plo_type) VALUES (@p, 1, 'PLO1', 'Khả năng áp dụng các nguyên tắc toán học, thuật toán, cũng như khoa học để xác định giải pháp cho vấn đề trong công nghệ thông tin.', 75.00, 3, 'CĐR chung');
+INSERT IGNORE INTO plos (program_id, group_no, plo_code, description, target_pct, competency_level, plo_type) VALUES (@p, 3, 'PLO2', 'Khả năng nhận biết trách nhiệm nghề nghiệp và đưa ra những đánh giá sáng suốt trong xây dựng giải pháp Công nghệ thông tin dựa trên các nền tảng pháp lý và đạo đức.', 75.00, 4, 'CĐR chung');
+INSERT IGNORE INTO plos (program_id, group_no, plo_code, description, target_pct, competency_level, plo_type) VALUES (@p, 3, 'PLO3', 'Khả năng tiếp thu và áp dụng kiến thức mới, sử dụng các chiến lược học tập phù hợp.', 75.00, 3, 'CĐR chuyên biệt');
+INSERT IGNORE INTO plos (program_id, group_no, plo_code, description, target_pct, competency_level, plo_type) VALUES (@p, 2, 'PLO4', 'Khả năng hoạt động hiệu quả trong một nhóm mà các thành viên cùng nhau lãnh đạo, tạo ra một môi trường hợp tác và hòa nhập, thiết lập các mục tiêu, lập kế hoạch nhiệm vụ và đáp ứng các mục tiêu.', 75.00, 3, 'CĐR chung');
+INSERT IGNORE INTO plos (program_id, group_no, plo_code, description, target_pct, competency_level, plo_type) VALUES (@p, 2, 'PLO5', 'Khả năng giao tiếp hiệu quả với nhiều đối tượng, và giao tiếp bằng tiếng Anh.', 75.00, 4, 'CĐR chuyên biệt');
+INSERT IGNORE INTO plos (program_id, group_no, plo_code, description, target_pct, competency_level, plo_type) VALUES (@p, 1, 'PLO6', 'Khả năng thiết kế, cài đặt, và đánh giá giải pháp để đáp ứng các yêu cầu cụ thể trong lĩnh vực Công nghệ thông tin.', 75.00, 6, 'CĐR chuyên biệt');
+INSERT IGNORE INTO plos (program_id, group_no, plo_code, description, target_pct, competency_level, plo_type) VALUES (@p, 1, 'PLO7', 'Khả năng áp dụng các công nghệ phù hợp để tạo ra các giải pháp về Công nghệ thông tin.', 75.00, 6, 'CĐR chuyên biệt');
+INSERT IGNORE INTO performance_indicators (plo_id, pi_code, description, competency_level) SELECT id, 'PI1.1', 'Xác định vấn đề tính toán trong lĩnh vực CNTT.', 2 FROM plos WHERE program_id = @p AND plo_code = 'PLO1';
+INSERT IGNORE INTO performance_indicators (plo_id, pi_code, description, competency_level) SELECT id, 'PI1.2', 'Áp dụng các nguyên tắc toán học, thuật toán, và khoa học để xác định giải pháp trong lĩnh vực CNTT', 3 FROM plos WHERE program_id = @p AND plo_code = 'PLO1';
+INSERT IGNORE INTO performance_indicators (plo_id, pi_code, description, competency_level) SELECT id, 'PI2.1', 'Nhận thức trách nhiệm nghề nghiệp và đạo đức liên quan đến vấn đề về Công nghệ thông tin.', 2 FROM plos WHERE program_id = @p AND plo_code = 'PLO2';
+INSERT IGNORE INTO performance_indicators (plo_id, pi_code, description, competency_level) SELECT id, 'PI2.2', 'Đánh giá tác động của các giải pháp kỹ thuật cho bài toán đến cộng đồng và xã hội.', 4 FROM plos WHERE program_id = @p AND plo_code = 'PLO2';
+INSERT IGNORE INTO performance_indicators (plo_id, pi_code, description, competency_level) SELECT id, 'PI3.1', 'Kỹ năng áp dụng kiến thức mới để giải quyết vấn đề về Công nghệ thông tin.', 3 FROM plos WHERE program_id = @p AND plo_code = 'PLO3';
+INSERT IGNORE INTO performance_indicators (plo_id, pi_code, description, competency_level) SELECT id, 'PI3.2', 'Kỹ năng áp dụng những chiến lược học tập hiệu quả', 3 FROM plos WHERE program_id = @p AND plo_code = 'PLO3';
+INSERT IGNORE INTO performance_indicators (plo_id, pi_code, description, competency_level) SELECT id, 'PI4.1', 'Áp dụng những kiến thức cho việc thiết lập một môi trường làm việc nhóm hiệu quả.', 3 FROM plos WHERE program_id = @p AND plo_code = 'PLO4';
+INSERT IGNORE INTO performance_indicators (plo_id, pi_code, description, competency_level) SELECT id, 'PI4.2', 'Vận dụng được các phương pháp làm việc nhóm hiệu quả.', 3 FROM plos WHERE program_id = @p AND plo_code = 'PLO4';
+INSERT IGNORE INTO performance_indicators (plo_id, pi_code, description, competency_level) SELECT id, 'PI4.3', 'Thể hiện trách nhiệm công việc được giao và đóng góp vào sự thành công của nhóm.', 3 FROM plos WHERE program_id = @p AND plo_code = 'PLO4';
+INSERT IGNORE INTO performance_indicators (plo_id, pi_code, description, competency_level) SELECT id, 'PI5.1', 'Khả năng giải thích, truyền đạt nội dung công việc dưới dạng văn bản', 3 FROM plos WHERE program_id = @p AND plo_code = 'PLO5';
+INSERT IGNORE INTO performance_indicators (plo_id, pi_code, description, competency_level) SELECT id, 'PI5.2', 'Khả năng giải thích, truyền đạt những hiểu biết đến mọi người bằng lời nói', 4 FROM plos WHERE program_id = @p AND plo_code = 'PLO5';
+INSERT IGNORE INTO performance_indicators (plo_id, pi_code, description, competency_level) SELECT id, 'PI5.3', 'Khả năng đọc, hiểu, viết sử dụng tiếng Anh trong Công nghệ Thông tin', 4 FROM plos WHERE program_id = @p AND plo_code = 'PLO5';
+INSERT IGNORE INTO performance_indicators (plo_id, pi_code, description, competency_level) SELECT id, 'PI6.1', 'Thiết lập yêu cầu, xác định chức năng cho các vấn đề liên quan đến Công nghệ thông tin', 4 FROM plos WHERE program_id = @p AND plo_code = 'PLO6';
+INSERT IGNORE INTO performance_indicators (plo_id, pi_code, description, competency_level) SELECT id, 'PI6.2', 'Phân tích, thiết kế và cài đặt các bài toán trong lĩnh vực Công nghệ thông tin', 6 FROM plos WHERE program_id = @p AND plo_code = 'PLO6';
+INSERT IGNORE INTO performance_indicators (plo_id, pi_code, description, competency_level) SELECT id, 'PI6.3', 'Đánh giá các giải pháp về mức độ đáp ứng các yêu cầu của bài toán', 5 FROM plos WHERE program_id = @p AND plo_code = 'PLO6';
+INSERT IGNORE INTO performance_indicators (plo_id, pi_code, description, competency_level) SELECT id, 'PI7.1', 'Áp dụng các công nghệ về phần mềm, hệ thống thông tin, và trí tuệ nhân tạo để tạo ra giải pháp CNTT.', 6 FROM plos WHERE program_id = @p AND plo_code = 'PLO7';
+INSERT IGNORE INTO performance_indicators (plo_id, pi_code, description, competency_level) SELECT id, 'PI7.2', 'Áp dụng công nghệ dữ liệu lớn để tạo ra giải pháp CNTT', 6 FROM plos WHERE program_id = @p AND plo_code = 'PLO7';
+INSERT IGNORE INTO courses (course_code, course_name, credits, credits_theory, credits_practice, course_structure, prerequisites) VALUES ('VJEC131847', 'Tiếng Nhật JPA1', 3, '2', '1', '3(2:1:6)', NULL);
+INSERT IGNORE INTO courses (course_code, course_name, credits, credits_theory, credits_practice, course_structure, prerequisites) VALUES ('VJEC131947', 'Tiếng Nhật JPA2', 3, '2', '1', '3(2:1:6)', NULL);
+INSERT IGNORE INTO courses (course_code, course_name, credits, credits_theory, credits_practice, course_structure, prerequisites) VALUES ('VJEC132047', 'Tiếng Nhật JPA3', 3, '2', '1', '3(2:1:6)', NULL);
+INSERT IGNORE INTO courses (course_code, course_name, credits, credits_theory, credits_practice, course_structure, prerequisites) VALUES ('VJEC232247', 'Tiếng Nhật JPA4.1', 3, '2', '1', '3(2:1:6)', NULL);
+INSERT IGNORE INTO courses (course_code, course_name, credits, credits_theory, credits_practice, course_structure, prerequisites) VALUES ('VJEC232347', 'Tiếng Nhật JPA4.2', 3, '2', '1', '3(2:1:6)', NULL);
+INSERT IGNORE INTO courses (course_code, course_name, credits, credits_theory, credits_practice, course_structure, prerequisites) VALUES ('VJEC232447', 'Tiếng Nhật JPA5', 3, '2', '1', '3(2:1:6)', NULL);
+INSERT IGNORE INTO courses (course_code, course_name, credits, credits_theory, credits_practice, course_structure, prerequisites) VALUES ('JPCU132847', 'Văn hóa Nhật Bản', 3, '3', NULL, '3(3:0:6)', NULL);
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 1, 'Lý luận chính trị + Pháp luật đại cương', 0 FROM courses WHERE course_code = 'LLCT130105';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 1, 'Lý luận chính trị + Pháp luật đại cương', 0 FROM courses WHERE course_code = 'LLCT120205';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 2, 'Lý luận chính trị + Pháp luật đại cương', 0 FROM courses WHERE course_code = 'LLCT120405';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 2, 'Lý luận chính trị + Pháp luật đại cương', 0 FROM courses WHERE course_code = 'LLCT120314';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 3, 'Lý luận chính trị + Pháp luật đại cương', 0 FROM courses WHERE course_code = 'LLCT220514';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 2, 'Lý luận chính trị + Pháp luật đại cương', 0 FROM courses WHERE course_code = 'GELA236939';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 1, 'Tin học', 0 FROM courses WHERE course_code = 'INPR130285';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 1, 'Kiến thức ngoại ngữ', 0 FROM courses WHERE course_code = 'VJEC131847';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 2, 'Kiến thức ngoại ngữ', 0 FROM courses WHERE course_code = 'VJEC131947';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 3, 'Kiến thức ngoại ngữ', 0 FROM courses WHERE course_code = 'VJEC132047';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 4, 'Kiến thức ngoại ngữ', 0 FROM courses WHERE course_code = 'VJEC232247';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 5, 'Kiến thức ngoại ngữ', 0 FROM courses WHERE course_code = 'VJEC232347';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 6, 'Kiến thức ngoại ngữ', 0 FROM courses WHERE course_code = 'VJEC232447';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Khối tự chọn Khoa học xã hội nhân văn/ kỹ năng học tập/ mục tiêu nghề nghiệp – Nhóm 1:Văn hoá - xã hội và phát triển', 1 FROM courses WHERE course_code = 'JPCU132847';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Khối tự chọn Khoa học xã hội nhân văn/ kỹ năng học tập/ mục tiêu nghề nghiệp – Nhóm 1:Văn hoá - xã hội và phát triển', 1 FROM courses WHERE course_code = 'ASCD130605';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Khối tự chọn Khoa học xã hội nhân văn/ kỹ năng học tập/ mục tiêu nghề nghiệp – Nhóm 2: Khởi nghiệp - Kinh doanh', 1 FROM courses WHERE course_code = 'ENBP334808';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Khối tự chọn Khoa học xã hội nhân văn/ kỹ năng học tập/ mục tiêu nghề nghiệp – Nhóm 2: Khởi nghiệp - Kinh doanh', 1 FROM courses WHERE course_code = 'MACU330909';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 2, 'Toán học và Khoa học cơ bản/ Toán học và Hình họa/ Toán học và Khoa học cơ bản/Mỹ thuật/ Khoa học xã hội nhân văn (* Theo khung CTĐT ĐHCQ tiếng Việt 2', 0 FROM courses WHERE course_code = 'EEEN234162';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Khối tự chọn Khoa học xã hội nhân văn/ kỹ năng học tập/ mục tiêu nghề nghiệp – Nhóm 3: Điện - Điện tử', 1 FROM courses WHERE course_code = 'DISY230165';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Khối tự chọn Khoa học xã hội nhân văn/ kỹ năng học tập/ mục tiêu nghề nghiệp – Nhóm 4: Pháp Luật trong môi trường kỹ thuật', 1 FROM courses WHERE course_code = 'CLET337339';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Khối tự chọn Khoa học xã hội nhân văn/ kỹ năng học tập/ mục tiêu nghề nghiệp – Nhóm 4: Pháp Luật trong môi trường kỹ thuật', 1 FROM courses WHERE course_code = 'IPTT337439';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 1, 'Toán học và Khoa học cơ bản/ Toán học và Hình họa/ Toán học và Khoa học cơ bản/Mỹ thuật/ Khoa học xã hội nhân văn (* Theo khung CTĐT ĐHCQ tiếng Việt 2', 0 FROM courses WHERE course_code = 'MATH132101';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 2, 'Toán học và Khoa học cơ bản/ Toán học và Hình họa/ Toán học và Khoa học cơ bản/Mỹ thuật/ Khoa học xã hội nhân văn (* Theo khung CTĐT ĐHCQ tiếng Việt 2', 0 FROM courses WHERE course_code = 'MATH133601';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 1, 'Toán học và Khoa học cơ bản/ Toán học và Hình họa/ Toán học và Khoa học cơ bản/Mỹ thuật/ Khoa học xã hội nhân văn (* Theo khung CTĐT ĐHCQ tiếng Việt 2', 0 FROM courses WHERE course_code = 'MATH143001';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 2, 'Toán học và Khoa học cơ bản/ Toán học và Hình họa/ Toán học và Khoa học cơ bản/Mỹ thuật/ Khoa học xã hội nhân văn (* Theo khung CTĐT ĐHCQ tiếng Việt 2', 0 FROM courses WHERE course_code = 'MATH132901';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 1, 'Toán học và Khoa học cơ bản/ Toán học và Hình họa/ Toán học và Khoa học cơ bản/Mỹ thuật/ Khoa học xã hội nhân văn (* Theo khung CTĐT ĐHCQ tiếng Việt 2', 0 FROM courses WHERE course_code = 'PHYS130902';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 2, 'Toán học và Khoa học cơ bản/ Toán học và Hình họa/ Toán học và Khoa học cơ bản/Mỹ thuật/ Khoa học xã hội nhân văn (* Theo khung CTĐT ĐHCQ tiếng Việt 2', 0 FROM courses WHERE course_code = 'PHYS111202';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 3, 'Toán học và Khoa học cơ bản/ Toán học và Hình họa/ Toán học và Khoa học cơ bản/Mỹ thuật/ Khoa học xã hội nhân văn (* Theo khung CTĐT ĐHCQ tiếng Việt 2', 0 FROM courses WHERE course_code = 'PRBE214262';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 1, 'Nhập môn ngành', 0 FROM courses WHERE course_code = 'INIS130180';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 2, 'Kiến thức cơ sở ngành – Kiến thức bắt buộc', 0 FROM courses WHERE course_code = 'DIGR230485';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 3, 'Kiến thức cơ sở ngành – Kiến thức bắt buộc', 0 FROM courses WHERE course_code = 'DASA230179';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 3, 'Kiến thức cơ sở ngành – Kiến thức bắt buộc', 0 FROM courses WHERE course_code = 'OOPR230279';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 4, 'Kiến thức cơ sở ngành – Kiến thức bắt buộc', 0 FROM courses WHERE course_code = 'WIPR230579';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 4, 'Kiến thức cơ sở ngành – Kiến thức bắt buộc', 0 FROM courses WHERE course_code = 'INSE330380';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 5, 'Kiến thức cơ sở ngành – Kiến thức bắt buộc', 0 FROM courses WHERE course_code = 'WEPR330479';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 5, 'Kiến thức cơ sở ngành – Kiến thức bắt buộc', 0 FROM courses WHERE course_code = 'SOEN330679';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 3, 'Kiến thức cơ sở ngành – Kiến thức bắt buộc', 0 FROM courses WHERE course_code = 'CAAL230180';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 4, 'Kiến thức cơ sở ngành – Kiến thức bắt buộc', 0 FROM courses WHERE course_code = 'OPSY330280';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 3, 'Kiến thức cơ sở ngành – Kiến thức bắt buộc', 0 FROM courses WHERE course_code = 'NEES330380';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 4, 'Kiến thức cơ sở ngành – Kiến thức bắt buộc', 0 FROM courses WHERE course_code = 'DBSY230184';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 5, 'Kiến thức cơ sở ngành – Kiến thức bắt buộc', 0 FROM courses WHERE course_code = 'DBMS330284';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 4, 'Kiến thức cơ sở ngành – Kiến thức bắt buộc', 0 FROM courses WHERE course_code = 'ARIN330585';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 3, 'Kiến thức cơ sở ngành – Kiến thức bắt buộc', 0 FROM courses WHERE course_code = 'IPPA233277';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 4, 'Kiến thức cơ sở ngành – Kiến thức bắt buộc', 0 FROM courses WHERE course_code = 'INOT231780';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 5, 'Kiến thức cơ sở ngành – Kiến thức bắt buộc', 0 FROM courses WHERE course_code = 'MALE431985';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 5, 'Kiến thức cơ sở ngành – Kiến thức bắt buộc', 0 FROM courses WHERE course_code = 'MOPR331279';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 2, 'Kiến thức cơ sở ngành – Kiến thức bắt buộc', 0 FROM courses WHERE course_code = 'PRTE230385';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Kiến thức cơ sở ngành – Kiến thức tự chọn (chọn 3)', 1 FROM courses WHERE course_code = 'DIPR430685';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Kiến thức cơ sở ngành – Kiến thức tự chọn (chọn 3)', 1 FROM courses WHERE course_code = 'ESYS431080';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Kiến thức cơ sở ngành – Kiến thức tự chọn (chọn 3)', 1 FROM courses WHERE course_code = 'FOIT331380';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Kiến thức cơ sở ngành – Kiến thức tự chọn (chọn 3)', 1 FROM courses WHERE course_code = 'ECOM430984';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Kiến thức cơ sở ngành – Kiến thức tự chọn (chọn 3)', 1 FROM courses WHERE course_code = 'CLCO332779';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Kiến thức cơ sở ngành – Kiến thức tự chọn (chọn 3)', 1 FROM courses WHERE course_code = 'SPPR330885';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 6, 'Kiến thức chuyên ngành – Công Nghệ Phần Mềm', 0 FROM courses WHERE course_code = 'WESE331479';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 6, 'Kiến thức chuyên ngành – Công Nghệ Phần Mềm', 0 FROM courses WHERE course_code = 'OOSD330879';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 6, 'Kiến thức chuyên ngành – Công Nghệ Phần Mềm', 0 FROM courses WHERE course_code = 'SOTE431079';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 6, 'Kiến thức chuyên ngành – Công Nghệ Phần Mềm', 0 FROM courses WHERE course_code = 'MTSE431179';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 7, 'Kiến thức chuyên ngành – Công Nghệ Phần Mềm', 0 FROM courses WHERE course_code = 'POSE451479';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 6, 'Kiến thức chuyên ngành – Chuyên ngành Hệ thống Thông tin', 0 FROM courses WHERE course_code = 'ISAD330384';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 6, 'Kiến thức chuyên ngành – Chuyên ngành Hệ thống Thông tin', 0 FROM courses WHERE course_code = 'DAMI330484';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 6, 'Kiến thức chuyên ngành – Chuyên ngành Hệ thống Thông tin', 0 FROM courses WHERE course_code = 'BDES333877';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 6, 'Kiến thức chuyên ngành – Chuyên ngành Hệ thống Thông tin', 0 FROM courses WHERE course_code = 'DBSE431284';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 7, 'Kiến thức chuyên ngành – Chuyên ngành Hệ thống Thông tin', 0 FROM courses WHERE course_code = 'POIS451184';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 6, 'Kiến thức chuyên ngành – Chuyên ngành Trí tuệ nhân tạo', 0 FROM courses WHERE course_code = 'MAAI330985';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 6, 'Kiến thức chuyên ngành – Chuyên ngành Trí tuệ nhân tạo', 0 FROM courses WHERE course_code = 'INDS331085';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 6, 'Kiến thức chuyên ngành – Chuyên ngành Trí tuệ nhân tạo', 0 FROM courses WHERE course_code = 'BDPR431385';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 6, 'Kiến thức chuyên ngành – Chuyên ngành Trí tuệ nhân tạo', 0 FROM courses WHERE course_code = 'DLEA432085';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 7, 'Kiến thức chuyên ngành – Chuyên ngành Trí tuệ nhân tạo', 0 FROM courses WHERE course_code = 'POAI451485';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Kiến thức chuyên ngành – Công Nghệ Phần Mềm', 1 FROM courses WHERE course_code = 'TOEN430979';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Kiến thức chuyên ngành – Công Nghệ Phần Mềm', 1 FROM courses WHERE course_code = 'SOPM431679';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Kiến thức chuyên ngành – Công Nghệ Phần Mềm', 1 FROM courses WHERE course_code = 'ADMP431879';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Kiến thức chuyên ngành – Công Nghệ Phần Mềm', 1 FROM courses WHERE course_code = 'ADPL331379';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Kiến thức chuyên ngành – Chuyên ngành Hệ thống Thông tin', 1 FROM courses WHERE course_code = 'ADDB331784';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Kiến thức chuyên ngành – Chuyên ngành Hệ thống Thông tin', 1 FROM courses WHERE course_code = 'DAWH430784';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Kiến thức chuyên ngành – Chuyên ngành Hệ thống Thông tin', 1 FROM courses WHERE course_code = 'INRE431084';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Kiến thức chuyên ngành – Chuyên ngành Hệ thống Thông tin', 1 FROM courses WHERE course_code = 'DAAN436277';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Kiến thức chuyên ngành – Chuyên ngành Trí tuệ nhân tạo', 1 FROM courses WHERE course_code = 'AIOT331185';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Kiến thức chuyên ngành – Chuyên ngành Trí tuệ nhân tạo', 1 FROM courses WHERE course_code = 'PCOM331285';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Kiến thức chuyên ngành – Chuyên ngành Trí tuệ nhân tạo', 1 FROM courses WHERE course_code = 'NLPR431585';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, NULL, 'Kiến thức chuyên ngành – Chuyên ngành Trí tuệ nhân tạo', 1 FROM courses WHERE course_code = 'RELE431685';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 7, 'Thực tập tốt nghiệp', 0 FROM courses WHERE course_code = 'ITIN421085';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 8, 'Khoá luận tốt nghiệp', 0 FROM courses WHERE course_code = 'GRPR473880';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 7, 'Chuyên đề bổ trợ', 0 FROM courses WHERE course_code = 'SEMI310026';
+INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 3, 'Chuyên đề bổ trợ', 0 FROM courses WHERE course_code = 'DICO132585';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'LLCT130105' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'LLCT130105' WHERE pl.program_id = @p AND pi.pi_code = 'PI2.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'LLCT120205' WHERE pl.program_id = @p AND pi.pi_code = 'PI2.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'LLCT120205' WHERE pl.program_id = @p AND pi.pi_code = 'PI2.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'LLCT120405' WHERE pl.program_id = @p AND pi.pi_code = 'PI2.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'LLCT120405' WHERE pl.program_id = @p AND pi.pi_code = 'PI2.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'LLCT120314' WHERE pl.program_id = @p AND pi.pi_code = 'PI2.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'LLCT120314' WHERE pl.program_id = @p AND pi.pi_code = 'PI2.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'LLCT220514' WHERE pl.program_id = @p AND pi.pi_code = 'PI2.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'LLCT220514' WHERE pl.program_id = @p AND pi.pi_code = 'PI2.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'GELA236939' WHERE pl.program_id = @p AND pi.pi_code = 'PI2.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'GELA236939' WHERE pl.program_id = @p AND pi.pi_code = 'PI2.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'INPR130285' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'INPR130285' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'INPR130285' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'EEEN234162' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'EEEN234162' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MATH132101' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MATH132101' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MATH133601' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MATH133601' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MATH143001' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MATH143001' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MATH132901' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MATH132901' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MATH132901' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'PHYS130902' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'PHYS130902' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'PHYS111202' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'PHYS111202' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'PRBE214262' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'PRBE214262' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'INIS130180' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'INIS130180' WHERE pl.program_id = @p AND pi.pi_code = 'PI2.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'INIS130180' WHERE pl.program_id = @p AND pi.pi_code = 'PI3.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'INIS130180' WHERE pl.program_id = @p AND pi.pi_code = 'PI3.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DIGR230485' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DIGR230485' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DIGR230485' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DASA230179' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DASA230179' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DASA230179' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'OOPR230279' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'OOPR230279' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'OOPR230279' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'OOPR230279' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'WIPR230579' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'WIPR230579' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'INSE330380' WHERE pl.program_id = @p AND pi.pi_code = 'PI2.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'INSE330380' WHERE pl.program_id = @p AND pi.pi_code = 'PI2.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'INSE330380' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'INSE330380' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'WEPR330479' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'WEPR330479' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'WEPR330479' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'SOEN330679' WHERE pl.program_id = @p AND pi.pi_code = 'PI4.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'SOEN330679' WHERE pl.program_id = @p AND pi.pi_code = 'PI4.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'SOEN330679' WHERE pl.program_id = @p AND pi.pi_code = 'PI4.3';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'SOEN330679' WHERE pl.program_id = @p AND pi.pi_code = 'PI5.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'SOEN330679' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'CAAL230180' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'CAAL230180' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'OPSY330280' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'OPSY330280' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'OPSY330280' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'NEES330380' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'NEES330380' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'NEES330380' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DBSY230184' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DBSY230184' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DBSY230184' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DBSY230184' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DBMS330284' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DBMS330284' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DBMS330284' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'ARIN330585' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'ARIN330585' WHERE pl.program_id = @p AND pi.pi_code = 'PI3.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'ARIN330585' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'ARIN330585' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'IPPA233277' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'IPPA233277' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'IPPA233277' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'IPPA233277' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'INOT231780' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'INOT231780' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'INOT231780' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MALE431985' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MALE431985' WHERE pl.program_id = @p AND pi.pi_code = 'PI3.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MALE431985' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MALE431985' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.3';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MALE431985' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MOPR331279' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MOPR331279' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MOPR331279' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'PRTE230385' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'I' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'PRTE230385' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'PRTE230385' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'WESE331479' WHERE pl.program_id = @p AND pi.pi_code = 'PI2.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'WESE331479' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'WESE331479' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'OOSD330879' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'OOSD330879' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'OOSD330879' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'SOTE431079' WHERE pl.program_id = @p AND pi.pi_code = 'PI4.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'SOTE431079' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.3';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'SOTE431079' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MTSE431179' WHERE pl.program_id = @p AND pi.pi_code = 'PI3.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MTSE431179' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MTSE431179' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'ISAD330384' WHERE pl.program_id = @p AND pi.pi_code = 'PI4.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'ISAD330384' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'ISAD330384' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DAMI330484' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DAMI330484' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DAMI330484' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.3';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DBSE431284' WHERE pl.program_id = @p AND pi.pi_code = 'PI2.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DBSE431284' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DBSE431284' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MAAI330985' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MAAI330985' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'MAAI330985' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'INDS331085' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'INDS331085' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'INDS331085' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.3';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DLEA432085' WHERE pl.program_id = @p AND pi.pi_code = 'PI1.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DLEA432085' WHERE pl.program_id = @p AND pi.pi_code = 'PI3.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DLEA432085' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'DLEA432085' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'ITIN421085' WHERE pl.program_id = @p AND pi.pi_code = 'PI4.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'ITIN421085' WHERE pl.program_id = @p AND pi.pi_code = 'PI4.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'ITIN421085' WHERE pl.program_id = @p AND pi.pi_code = 'PI4.3';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'ITIN421085' WHERE pl.program_id = @p AND pi.pi_code = 'PI5.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'ITIN421085' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'ITIN421085' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'GRPR473880' WHERE pl.program_id = @p AND pi.pi_code = 'PI4.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'GRPR473880' WHERE pl.program_id = @p AND pi.pi_code = 'PI4.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'GRPR473880' WHERE pl.program_id = @p AND pi.pi_code = 'PI5.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'GRPR473880' WHERE pl.program_id = @p AND pi.pi_code = 'PI5.3';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'GRPR473880' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'GRPR473880' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'GRPR473880' WHERE pl.program_id = @p AND pi.pi_code = 'PI6.3';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'GRPR473880' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'GRPR473880' WHERE pl.program_id = @p AND pi.pi_code = 'PI7.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'SEMI310026' WHERE pl.program_id = @p AND pi.pi_code = 'PI3.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'SEMI310026' WHERE pl.program_id = @p AND pi.pi_code = 'PI3.2';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'R' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'SEMI310026' WHERE pl.program_id = @p AND pi.pi_code = 'PI4.1';
+INSERT IGNORE INTO pi_courses (pi_id, course_id, level) SELECT pi.id, c.id, 'M' FROM performance_indicators pi JOIN plos pl ON pl.id = pi.plo_id JOIN courses c ON c.course_code = 'SEMI310026' WHERE pl.program_id = @p AND pi.pi_code = 'PI5.1';

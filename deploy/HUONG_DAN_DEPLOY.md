@@ -17,12 +17,23 @@ echo '/swapfile none swap sw 0 0' >> /etc/fstab
 ```
 
 ## 3. Đưa mã nguồn lên
-Từ máy Windows (PowerShell): `scp "D:\3. TLCN\NopBai\MaNguon\HeThong_TLCN_Nhom01.zip" root@<IP>:~`
-Trên VPS:
+Giải nén bộ NopBai trên máy gửi. Từ thư mục ngoài đã giải nén, chuyển tệp trong `MaNguon` lên VPS thử do mình quản lý. Thay `<IP>` bằng địa chỉ máy chủ.
+
+```powershell
+scp ".\MaNguon\HeThong_ffd7c568e.zip" root@<IP>:~/
 ```
-unzip -q HeThong_TLCN_Nhom01.zip && cd HeThong/deploy
-cp .env.example .env && nano .env      # IP_CONG_KHAI, mật khẩu CSDL, mật khẩu admin Moodle, JWT_SECRET
+
+Trên VPS, giải nén vào một thư mục mới. ZIP nguồn đặt các thư mục dự án trực tiếp ở gốc archive.
+
+```bash
+mkdir ~/tlcn-ffd7c568e
+unzip -q ~/HeThong_ffd7c568e.zip -d ~/tlcn-ffd7c568e
+cd ~/tlcn-ffd7c568e/deploy
+cp .env.example .env
+nano .env
 ```
+
+Điền IP công khai, mật khẩu MySQL, mật khẩu Moodle, khóa JWT và `ADMIN_PASSWORD` ít nhất 12 ký tự. Hướng dẫn cài web cục bộ và kiểm tra dữ liệu từ ZIP nằm ở [HUONG_DAN_CAI_DAT.md](../HUONG_DAN_CAI_DAT.md).
 
 ## 4. Chạy (HTTP rồi tự bật HTTPS)
 ```
@@ -34,21 +45,21 @@ Script dựng 4 dịch vụ (db, moodle, app, nginx), đợi Moodle cài lần �
 ```
 sudo bash sau_cai_dat.sh
 ```
-Script gộp các bước đã chạy thật từng phần trên Google Cloud (bản gộp một lệnh chưa được chạy nguyên khối) và tự: dựng Moodle + app, nâng cấp plugin `local_clo` (v1.7.0) và theme `ute`, lấy token Web Service + khóa SSO ghi vào `docker-compose.override.yml`, bật giao diện UTE, cài gói tiếng Việt, xóa cache. Chạy lại an toàn sau mỗi lần cập nhật mã nguồn.
+Script gộp các bước đã chạy thật từng phần trên Google Cloud (bản gộp một lệnh chưa được chạy nguyên khối) và tự: dựng Moodle + app, nâng cấp plugin `local_clo` từ thư mục mã nguồn và theme `ute`, lấy token Web Service + khóa SSO ghi vào `docker-compose.override.yml`, bật giao diện UTE, cài gói tiếng Việt, xóa cache. Chạy lại an toàn sau mỗi lần cập nhật mã nguồn.
 Lưu ý khi tự làm tay: Moodle chạy trong Docker cần biến `APACHE_DOCUMENT_ROOT=/var/www/html` (đã có trong compose); gói tiếng Việt phải tải về `moodledata/lang/vi`; app chỉ gọi được Moodle khi có `MOODLE_WS_TOKEN` và `MOODLE_SSO_SECRET`.
 Đăng nhập Moodle (`admin` / mật khẩu `MOODLE_ADMIN_PASS` trong `.env`; quên mật khẩu: `php admin/cli/reset_password.php --username=admin --password=...` trong container moodle).
 
 ### Tạo lớp học phần ⇄ khóa học Moodle
-Khi Bộ môn tạo lớp (hoặc đổi giảng viên) trong hệ thống, hệ thống tự gọi plugin để **tạo khóa học Moodle mang mã lớp, tạo tài khoản và ghi danh giảng viên + sinh viên**. Sinh viên thêm vào lớp sau đó: bấm **Đồng bộ GV/SV lên Moodle** ở trang lớp. Tài khoản Moodle mới có mật khẩu ban đầu `MOODLE_NEW_USER_PASSWORD` (mặc định `Sv@123456` – đổi khi triển khai thật).
+Khi quản trị viên tạo lớp (hoặc đổi giảng viên) trong hệ thống, hệ thống tự gọi plugin để **tạo khóa học Moodle mang mã lớp, tạo tài khoản và ghi danh giảng viên + sinh viên**. Sinh viên thêm vào lớp sau đó: bấm **Đồng bộ GV/SV lên Moodle** ở trang lớp. Tài khoản Moodle mới có mật khẩu ban đầu `MOODLE_NEW_USER_PASSWORD` (mặc định `Sv@123456` – đổi khi triển khai thật).
 
 ## 6. Nạp dữ liệu demo
-- Hệ thống: mặc định **không** nạp dữ liệu minh họa. Muốn có bản demo, đặt `DEMO_DATA=1` trong `.env` trước lần chạy đầu tiên (chỉ áp dụng khi CSDL còn trống). Triển khai thật: để `DEMO_DATA=0` và đặt `ADMIN_PASSWORD` (từ 12 ký tự, tài khoản `admin`) để tạo quản trị viên đầu tiên.
+- Compose production khởi tạo dữ liệu tham chiếu và tạo tài khoản `admin` từ `ADMIN_PASSWORD`. Biến `DEMO_DATA` trong `.env` không được truyền vào dịch vụ app của Compose production.
 - Moodle (khóa DBMS330284_01, 40 sinh viên, Quiz có bài làm; bài thi giấy 2 mã đề được hệ thống chấm bằng 39 ảnh phiếu quét):
 ```
 docker compose -f docker-compose.prod.yml -f docker-compose.override.yml --env-file .env --profile demo run --rm --build demo
 ```
 Chạy lại lệnh trên (hoặc `bash dat_lai_du_lieu_demo.sh`, có sao lưu CSDL trước) sẽ đặt lại toàn bộ dữ liệu demo về bộ minh họa ban đầu; mọi dữ liệu thử đã thêm vào khóa học DBMS330284_01 và hệ thống sẽ mất.
-Tài khoản demo (chỉ có khi `DEMO_DATA=1`): gv.son / Gv@123456 · admin / Admin@123 (hệ thống) · sinh viên 22130001… / Sv@123456 (Moodle). Không dùng trên máy chủ thật.
+Tài khoản dữ liệu minh họa sau khi chạy dịch vụ demo: gv.son / Gv@123456 · admin / Admin@123 (hệ thống) · sinh viên 22130001… / Sv@123456 (Moodle). Không dùng trên máy chủ thật.
 
 ## 7. Vận hành
 - Xem lỗi: `docker compose -f docker-compose.prod.yml logs --tail=100 app` (hoặc `moodle`, `nginx`, `db`).
