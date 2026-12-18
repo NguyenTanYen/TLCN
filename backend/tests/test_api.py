@@ -286,6 +286,7 @@ def test_bm6_workbook(client, gv):
     assert any(n.startswith("BM6a") for n in wb.sheetnames) and any(n.startswith("BM6b") for n in wb.sheetnames)
     assert sum(1 for n in wb.sheetnames if n.startswith("BM6c") or n.startswith("BM6d")) == 4
     assert wb.sheetnames[:3] == ["BM6", "BM6a_KH-KQ CĐR môn học", "BM6b_KH-KQ CĐR môn học"]
+    assert all(wb[name]["A2"].value in (None, "") for name in wb.sheetnames[1:])
     assert any("TRƯỞNG ĐƠN VỊ" in str(c.value) for row in wb["BM6a_KH-KQ CĐR môn học"].iter_rows() for c in row if c.value)
     b = wb["BM6b_KH-KQ CĐR môn học"]
     assert "D10:F10" in {str(m) for m in b.merged_cells.ranges} and str(b["D12"].value).startswith("='BM6")
@@ -315,6 +316,7 @@ def test_bm6c_per_exam(client, gv, gv_other):
         clos = [x[0] for x in q("""SELECT DISTINCT c.clo_code FROM attempt_clo_results r JOIN exam_attempts a ON a.id=r.attempt_id
                                    JOIN clos c ON c.id=r.clo_id WHERE a.exam_id=:e AND a.status='finished' ORDER BY 1""", e=eid)]
         assert wb.sheetnames == ["TongHop_BaiKT"] + [f"BM6c_{c}" for c in clos]
+        assert all(ws["A2"].value in (None, "") for ws in wb)
         title = q("SELECT exam_title FROM exams WHERE id=:e", e=eid)[0][0]
         for c in clos:
             ws = wb[f"BM6c_{c}"]

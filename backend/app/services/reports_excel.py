@@ -147,7 +147,7 @@ def _save(wb) -> bytes:
 
 def bm6_data(db: Session, cs_id: int) -> dict:
     cs = dict(db.execute(text("""SELECT cs.id, cs.section_code, co.id AS course_id, co.course_code, co.course_name, co.clo_target_pct,
-                                        s.id AS semester_id, s.name AS sem_name, s.academic_year, l.full_name AS lecturer, l.department
+                                        s.id AS semester_id, s.name AS sem_name, s.academic_year, l.full_name AS lecturer
                                  FROM class_sections cs JOIN courses co ON co.id = cs.course_id
                                  JOIN semesters s ON s.id = cs.semester_id JOIN lecturers l ON l.id = cs.lecturer_id
                                  WHERE cs.id = :cs"""), {"cs": cs_id}).mappings().one())
@@ -196,7 +196,6 @@ def _exam_test(db: Session, e, clo_id: int) -> dict | None:
 
 def render_bm6(d: dict) -> bytes:
     cs, clos = d["cs"], d["clos"]
-    unit = cs["department"] or "Bộ môn"
     course_line = f"Tên môn học: {cs['course_name']} ({cs['course_code']}) – Lớp HP: {cs['section_code']} – {cs['sem_name']} – GV: {cs['lecturer']}"
     target_line = f"Chỉ tiêu đạt CĐR môn học: {float(cs['clo_target_pct']):.0f}%"
     wb = Workbook()
@@ -215,7 +214,7 @@ def render_bm6(d: dict) -> bytes:
     _widths(ws, [14.6, 15.6] + [9.1] * 9)
 
     ws = wb.create_sheet("BM6a_KH-KQ CĐR môn học")
-    _header(ws, unit, 8, left_cols=4)
+    _header(ws, "", 8, left_cols=4)
     _put(ws, "A5", "BẢNG KẾ HOẠCH KIỂM TRA, ĐÁNH GIÁ MỨC ĐỘ ĐẠT CHO TỪNG CHUẨN ĐẦU RA MÔN HỌC", bold=True, size=TITLE, align=CENTER, merge="A5:H5")
     _lines(ws, 6, 8, [course_line, target_line])
     _head_cells(ws, 9, ["STT", "Nội dung CĐR môn học", "Các bài KT có CĐR xuất hiện", "Bài KT sẽ lấy minh chứng",
@@ -251,10 +250,10 @@ def render_bm6(d: dict) -> bytes:
     links = {}
     for c in clos:
         name = f"BM6{'d' if len(c['tests']) > 1 else 'c'}_{c['clo_code']}"[:31]
-        links[c["id"]] = (name, _render_evidence(wb.create_sheet(name), c, cs, unit))
+        links[c["id"]] = (name, _render_evidence(wb.create_sheet(name), c, cs))
 
     ws = ws6b
-    _header(ws, unit, 8, left_cols=3)
+    _header(ws, "", 8, left_cols=3)
     _put(ws, "A5", "KẾT QUẢ TỔNG HỢP CỦA TỪNG CHUẨN ĐẦU RA MÔN HỌC", bold=True, size=TITLE, align=CENTER, merge="A5:H5")
     _lines(ws, 6, 8, [course_line, target_line])
     first, last = 12, 11 + len(clos)
@@ -285,7 +284,7 @@ def render_bm6(d: dict) -> bytes:
     return _save(wb)
 
 
-def _render_evidence(ws, c: dict, cs: dict, unit: str, *, with_names=False, extra: list[str] | None = None,
+def _render_evidence(ws, c: dict, cs: dict, *, with_names=False, extra: list[str] | None = None,
                      concl_suffix: str = "") -> dict | None:
     tests = c["tests"]
     blocks = []
@@ -295,7 +294,7 @@ def _render_evidence(ws, c: dict, cs: dict, unit: str, *, with_names=False, extr
         blocks.append((t, varying, cols))
     width = sum(len(cols) + 1 for _, _, cols in blocks) - 1
     last_col = max(11, width)
-    _header(ws, unit, last_col, left_cols=5)
+    _header(ws, "", last_col, left_cols=5)
     lc = get_column_letter(last_col)
     _put(ws, "A5", "BẢNG MINH CHỨNG ĐO LƯỜNG TỪ KẾT QUẢ KIỂM TRA, ĐÁNH GIÁ", bold=True, size=TITLE, align=CENTER, merge=f"A5:{lc}5")
     thr = float(c["thr"])
@@ -389,10 +388,9 @@ def bm6_exam_data(db: Session, exam_id: int) -> dict:
 
 def render_bm6_exam(d: dict) -> bytes:
     cs, e = d["cs"], d["exam"]
-    unit = cs["department"] or "Bộ môn"
     measured = [c for c in d["clos"] if c["tests"]]
     wb = Workbook(); ws = wb.active; ws.title = "TongHop_BaiKT"
-    _header(ws, unit, 9, left_cols=4)
+    _header(ws, "", 9, left_cols=4)
     _put(ws, "A5", "KẾT QUẢ ĐO LƯỜNG CHUẨN ĐẦU RA MÔN HỌC THEO BÀI KIỂM TRA", bold=True, size=TITLE, align=CENTER, merge="A5:I5")
     r = _lines(ws, 6, 9, [
         f"Tên môn học: {cs['course_name']} ({cs['course_code']}) – Lớp HP: {cs['section_code']} – {cs['sem_name']} – GV: {cs['lecturer']}",
@@ -414,7 +412,7 @@ def render_bm6_exam(d: dict) -> bytes:
     _widths(ws, [7, 44, 10, 11, 11, 14, 12, 14, 22])
     for c in measured:
         ev = c["evidence_type"] or "any"
-        _render_evidence(wb.create_sheet(f"BM6c_{c['clo_code']}"[:31]), c, cs, unit, with_names=True, concl_suffix=" (theo bài KT này)",
+        _render_evidence(wb.create_sheet(f"BM6c_{c['clo_code']}"[:31]), c, cs, with_names=True, concl_suffix=" (theo bài KT này)",
                          extra=[f"Bài KT lấy minh chứng theo kế hoạch BM6a: {EV_NAME[ev]}" + ("" if c["used"] else " – bài này không tính vào BM6b")])
     _print_setup(wb)
     return _save(wb)
