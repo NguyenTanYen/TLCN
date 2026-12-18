@@ -96,7 +96,7 @@ export function Syllabus({ s, isAdmin, onEdit, setVer, reload }) {
       {s.versions.map(v => <option key={v.version_no} value={v.version_no}>Phiên bản {v.version_no} – {v.status_label}</option>)}</select>}
     {isAdmin && d && d.status !== 'draft' && !s.versions.some(v => v.status === 'draft') &&
       <ActionButton className="btn sm" okMsg="Đã tạo bản nháp mới" onRun={() => run(`/api/courses/${s.id}/syllabus/versions`)}>Tạo phiên bản mới</ActionButton>}
-    {!isAdmin && <span className="muted small">Bộ môn quản lý – giảng viên chỉ xem</span>}
+    {!isAdmin && <span className="muted small">Quản trị viên quản lý – giảng viên chỉ xem</span>}
     <button className="btn sm" title="Xem trước đề cương theo mẫu in để ký, rồi in hoặc tải PDF" onClick={() => setPreview(true)}>🖶 In đề cương (xem trước) – Ctrl+P</button>
     <ActionButton className="btn sm" title="Tệp Word theo mẫu đề cương chi tiết học phần – mở bằng Word để in"
       onRun={() => api.download(`/api/courses/${s.id}/syllabus.docx${d ? `?version=${d.version_no}` : ''}`, `De_cuong_${s.course_code}.docx`)}>⬇ Tải đề cương (Word) để in</ActionButton></div>}>

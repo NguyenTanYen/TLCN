@@ -52,13 +52,11 @@ def init_db() -> None:
     run_sql_file(DB_DIR / "06_attt_dieu_chinh_theo_bm3.sql", name)
     run_sql_file(DB_DIR / "07_ctdt_cntt_viet_nhat_2026.sql", name)
     from .database import engine
-    from .migrate import _upgrade_departments
     from .services.units import classify_courses, seed_measurement_plans
     with engine.begin() as conn:
-        _upgrade_departments(conn, [])
         classify_courses(conn)
         seed_measurement_plans(conn)
-    print(f"Đã tạo CSDL {name} (60 bảng), nạp dữ liệu tham chiếu và bốn CTĐT khóa 2026 (CNTT, KTDL, ATTT, CNTT Việt – Nhật).")
+    print(f"Đã tạo CSDL {name}, nạp dữ liệu tham chiếu và bốn CTĐT khóa 2026 (CNTT, KTDL, ATTT, CNTT Việt – Nhật).")
 
 
 def seed_demo() -> None:

@@ -153,7 +153,7 @@ function MaterialSearch({ id }) {
       <button className="btn primary" disabled={busy || !q.trim()}>{busy ? 'Đang tìm…' : 'Tìm'}</button>
     </form>
     {res && (!res.hits.length ? <p className="muted">Không tìm thấy đoạn nào khớp "{res.q}". Nếu giáo trình bằng tiếng Anh, hãy thử thêm từ khóa tiếng Anh
-        (ví dụ "database", "transaction") hoặc nhờ Bộ môn bổ sung cách gọi tương đương vào từ điển thuật ngữ của môn.
+        (ví dụ "database", "transaction") hoặc nhờ quản trị viên bổ sung cách gọi tương đương vào từ điển thuật ngữ của môn.
         {res.info && <span className="small"><br />Tìm theo nghĩa: {!res.info.enabled ? 'chưa bật (máy chủ chưa có model)' : !res.info.vectors ? 'chưa có vector nào – giáo trình đang được xử lý, thử lại sau vài phút'
           : `${res.info.vectors} đoạn đã có vector; độ gần nghĩa cao nhất ${res.info.top_cos ?? '—'} (cần ≥ ${res.info.search_threshold})`}.</span>}</p>
       : <ol className="mb0">{res.hits.map(h => <li key={h.passage_id} className="mt0" style={{ marginBottom: 10 }}>

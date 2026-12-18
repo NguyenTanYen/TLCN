@@ -156,7 +156,7 @@ def course_setup(cid: int, db: Session = Depends(get_db), u: User = Depends(requ
          "detail": f"{n_plan}/{n_clo} CLO có kế hoạch (thiếu thì dùng ngưỡng 60%, chỉ tiêu của môn)"},
         {"key": "questions", "label": "Ngân hàng câu hỏi đã gán CLO/Bloom", "ok": n_tag > 0 and n_clo_noq == 0,
          "detail": f"{n_tag}/{n_q} câu đã gán" + (f"; {n_clo_noq} CLO chưa có câu hỏi" if n_clo_noq else "")},
-        {"key": "syllabus", "label": "Đề cương chi tiết đã được Bộ môn duyệt", "ok": syl[0] is not None,
+        {"key": "syllabus", "label": "Đề cương chi tiết đã được quản trị viên duyệt", "ok": syl[0] is not None,
          "detail": f"đang áp dụng phiên bản {syl[0]}" + (f", có bản nháp {syl[1]}" if syl[1] != syl[0] else "") if syl[0]
                    else (f"bản nháp {syl[1]} chưa duyệt" if syl[1] else "chưa soạn")},
     ]

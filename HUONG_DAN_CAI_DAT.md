@@ -8,7 +8,7 @@ Hệ thống của nhóm đặt tại thư mục này (`D:\3. TLCN\HeThong`).
 
 | | Moodle (LMS) | Hệ thống của nhóm (localhost:8000) |
 |---|---|---|
-| Ai dùng | Sinh viên, giảng viên | **Chỉ giảng viên / bộ môn** |
+| Ai dùng | Sinh viên, giảng viên | **Giảng viên và quản trị viên** |
 | Làm gì | SV làm Quiz online; **bài thi giấy: xem lại phiếu và đáp án theo mã đề**; SV xem **Kết quả phân tích CĐR** | Soạn ngân hàng câu hỏi gắn CLO, Bloom, chương; ra đề (online/giấy, giấy do hệ thống sinh mã đề, in và chấm phiếu); kéo kết quả đã chấm về – phân tích – báo cáo BM2/BM3/BM6 |
 | Giao diện | Theme **UTE LMS** (giao diện học tập trực tuyến) | React |
 
@@ -54,7 +54,7 @@ rồi `database\heidisql\2_cau_noi_moodle_db.sql`.
 
 | Nơi | Vai trò | Đăng nhập |
 |---|---|---|
-| Hệ thống (localhost:8000) | Bộ môn / quản trị | `admin` / `Admin@123` (hoặc bấm “Phân tích CĐR” từ tài khoản admin Moodle) |
+| Hệ thống (localhost:8000) | Quản trị viên | `admin` / `Admin@123` (hoặc bấm “Phân tích CĐR” từ tài khoản admin Moodle) |
 | Hệ thống | Giảng viên | `gv.son` / `Gv@123456` (hoặc bấm “Phân tích CĐR” từ Moodle) |
 | Moodle (sau khi tạo dữ liệu demo) | Giảng viên | `gv.son` / `Gv@123456` |
 | Moodle (sau khi tạo dữ liệu demo) | Sinh viên | `22130001` … `22130040` / `Sv@123456` |
@@ -65,7 +65,7 @@ Trang đăng nhập của hệ thống chỉ hiện nút điền nhanh tài kho�
 Phân quyền: giảng viên chỉ thao tác trên lớp học phần mình phụ trách và ngân hàng câu hỏi của môn mình dạy; khi gắn
 khóa học / Quiz / Offline Quiz của Moodle, hệ thống kiểm tra tài khoản Moodle cùng tên là *giảng viên* của khóa học đó.
 
-Giảng viên đăng nhập bằng nút trên Moodle lần đầu sẽ được tạo tài khoản nếu **mã giảng viên** trong danh sách bộ môn
+Giảng viên đăng nhập bằng nút trên Moodle lần đầu sẽ được tạo tài khoản nếu **mã giảng viên** đã được quản trị viên khai báo
 trùng tên đăng nhập hoặc *ID number* của họ trên Moodle. Sinh viên không đăng nhập vào hệ thống của nhóm.
 
 ## Luồng demo
@@ -81,7 +81,7 @@ trùng tên đăng nhập hoặc *ID number* của họ trên Moodle. Sinh viên
 2. Hệ thống: Lớp học phần → Bài kiểm tra → *Thi cuối kỳ (Moodle)* → **Đồng bộ & phân tích** → xem Phân tích câu hỏi,
    Kết quả CĐR (BM6) → **Công bố kết quả lên Moodle**.
    Xuất biểu mẫu: **Xuất bộ BM6 của lớp** (BM6a, BM6b, minh chứng từng CLO theo đúng loại bài KT trong kế hoạch BM6a) hoặc **Xuất theo từng bài KT** → tệp BM6c riêng của bài đó (cũng có nút *Xuất BM6c bài KT này* ở trang bài kiểm tra).
-   Bộ môn: *Tổng hợp PLO* → **Xuất BM2/BM3 (.xlsx)** hoặc **Xuất BM2 (.docx)**; *Kế hoạch đo PI* → **Xuất bảng phân công** đánh giá PIs của học kỳ.
+   Quản trị viên → *Kết quả chuẩn đầu ra CTĐT* → **Xuất BM2/BM3 (.xlsx)** hoặc **Xuất BM2 (.docx)**; *Kế hoạch đánh giá* → **Xuất bảng phân công** đánh giá PIs của học kỳ.
 3. Moodle (sinh viên `22130001`): chuông thông báo → khóa học → **Kết quả phân tích CĐR**: radar CLO so với ngưỡng
    và trung bình lớp, nhận định, lộ trình ôn tập theo chương.
 4. Bài giấy *Kiểm tra quá trình (giấy)* (chấm ngay trên hệ thống, 2 mã đề 01/02, 38 phiếu quét):
@@ -138,22 +138,22 @@ trùng tên đăng nhập hoặc *ID number* của họ trên Moodle. Sinh viên
 *Teacher*. GV mở hệ thống → trang **Lớp học phần** hiện khung *"Khóa học trên Moodle chưa có trong hệ thống"* →
 **Đưa vào hệ thống** → chọn môn học (tự gợi ý nếu tên khóa chứa mã môn), học kỳ (gợi ý theo ngày bắt đầu khóa học,
 tự tạo học kỳ mới nếu chưa có), mã lớp → hệ thống tạo lớp HP do GV phụ trách, gắn khóa học và lấy danh sách SV.
-Bấm nút *Phân tích CĐR* trong khóa học đó trên Moodle cũng mở thẳng hộp thoại này. Môn học chưa có thì Bộ môn
+Bấm nút *Phân tích CĐR* trong khóa học đó trên Moodle cũng mở thẳng hộp thoại này. Môn học chưa có thì quản trị viên
 (`admin`) làm thao tác trên (chọn GV, tạo môn mới ngay trong hộp thoại). SV ghi danh thêm sau: nút **↻ SV**.
 
-Trang học phần, tab **Khai báo (Bộ môn)** có *bảng kiểm tra 5 bước*; làm lần lượt đến khi hiện "Học phần đã sẵn sàng".
+Trang học phần, tab **Thiết lập học phần** có *bảng kiểm tra 5 bước*; làm lần lượt đến khi hiện "Học phần đã sẵn sàng".
 
 | Bước | Ai làm | Làm ở đâu |
 |---|---|---|
-| 1. Môn học (nếu chưa có): mã, tên, số tín chỉ, chỉ tiêu đạt CĐR môn | **Bộ môn** (`admin`) | Học phần & đề cương → *+ Học phần mới* |
-| 2. Lớp học phần: học kỳ, mã lớp, **GV phụ trách** | **Bộ môn** | trang học phần → tab *Lớp học phần* → *+ Lớp HP* |
-| 3. Các chương của đề cương (thêm từng chương hoặc dán nhiều dòng "1. Tên chương") | **Bộ môn** | Học phần & đề cương → học phần → *Khai báo (Bộ môn)* |
-| 4. CLO: mã, nội dung, mức Bloom mục tiêu, PLO đóng góp (theo các CTĐT có học phần) + mức I/R/M | **Bộ môn** | như trên → *+ CLO* |
+| 1. Môn học (nếu chưa có): mã, tên, số tín chỉ, chỉ tiêu đạt CĐR môn | **Quản trị viên** (`admin`) | Học phần → *+ Học phần mới* |
+| 2. Lớp học phần: học kỳ, mã lớp, **GV phụ trách** | **Quản trị viên** | trang học phần → tab *Lớp học phần* → *+ Lớp HP* |
+| 3. Các chương của đề cương (thêm từng chương hoặc dán nhiều dòng "1. Tên chương") | **Quản trị viên** | Học phần → học phần → *Thiết lập học phần* |
+| 4. CLO: mã, nội dung, mức Bloom mục tiêu, PLO đóng góp (theo các CTĐT có học phần) + mức I/R/M | **Quản trị viên** | như trên → *+ CLO* |
 | 5. Kế hoạch BM6a (ngưỡng đạt, chỉ tiêu, loại minh chứng) – không bắt buộc | GV | nút *BM6a* của lớp |
 | 6. Câu hỏi + gán chương/Bloom/CLO (file mẫu, cột CLO dạng `CLO2:0.6; CLO4:0.4`) | GV | Ngân hàng câu hỏi |
 | 7. Ra đề theo ma trận → nhập **ID khóa học Moodle** khi tạo Quiz/đề giấy lần đầu | GV | Môn học → + Tạo bài kiểm tra → Giao cho lớp HP / Xuất (hoặc Lớp học phần → Tạo bài kiểm tra) |
 
-**Phân quyền:** GV *không* tạo được môn học, *không* tạo tay lớp HP (403) – chỉ được đưa vào khóa học Moodle mà mình là giảng viên, gắn với môn đã có. Chương, CLO, thông tin học phần do **Bộ môn** quản lý theo CTĐT – GV chỉ xem (góp ý 15/10). **Khóa học Moodle** do quản trị Moodle tạo và ghi danh GV với vai trò *Teacher/Non-editing teacher*;
+**Phân quyền:** GV *không* tạo được môn học, *không* tạo tay lớp HP (403) – chỉ được đưa vào khóa học Moodle mà mình là giảng viên, gắn với môn đã có. Chương, CLO, thông tin học phần do **Quản trị viên** quản lý theo CTĐT – GV chỉ xem (góp ý 15/10). **Khóa học Moodle** do quản trị Moodle tạo và ghi danh GV với vai trò *Teacher/Non-editing teacher*;
 hệ thống chỉ cho GV gắn lớp HP với khóa học Moodle mà GV đó là giảng viên (tên đăng nhập Moodle trùng tên đăng nhập hệ thống),
 mỗi khóa học chỉ gắn một lớp HP. Chương/CLO đã có câu hỏi hoặc kết quả, lớp HP đã có bài KT thì không xóa được (409).
 
@@ -179,6 +179,6 @@ thay đổi → Cập nhật. Câu đã có kết quả thi không bị đổi C
   phiếu lỗi (MSSV sai/mờ) sửa tại trang *Sửa lỗi phiếu* của Offline Quiz rồi đồng bộ lại.
 - `Access denied for user 'root'` → sửa mật khẩu trong `backend\cau_hinh.env` (dòng `DATABASE_URL`).
 - Nút “Tạo Quiz”/“Công bố” báo *Chưa cấu hình kết nối Moodle* → chạy lại `scripts\cai_dat.bat`.
-- Bấm “Phân tích CĐR” báo *chưa được bộ môn khai báo là giảng viên* → thêm giảng viên (mã GV = tên đăng nhập Moodle).
+- Bấm “Phân tích CĐR” báo *chưa được quản trị viên khai báo là giảng viên* → thêm giảng viên (mã GV = tên đăng nhập Moodle).
 - Cổng 8000 bận → đặt `set "APP_PORT=8010"` trong `scripts\cau_hinh_may.bat`, chạy lại `scripts\cai_dat.bat` và `scripts\chay.bat`.
 - `cai_dat.bat` / `tao_du_lieu_demo.bat` báo *Chưa xác định được thư mục Moodle 4.5 / php.exe* → khai báo `MOODLE_DIR`, `PHP_BIN` trong `scripts\cau_hinh_may.bat`.

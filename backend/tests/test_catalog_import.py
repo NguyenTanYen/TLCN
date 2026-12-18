@@ -128,8 +128,6 @@ def test_updates_are_reported_and_blank_cells_keep_old_values(client, admin):
     d = send(client, admin, book(Giảng_viên=[GV[0], ["ZT01", "Nguyễn Zeta Mới", None], GV[2]]), "lecturers", dry=False).json()
     assert d["ok"] and d["changes"] == 1
     assert scalar("SELECT full_name FROM lecturers WHERE lecturer_code='ZT01'") == "Nguyễn Zeta Mới"
-    assert scalar("SELECT department FROM lecturers WHERE lecturer_code='ZT02'") == "Trí tuệ nhân tạo"
-    assert scalar("SELECT department FROM lecturers WHERE lecturer_code='ZT01'") == "Hệ thống thông tin"
     d = send(client, admin, book(Môn_học=[MON[0], ["ZT101", "Môn thử một (đổi tên)", None, None], MON[2]]), "courses", dry=False).json()
     assert d["ok"] and d["changes"] == 1
     assert scalar("SELECT credits FROM courses WHERE course_code='ZT101'") == 3
@@ -273,11 +271,7 @@ def test_class_page_accepts_xlsx_and_csv_and_offers_a_template(client, admin, gv
     assert t.status_code == 200 and load_workbook(io.BytesIO(t.content)).sheetnames == ["Sinh viên"]
 
 
-def test_lecturer_import_rejects_unknown_department_and_updates_existing(client, admin):
-    bad = send(client, admin, book(Giảng_viên=[GV[0], ["ZT03", "Lê Zeta Ba", "Khoa học dữ liệu"]]), "lecturers").json()
-    assert not bad["ok"] and "Bộ môn" in bad["errors"][0]["message"]
-    send(client, admin, book(Giảng_viên=GV), "lecturers", dry=False)
-    send(client, admin, book(Giảng_viên=[GV[0], ["ZT01", "Nguyễn Zeta Một", "CNPM"]]), "lecturers", dry=False)
-    assert scalar("SELECT department FROM lecturers WHERE lecturer_code='ZT01'") == "Hệ thống thông tin"
-    send(client, admin, book(Giảng_viên=[GV[0], ["ZT01", "Nguyễn Zeta Một", "Mạng và An ninh mạng"]]), "lecturers", dry=False)
-    assert scalar("SELECT department FROM lecturers WHERE lecturer_code='ZT01'") == "Mạng và An ninh mạng"
+def test_lecturer_import_ignores_legacy_department_column(client, admin):
+    result = send(client, admin, book(Giảng_viên=GV), "lecturers", dry=False).json()
+    assert result["ok"]
+    assert scalar("SELECT department FROM lecturers WHERE lecturer_code='ZT01'") is None

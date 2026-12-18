@@ -44,7 +44,7 @@ export default function QuestionBank() {
     <>
       <div className="page-h">
         <div><h1>Ngân hàng câu hỏi</h1><p className="muted">Kho câu hỏi của môn. Mỗi câu gắn với một chương, một mức độ nhận thức và một hoặc nhiều chuẩn đầu ra môn học (CLO); câu chưa gắn đủ thông tin thì chưa đưa vào đề được.</p></div>
-        {isAdmin ? <span className="muted small">Bộ môn chỉ xem – giảng viên phụ trách môn soạn, nhập và gán CLO cho câu hỏi.</span>
+        {isAdmin ? <span className="muted small">Quản trị viên chỉ xem – giảng viên phụ trách môn soạn, nhập và gán CLO cho câu hỏi.</span>
           : <div className="row gap wrap">
           <button className="btn" disabled={!course} onClick={() => setDlg('qsync')} title="Đẩy câu lên Moodle, lấy câu sửa/soạn trên Moodle về">⇅ Đồng bộ với Moodle</button>
           <button className="btn" disabled={!course} onClick={() => setDlg('import')}>⬆ Nhập câu hỏi từ file</button>
@@ -162,7 +162,7 @@ function QuestionForm({ q, course, bloom, readOnly, onClose, onSaved }) {
 
   return (
     <Modal title={q.id ? `Câu hỏi #${q.id}` : 'Thêm câu hỏi'} onClose={onClose} wide>
-      {readOnly && <div className="alert blue">Bộ môn xem câu hỏi ở chế độ chỉ đọc – việc soạn, sửa, Hủy câu hỏi do giảng viên phụ trách môn thực hiện.</div>}
+      {readOnly && <div className="alert blue">Quản trị viên xem câu hỏi ở chế độ chỉ đọc – việc soạn, sửa, Hủy câu hỏi do giảng viên phụ trách môn thực hiện.</div>}
       {used && !readOnly && <div className="alert amber">Câu hỏi đã có {q.usage.n_results} kết quả làm bài (p TB = {q.usage.avg_p}, DI TB = {q.usage.avg_di}) nên
         <b> không được sửa nội dung/đáp án</b> để giữ toàn vẹn minh chứng. Nếu câu có vấn đề, hãy <b>Hủy</b> và tạo câu mới.</div>}
       <Field label="Nội dung câu hỏi"><textarea rows={3} disabled={locked} value={f.content} onChange={e => setF({ ...f, content: e.target.value })} /></Field>

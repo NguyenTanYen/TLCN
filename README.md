@@ -6,7 +6,7 @@ Hệ thống giúp giảng viên **biên soạn câu hỏi trắc nghiệm gắn
 **kéo bài làm đã chấm từ Moodle về**, **phân tích chất lượng câu hỏi (p, DI)** và **đo lường mức độ đạt CĐR** theo đúng các biểu mẫu của HCMUTE:
 BM6a–6d (CĐR môn học, cả BM6c riêng từng bài kiểm tra) và BM2a–2b (Excel + Word), BM3b–3c, bảng phân công đánh giá PIs (CĐR chương trình đào tạo, PI), kèm **lộ trình ôn tập cá nhân hóa** cho sinh viên.
 
-Hệ thống dành cho **giảng viên / bộ môn**; sinh viên làm bài và xem kết quả phân tích trên **Moodle**. Hai hệ thống nối với nhau qua plugin Moodle `local_clo` (nút *Phân tích CĐR* đăng nhập một lần, Web Service tạo Quiz / Offline Quiz và nhận kết quả) và cầu nối CSDL chỉ đọc để kéo bài làm – xem `HUONG_DAN_CAI_DAT.md`.
+Hệ thống dành cho **giảng viên và quản trị viên**; sinh viên làm bài và xem kết quả phân tích trên **Moodle**. Hai hệ thống nối với nhau qua plugin Moodle `local_clo` (nút *Phân tích CĐR* đăng nhập một lần, Web Service tạo Quiz / Offline Quiz và nhận kết quả) và cầu nối CSDL chỉ đọc để kéo bài làm – xem `HUONG_DAN_CAI_DAT.md`.
 
 > **Cài trên Windows + XAMPP:** xem `HUONG_DAN_CAI_DAT.md` (các tệp trong `scripts\`). Sau khi cập nhật bản 15/10 cần chạy lại **scripts\cai_dat.bat**
 > (thư viện reportlab, opencv-python-headless) và chép lại plugin `moodle/local/clo` phiên bản 1.16.0, sau đó vào Moodle → Quản trị trang để nâng cấp. Plugin hỗ trợ đồng bộ câu hỏi, Quiz một câu mỗi trang để đo thời gian trả lời và giới hạn Quiz phụ đạo cho sinh viên được giao. Khi tạo Quiz từ hệ thống, giảng viên có thể bật riêng xáo thứ tự câu hỏi và xáo phương án trong mỗi câu.
@@ -17,7 +17,7 @@ Hệ thống dành cho **giảng viên / bộ môn**; sinh viên làm bài và x
 | Góp ý | Đã làm |
 |---|---|
 | Quản lý theo CTĐT, đề cương chi tiết | Nạp sẵn 3 CTĐT **CNTT 2026**, **KTDL 2026** và **ATTT 2026** từ file PDF của khoa (`tools/ctdt_2026/doc_ctdt.py` → `database/04_ctdt_2026.sql`): 7 PLO, 17 PI (trình độ năng lực), 79/57 học phần (tín chỉ LT/TH, cấu trúc, tiên quyết, khối kiến thức, học kỳ, mô tả), ma trận học phần – PI. Trang *Chương trình đào tạo* và **Đề cương chi tiết** từng học phần (in được). |
-| GV không sửa học phần, CLO | Học phần, chương, CLO, ma trận PI do **Bộ môn** quản lý; GV chỉ xem (API trả 403). |
+| GV không sửa học phần, CLO | Học phần, chương, CLO, ma trận PI do **quản trị viên** quản lý; GV chỉ xem (API trả 403). |
 | Giao diện | Thanh điều hướng trên cùng, tên GV góc phải; luồng **Môn học → các lớp GV dạy → bài KT**; bấm môn xem đề cương, lớp, kết quả CĐR của môn. |
 | Lớp ⇄ Moodle | Tự gắn lớp với khóa học Moodle **trùng mã lớp** (một nút cho cả môn, kèm cập nhật SV); liên kết mở khóa học Moodle từ lớp; nút *Phân tích CĐR* trên Moodle mở đúng lớp. **Dùng một đề cho nhiều lớp** cùng môn và tạo Quiz cho từng lớp. |
 | Câu hỏi 2 chiều với Moodle | Web Service `local_clo_sync_questions` + đọc ngân hàng câu hỏi Moodle: đẩy câu mới/sửa (Moodle tạo phiên bản mới), lấy câu sửa trên Moodle về, nhập câu GV soạn trên Moodle và gắn mã QB-n. |
@@ -36,7 +36,7 @@ Hệ thống dành cho **giảng viên / bộ môn**; sinh viên làm bài và x
 | `moodle/local/clo` | Plugin Moodle: nút SSO, Web Service tạo Quiz / Offline Quiz, nhận kết quả, trang kết quả cho SV |
 | `moodle/mod/offlinequiz_v4.5.4.zip` | Plugin Offline Quiz (GPL v3, mã gốc): in đề + phiếu, nhận diện phiếu quét, chấm bài thi giấy |
 | `moodle/theme/ute` | Giao diện UTE LMS cho Moodle |
-| `database/01_schema.sql` | CSDL `assessment_db` – 58 bảng, 10 view (MySQL 8) |
+| `database/01_schema.sql` | CSDL `assessment_db` – bảng và view của hệ thống (MySQL 8) |
 | `database/02_moodle_bridge.sql` | Cầu nối **chỉ đọc** tới CSDL Moodle 4.x: view + thủ tục `sp_sync_exam` (Reverse Shuffle) |
 | `database/03_seed_reference.sql` | Dữ liệu tham chiếu dùng chung: mức Bloom, học kỳ, giảng viên và phân công đánh giá HKI 2023-2024 (sinh bởi `gen_seed_reference.py`); không còn CTĐT KTDL cũ, chỉ dùng 3 CTĐT 2026 |
 | `database/04_ctdt_2026.sql` | CTĐT CNTT 2026, KTDL 2026 đọc từ PDF (sinh bởi `tools/ctdt_2026/doc_ctdt.py`) |
@@ -58,7 +58,7 @@ Hệ thống dành cho **giảng viên / bộ môn**; sinh viên làm bài và x
 docker compose up -d --build
 ```
 
-- Hệ thống: http://localhost:8000 — `gv.son / Gv@123456` (giảng viên), `admin / Admin@123` (bộ môn); sinh viên `22130001 / Sv@123456` đăng nhập **Moodle**
+- Hệ thống: http://localhost:8000 — `gv.son / Gv@123456` (giảng viên), `admin / Admin@123` (quản trị viên); sinh viên `22130001 / Sv@123456` đăng nhập **Moodle**
 - Moodle: http://localhost:8080 — `admin / Moodle@123456` (lần đầu tự cài bằng CLI, mất vài phút)
 - Nếu hệ thống khởi động trước khi Moodle cài xong: vào **Kết nối Moodle → Cài đặt cầu nối** (hoặc `docker compose restart app`).
 - Tài khoản MySQL `tlcn` của hệ thống chỉ có quyền **SELECT** trên schema `moodle`.
@@ -95,7 +95,7 @@ Phát triển giao diện: `npm run dev` (cổng 5173, tự chuyển `/api` sang
 5. *Kết quả CĐR (BM6)*: BM6a kế hoạch, BM6b tổng hợp, minh chứng BM6c/6d từng CLO, nhập nhận xét → **Xuất bộ BM6 của lớp (.xlsx)** hoặc **Xuất theo từng bài KT** (tệp BM6c riêng cho một bài kiểm tra, kèm MSSV – họ tên; cũng có nút ở trang bài KT).
 6. *Công bố kết quả lên Moodle* → đăng nhập Moodle bằng SV `22130001` → khóa học → *Kết quả phân tích CĐR*: radar CLO và lộ trình ôn tập.
 0. Khóa học mới tạo trên Moodle (GV là Teacher) hiện ở trang *Lớp học phần* → **Đưa vào hệ thống**.
-7. **Bộ môn** `admin`: mở *Học phần → Lớp & giảng viên* để thêm lớp và phân công giảng viên hoặc đổi giảng viên của lớp đang có. Trang *Kế hoạch đo chỉ báo* có nút **Xuất BM 3B** và bảng phân công đánh giá PI theo học kỳ. Trang *Kết quả chương trình → Xuất biểu mẫu* cho tải riêng **BM 3B** và **BM 3C**, tệp Excel tổng hợp BM 2 và BM 3 hoặc BM 2 dạng Word.
+7. **Quản trị viên** `admin`: mở *Học phần → Lớp & giảng viên* để thêm lớp và phân công giảng viên hoặc đổi giảng viên của lớp đang có. Trang *Kế hoạch đo chỉ báo* có nút **Xuất BM 3B** và bảng phân công đánh giá PI theo học kỳ. Trang *Kết quả chương trình → Xuất biểu mẫu* cho tải riêng **BM 3B** và **BM 3C**, tệp Excel tổng hợp BM 2 và BM 3 hoặc BM 2 dạng Word.
 
 ## Kiểm thử
 

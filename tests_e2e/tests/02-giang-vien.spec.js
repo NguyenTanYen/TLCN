@@ -85,7 +85,7 @@ test('GV2 – Thấy môn mình phụ trách, chỉ xem đề cương bản đan
   await test.step('Bước 3: đề cương hiện "Phiên bản 1: Đang áp dụng" (không phải bản nháp 2), không có nút Sửa', async () => {
     await tab(page, 'Đề cương chi tiết').click()
     await see(page, 'Phiên bản 1: Đang áp dụng')
-    await see(page, 'Bộ môn quản lý – giảng viên chỉ xem')
+    await see(page, 'Quản trị viên quản lý – giảng viên chỉ xem')
     await expect(page.locator('.syl h4').getByRole('button', { name: 'Sửa' })).toHaveCount(0)
   })
   await test.step('Bước 4: GV khác (gv.binh) không thấy môn; mở thẳng trang lớp → báo không có quyền', async () => {

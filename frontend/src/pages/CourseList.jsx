@@ -27,7 +27,7 @@ export default function CourseList() {
           <button className="btn primary" onClick={() => setAdding(true)}>+ Học phần mới</button>
         </div>
     </div>
-    <PageHelp id="courselist"><p>Danh sách học phần theo chương trình đào tạo. Với mỗi học phần, Bộ môn khai báo các chương, chuẩn đầu ra môn học (CLO), soạn đề cương chi tiết và mở lớp cho giảng viên.</p></PageHelp>
+    <PageHelp id="courselist"><p>Danh sách học phần theo chương trình đào tạo. Với mỗi học phần, Quản trị viên khai báo các chương, chuẩn đầu ra môn học (CLO), soạn đề cương chi tiết và mở lớp cho giảng viên.</p></PageHelp>
     <Card>
       <Loading {...list} />
       <div className="scroll tall fix"><table className="tbl"><thead><tr><th className="w-s">Mã HP</th><th>Tên học phần</th><th className="num-c w-stt">TC</th><th className="w-s c">Cấu trúc</th><th className="w-l">CTĐT</th><th className="w-m">Tiên quyết</th><th className="w-s c">Đề cương</th></tr></thead>

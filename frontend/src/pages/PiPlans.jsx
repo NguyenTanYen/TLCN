@@ -18,7 +18,7 @@ export default function PiPlans() {
       <div className="page-h"><div><h1>Kế hoạch đo chỉ báo (PI) của chương trình</h1><p className="muted">Mỗi chỉ báo (PI) của chuẩn đầu ra chương trình được đo ở một môn học, trong một học kỳ, do một giảng viên phụ trách; kết quả lấy từ các CLO của môn đó.</p></div>
         <div className="row gap wrap"><ProgramPicker {...pg} /><Field label="Năm học"><select value={year || ''} onChange={e => setYear(e.target.value)}>{years.map(y => <option key={y}>{y}</option>)}</select></Field>
           <button className="btn primary" onClick={() => setForm({})}>+ Thêm kế hoạch</button></div></div>
-      <PageHelp id="piplans"><p>Chỉ báo (PI) là tiêu chí nhỏ dùng để đo một chuẩn đầu ra chương trình. Ở đây Bộ môn quyết định mỗi PI được đo ở <b>môn nào</b>, <b>học kỳ nào</b> và <b>giảng viên nào</b> chịu trách nhiệm. Kết quả hiện ở cột cuối sau khi các lớp có kết quả.</p></PageHelp>
+      <PageHelp id="piplans"><p>Chỉ báo (PI) là tiêu chí nhỏ dùng để đo một chuẩn đầu ra chương trình. Ở đây Quản trị viên quyết định mỗi PI được đo ở <b>môn nào</b>, <b>học kỳ nào</b> và <b>giảng viên nào</b> chịu trách nhiệm. Kết quả hiện ở cột cuối sau khi các lớp có kết quả.</p></PageHelp>
       <Card title={`Kế hoạch năm học ${year}`} actions={<ActionButton className="btn sm" disabled={!pg.pid || !year}
         onRun={() => api.download(`/api/reports/programs/${pg.pid}/bm3.xlsx?academic_year=${year}&form=bm3b`, `BM3B_${year}.xlsx`)}>Xuất BM 3B</ActionButton>}>
         <Loading {...plans} />

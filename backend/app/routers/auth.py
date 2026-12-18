@@ -63,6 +63,8 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
     _login_fails.pop(key, None)
     if u.role == "student":
         raise HTTPException(403, STUDENT_MSG)
+    if u.role not in ("admin", "lecturer"):
+        raise HTTPException(403, "Vai trò đăng nhập đã ngừng hỗ trợ")
     return _token(u)
 
 
@@ -127,8 +129,8 @@ def sso_user(db: Session, claims: dict) -> User:
             raise SSOError("Tài khoản đã bị khóa")
         if u.role == "student":
             raise SSOError(STUDENT_MSG)
-        if u.role == "department_head":
-            raise SSOError("Tài khoản Trưởng bộ môn đăng nhập trực tiếp vào hệ thống.")
+        if u.role not in ("admin", "lecturer"):
+            raise SSOError("Vai trò đăng nhập đã ngừng hỗ trợ")
         if u.role == "admin" and claims["role"] != "admin":
             raise SSOError("Tài khoản quản trị chỉ đăng nhập được từ tài khoản quản trị Moodle")
         if u.lecturer and u.lecturer.moodle_identity_verified is not None:
@@ -212,8 +214,6 @@ def moodle_sso(token: str, db: Session = Depends(get_db)):
 
 @router.post("/moodle-ticket")
 def moodle_ticket(next: str = Body("/", embed=True), u: User = Depends(current_user)):
-    if u.role == "department_head":
-        raise HTTPException(403, "Vai trò Trưởng bộ môn không được cấp phiên Moodle.")
     if u.lecturer and u.lecturer.moodle_identity_verified is False:
         raise HTTPException(409, "Tài khoản giảng viên đang chờ xác minh định danh Moodle.")
     base = (settings.moodle_url or "").rstrip("/")

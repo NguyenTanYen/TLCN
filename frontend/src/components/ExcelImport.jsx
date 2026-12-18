@@ -53,13 +53,12 @@ function Accounts({ list }) {
 }
 
 const KINDS = [
-  { id: 'lecturers', title: '1. Giảng viên', help: 'Danh sách giảng viên: mã GV, họ tên, bộ môn đã có trong danh mục, email. Mỗi giảng viên được cấp tài khoản đăng nhập (tên đăng nhập = mã GV viết thường); mật khẩu tạm hiện một lần sau khi nhập.' },
+  { id: 'lecturers', title: '1. Giảng viên', help: 'Danh sách giảng viên: mã GV, họ tên, email. Mỗi giảng viên được cấp tài khoản đăng nhập (tên đăng nhập = mã GV viết thường); mật khẩu tạm hiện một lần sau khi nhập.' },
   { id: 'courses', title: '2. Môn học', help: 'Danh sách môn học (mã môn, tên, tín chỉ, tiên quyết, chỉ tiêu CĐR, CTĐT). Nhập trước để phân công có môn để chọn.' },
   { id: 'teaching', title: '3. Phân công giảng dạy', help: 'Giảng viên nào dạy môn nào, học kỳ nào, bao nhiêu lớp. Mỗi dòng là một lớp (điền Mã lớp HP) hoặc nhiều lớp (để trống Mã lớp HP, điền Số lớp). Môn hoặc giảng viên chưa có thì điền thêm tên (và số tín chỉ cho môn) để tạo mới; giảng viên mới được cấp tài khoản. Sau khi nhập, bấm đồng bộ để tạo khóa học và ghi danh giảng viên trên Moodle.' },
   { id: 'assessment', title: '4. Phân công đánh giá PI', help: 'Ai chịu trách nhiệm đo PI ở môn nào trong học kỳ (khác với phân công giảng dạy). Môn khóa luận có thể chọn "Tất cả GV hướng dẫn".' },
   { id: 'students', title: '5. Sinh viên theo lớp', help: 'Danh sách sinh viên và lớp học phần họ học. Cần có sẵn lớp học phần (bước 3). Chỉ ghi năm học + học kỳ khi một mã lớp có ở nhiều học kỳ; nhập sinh viên không tạo học kỳ mới.' },
   { id: 'program', title: '6. Chương trình đào tạo', help: 'Khi có quyết định ban hành hoặc điều chỉnh CTĐT: chép nội dung quyết định và phụ lục vào file Excel gồm các sheet CTĐT, PLO, PI, Học phần CTĐT, Đóng góp PI, CLO, CLO-PI (file mẫu đã điền sẵn dữ liệu hiện có). Hệ thống không tự đọc file PDF/Word. Xem trước từng dòng tạo hoặc cập nhật, báo lỗi theo số dòng rồi mới lưu; không xóa gì chỉ vì thiếu dòng trong file.' },
-  { id: 'lecturer_profiles', title: 'Hồ sơ giảng viên chờ cấp', help: 'Nhập mã, họ tên, bộ môn và email định danh. Trưởng bộ môn cấp tài khoản ở bước tiếp theo.' },
 ]
 
 export default function ExcelImport({ scope, label = 'Nhập Excel', className = 'btn', onApplied }) {
@@ -120,7 +119,6 @@ function WorkbookImport({ kind, onApplied, busy, setBusy, setHasSecrets }) {
         {pre.new_courses?.length > 0 && <div className="alert amber mt">Sẽ tạo môn học mới: {pre.new_courses.join('; ')}.</div>}
         {pre.warnings?.length > 0 && <div className="alert amber mt"><b>Cảnh báo (ô trống được điền mặc định, sửa lại sau trên hệ thống):</b><ul className="small">{pre.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul></div>}
         {pre.new_accounts > 0 && <div className="alert amber mt">Sẽ tạo {pre.new_accounts} tài khoản giảng viên mới (mật khẩu tạm hiện sau khi nhập).</div>}
-        {pre.new_head_accounts > 0 && <div className="alert amber mt">Sẽ tạo {pre.new_head_accounts} tài khoản Trưởng bộ môn. Mật khẩu tạm hiện một lần sau khi nhập.</div>}
         {pre.new_semesters.length > 0 && <div className="alert amber mt">Sẽ tạo thêm học kỳ: {pre.new_semesters.join(', ')} (ngày bắt đầu/kết thúc mặc định, chỉnh lại sau nếu cần).</div>}
         <label className="row gap check mt"><input type="checkbox" checked={onlyChanged} onChange={e => setOnlyChanged(e.target.checked)} /> Chỉ hiện dòng có thay đổi</label>
         <div style={{ maxHeight: 360, overflow: 'auto' }}><table className="tbl compact"><thead><tr><th>Sheet</th><th>Dòng</th><th>Việc làm</th><th>Nội dung</th><th>Chi tiết</th></tr></thead>
@@ -135,7 +133,7 @@ function WorkbookImport({ kind, onApplied, busy, setBusy, setHasSecrets }) {
             try {
               const result = await api.upload(`/api/import/catalog?scope=${kind}&dry_run=false`, file)
               if (!result.applied) { setPre(result); return }
-              setHasSecrets(!!(result.accounts?.length || result.head_accounts?.length))
+              setHasSecrets(!!(result.accounts?.length))
               setDone(result); onApplied?.()
             } catch (e) { setErr(e.message) } finally { setBusy('') }
           }}>{pre.changes ? `Nhập vào hệ thống (${pre.changes} thay đổi)` : resumeSync ? 'Tiếp tục bước đồng bộ Moodle' : 'Nhập vào hệ thống'}</ActionButton>
@@ -149,12 +147,6 @@ function WorkbookImport({ kind, onApplied, busy, setBusy, setHasSecrets }) {
       {done.warnings?.length > 0 && <div className="alert amber mt"><b>Cần bổ sung sau:</b><ul className="small">{done.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul></div>}
       {done.new_courses?.length > 0 && <p className="small">Môn học mới được tạo: {done.new_courses.join('; ')}. Hãy vào mục Học phần bổ sung đề cương và chuẩn đầu ra.</p>}
       {done.accounts?.length > 0 && <Accounts list={done.accounts} />}
-      {done.head_accounts?.length > 0 && <>
-        <div className="alert amber mt">Mật khẩu Trưởng bộ môn chỉ hiện một lần. Gửi riêng cho người được phân công.</div>
-        <table className="tbl compact"><thead><tr><th>Bộ môn</th><th>Tên đăng nhập</th><th>Mật khẩu tạm</th></tr></thead>
-          <tbody>{done.head_accounts.map(a => <tr key={a.username}><td>{a.department}</td><td>{a.username}</td><td><code>{a.password}</code></td></tr>)}</tbody>
-        </table>
-      </>}
       {done.moodle_accounts?.status === 'error' && <div className="alert red mt">Chưa tạo được tài khoản giảng viên trên Moodle: {done.moodle_accounts.message}. Tài khoản sẽ được tạo khi đồng bộ lớp.</div>}
       {(kind === 'teaching' || kind === 'all') && provision.length > 0 && (done.moodle_configured
         ? <Provision ids={provision} busy={busy} setBusy={setBusy} onApplied={onApplied} />

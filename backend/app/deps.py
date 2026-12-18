@@ -4,7 +4,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from .database import get_db
-from .models import ClassSection, DepartmentHead, Exam, User
+from .models import ClassSection, Exam, User
 from .security import decode_token
 
 bearer = HTTPBearer(auto_error=False)
@@ -18,7 +18,7 @@ def current_user(cred: HTTPAuthorizationCredentials | None = Depends(bearer), db
     except Exception:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Phiên đăng nhập không hợp lệ hoặc đã hết hạn")
     user = db.get(User, int(data["sub"]))
-    if not user or not user.is_active:
+    if not user or not user.is_active or user.role not in ("admin", "lecturer", "student"):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Tài khoản không tồn tại hoặc bị khóa")
     return user
 
@@ -34,15 +34,8 @@ def require(*roles: str):
 academic_user = require("admin", "lecturer", "student")
 
 
-def head_department(db: Session, user: User, *, lock: bool = False) -> int:
-    assignment = db.get(DepartmentHead, user.id, with_for_update=lock)
-    if user.role != "department_head" or assignment is None:
-        raise HTTPException(403, "Tài khoản chưa được giao bộ môn phụ trách")
-    return assignment.department_id
-
-
 LECTURER_ONLY_MSG = ("Soạn câu hỏi, ra đề và chấm bài là việc của giảng viên phụ trách – "
-                     "tài khoản Bộ môn chỉ xem và giám sát kết quả")
+                     "tài khoản quản trị chỉ xem và giám sát kết quả")
 
 
 def lecturer_only(user: User = Depends(current_user)) -> User:

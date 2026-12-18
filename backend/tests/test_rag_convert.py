@@ -10,15 +10,10 @@ from sqlalchemy import bindparam, text
 from app.database import SessionLocal
 from app.models import ClassSection, SectionMaterial
 from app.services import lms
-from app.services.rag import convert, index, moodle_files, publish, relevance
+from app.services.rag import convert, index, moodle_files, publish
 
 needs_office = pytest.mark.skipif(not convert.available(), reason="chưa cài LibreOffice")
 LINE = "Khóa chính xác định duy nhất mỗi dòng của bảng, mỗi giá trị của khóa ngoại tham chiếu tới khóa chính."
-
-
-@pytest.fixture(autouse=True)
-def _small_bank(monkeypatch):
-    monkeypatch.setattr(relevance, "MIN_DOCS", 15)
 
 
 def _pptx(slides: list[tuple[str, str]]) -> bytes:

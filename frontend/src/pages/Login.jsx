@@ -21,7 +21,7 @@ export default function Login() {
         <label className="field"><span>Mật khẩu</span><input type="password" value={f.password} onChange={e => setF({ ...f, password: e.target.value })} /></label>
         {err && <div className="alert red">{err}</div>}
         <button className="btn primary block">Đăng nhập</button>
-        <p className="muted hint">Dành cho <b>giảng viên / bộ môn</b>. Từ Moodle, bấm nút <b>Phân tích CĐR</b> để vào thẳng không cần đăng nhập lại.
+        <p className="muted hint">Dành cho <b>giảng viên / quản trị viên</b>. Từ Moodle, bấm nút <b>Phân tích CĐR</b> để vào thẳng không cần đăng nhập lại.
           Sinh viên làm bài và xem kết quả phân tích trên Moodle.</p>
         {demo && <div className="demo">
           <small className="muted">Tài khoản minh họa:</small>

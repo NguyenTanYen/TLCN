@@ -18,7 +18,7 @@ export const GLOSSARY = [
   ['Lớp học phần', 'Một lớp cụ thể của môn trong một học kỳ, do một giảng viên phụ trách, ví dụ DBMS330284_01. Sinh viên ghi danh vào lớp học phần.'],
   ['Chuẩn đầu ra môn học (CLO)', 'Những điều sinh viên phải làm được sau khi học xong môn, ví dụ "Viết được thủ tục và trigger bằng T-SQL". Mỗi môn có vài CLO (CLO1, CLO2…).'],
   ['Chuẩn đầu ra chương trình (PLO) và chỉ báo (PI)', 'PLO là điều sinh viên cần đạt khi tốt nghiệp ngành. PI là các tiêu chí nhỏ hơn dùng để đo từng PLO. Mỗi CLO của môn góp phần đo một hoặc vài PI.'],
-  ['Đề cương chi tiết', 'Tài liệu mô tả môn: mục tiêu, chuẩn đầu ra, nội dung từng chương, cách đánh giá, tài liệu học tập. Bộ môn soạn và duyệt, giảng viên chỉ xem bản đang áp dụng.'],
+  ['Đề cương chi tiết', 'Tài liệu mô tả môn: mục tiêu, chuẩn đầu ra, nội dung từng chương, cách đánh giá, tài liệu học tập. Quản trị viên soạn và duyệt, giảng viên chỉ xem bản đang áp dụng.'],
   ['Ngân hàng câu hỏi', 'Kho câu hỏi của môn. Mỗi câu gắn với một chương, một mức độ nhận thức và một hoặc vài CLO để hệ thống biết câu đó đo điều gì.'],
   ['Mức độ nhận thức (Bloom)', 'Độ khó theo kiểu tư duy: Nhớ, Hiểu, Vận dụng, Phân tích, Đánh giá, Sáng tạo.'],
   ['Ma trận đề', 'Bảng chọn số câu theo từng chương và từng mức độ nhận thức, để đề thi cân đối và phủ đủ các CLO. Hệ thống dựa vào đó để tự chọn câu hỏi.'],
@@ -68,7 +68,7 @@ export default function Guide() {
   return <>
     <div className="page-h"><div><h1>Hướng dẫn sử dụng</h1>
       <p className="muted">Dành cho người mới: các bước làm việc chính và giải thích những từ chuyên môn xuất hiện trong hệ thống.</p></div></div>
-    <Card title={role === 'admin' ? 'Các bước làm việc của Bộ môn' : 'Các bước làm việc của giảng viên'}>
+    <Card title={role === 'admin' ? 'Các bước làm việc của quản trị viên' : 'Các bước làm việc của giảng viên'}>
       <ol className="guide-steps">{STEPS[role].map(([t, d], i) => <li key={t}><span className="n">{i + 1}</span><div><b>{t}</b><p>{d}</p></div></li>)}</ol></Card>
     <Card title="Giải thích từ ngữ">
       <table className="tbl"><thead><tr><th style={{ width: '28%' }}>Từ ngữ</th><th>Ý nghĩa</th></tr></thead>

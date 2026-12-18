@@ -8,7 +8,7 @@ from collections import defaultdict
 import pymupdf
 
 from chung import *
-from app.services.rag import relevance as R
+import kiem_tra_chu_de_cu as R
 from app.services.rag.search import tokens
 
 D = DATA + os.sep

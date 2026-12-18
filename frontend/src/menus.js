@@ -1,7 +1,4 @@
 export const MENUS = {
-  department_head: [
-    ['Bộ môn', [['/', 'Tổng quan bộ môn'], ['/lecturers', 'Tài khoản giảng viên']]],
-  ],
   lecturer: [
     ['Bắt đầu', [['/', 'Tổng quan', [], 'Việc cần làm tiếp theo và đường tắt tới từng chức năng']]],
     ['Giảng dạy', [['/courses', 'Môn học của tôi', ['/sections', '/exams'], 'Các lớp bạn dạy: tạo bài kiểm tra, chấm điểm (kể cả bằng rubric), xem kết quả, học liệu, ôn tập cho sinh viên yếu'],

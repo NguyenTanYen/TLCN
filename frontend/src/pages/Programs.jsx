@@ -123,15 +123,15 @@ function MatrixTab({ p, isAdmin, reload }) {
 }
 
 function ProgramForm({ p, onClose, onSaved }) {
-  const keys = ['code', 'name', 'name_en', 'major_code', 'faculty', 'department', 'cohort_year', 'total_credits', 'decision_no', 'objective', 'target_pct']
+  const keys = ['code', 'name', 'name_en', 'major_code', 'faculty', 'cohort_year', 'total_credits', 'decision_no', 'objective', 'target_pct']
   const [f, setF] = useState(Object.fromEntries(keys.map(k => [k, p[k] ?? (k === 'target_pct' ? 75 : '')])))
   const num = v => (v === '' || v === null ? null : Number(v))
   const body = () => ({ ...f, cohort_year: num(f.cohort_year), total_credits: num(f.total_credits), target_pct: Number(f.target_pct),
-    ...Object.fromEntries(['name_en', 'major_code', 'faculty', 'department', 'decision_no', 'objective'].map(k => [k, f[k] || null])) })
+    ...Object.fromEntries(['name_en', 'major_code', 'faculty', 'decision_no', 'objective'].map(k => [k, f[k] || null])) })
   const inp = (k, label, cls) => <Field label={label}><input className={cls} value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} /></Field>
   return <Modal title={p.id ? `Sửa CTĐT ${p.code}` : 'Thêm chương trình đào tạo'} onClose={onClose} wide>
     <div className="grid3">{inp('code', 'Mã CTĐT')}{inp('name', 'Tên CTĐT')}{inp('name_en', 'Tên tiếng Anh')}{inp('major_code', 'Mã ngành')}{inp('faculty', 'Khoa quản lý')}
-      {inp('department', 'Bộ môn')}{inp('cohort_year', 'Áp dụng từ khóa', 'num')}{inp('total_credits', 'Tổng tín chỉ', 'num')}{inp('decision_no', 'Quyết định ban hành')}{inp('target_pct', 'Chỉ tiêu đạt CĐR CTĐT (%)', 'num')}</div>
+      {inp('cohort_year', 'Áp dụng từ khóa', 'num')}{inp('total_credits', 'Tổng tín chỉ', 'num')}{inp('decision_no', 'Quyết định ban hành')}{inp('target_pct', 'Chỉ tiêu đạt CĐR CTĐT (%)', 'num')}</div>
     <Field label="Mục tiêu chung"><textarea rows={4} value={f.objective} onChange={e => setF({ ...f, objective: e.target.value })} /></Field>
     <div className="row"><span className="grow" /><ActionButton className="btn primary" disabled={f.code.trim().length < 2 || f.name.trim().length < 2} okMsg="Đã lưu CTĐT"
       onRun={async () => { p.id ? await api.put(`/api/programs/${p.id}`, body()) : await api.post('/api/programs', body()); onSaved() }}>Lưu</ActionButton></div>

@@ -65,6 +65,6 @@ export default function MyCourses() {
         </div>
       </Card> })}
     </div>
-    {secs.data?.length === 0 && <div className="alert">Bạn chưa được phân công lớp học phần nào. Bộ môn tạo lớp và gán giảng viên, hoặc đưa khóa học từ Moodle vào ở khung bên trên.</div>}
+    {secs.data?.length === 0 && <div className="alert">Bạn chưa được phân công lớp học phần nào. Quản trị viên tạo lớp và gán giảng viên, hoặc đưa khóa học từ Moodle vào ở khung bên trên.</div>}
   </>
 }

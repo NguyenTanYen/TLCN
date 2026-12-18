@@ -4,7 +4,7 @@ Máy này: hệ thống tại **http://localhost:8000**, Moodle 4.5 tại **http
 
 | Vai trò | Ở đâu | Tài khoản |
 |---|---|---|
-| Bộ môn | Hệ thống | `admin` / `Admin@123` |
+| Quản trị viên | Hệ thống | `admin` / `Admin@123` |
 | Giảng viên | Hệ thống và Moodle | `gv.son` / `Gv@123456` (GV khác để thử phân quyền: `gv.binh` / `Gv@123456`) |
 | Sinh viên | **Chỉ Moodle** | `22130001` … `22130040` / `Sv@123456` |
 | Quản trị Moodle | Moodle | tài khoản admin Moodle của bạn |
@@ -16,6 +16,10 @@ Dữ liệu demo đáng chú ý (do `scripts\tao_du_lieu_demo.bat` tạo):
 
 ---
 
+## Đồng bộ học liệu
+
+Trong lớp đã gắn Moodle, mở **Học liệu → Đồng bộ từ Moodle** để lấy tài nguyên. Chọn **Tải học liệu lên** để đăng tài liệu mới lên khóa Moodle và đưa tệp vào hàng chờ lập chỉ mục. Kiểm tra tên tệp, trạng thái và đường dẫn sau mỗi thao tác.
+
 ## 0. Chuẩn bị
 
 1. XAMPP Control Panel → **Start** Apache và MySQL.
@@ -23,16 +27,16 @@ Dữ liệu demo đáng chú ý (do `scripts\tao_du_lieu_demo.bat` tạo):
 3. Dùng **hai cửa sổ trình duyệt**: cửa sổ thường cho hệ thống, cửa sổ **ẩn danh** cho Moodle. Hai phiên đăng nhập sẽ không lẫn nhau.
 4. Muốn bắt đầu lại từ dữ liệu sạch: chạy `scripts\cai_dat.bat` rồi `scripts\tao_du_lieu_demo.bat`.
 
-Nên test theo thứ tự **Bộ môn → Giảng viên → Sinh viên**, vì phần sau dùng dữ liệu phần trước tạo ra. Mỗi dòng có ô ☐ để đánh dấu đạt/không đạt.
+Nên test theo thứ tự **Quản trị viên → Giảng viên → Sinh viên**, vì phần sau dùng dữ liệu phần trước tạo ra. Mỗi dòng có ô ☐ để đánh dấu đạt/không đạt.
 
 ---
 
-## A. Bộ môn (`admin`)
+## A. Quản trị viên (`admin`)
 
 | # | Thao tác | Kết quả mong đợi | ☐ |
 |---|---|---|---|
 | BM1 | Đăng nhập `admin`. Sau đó đăng xuất (menu tên góc phải) và thử sai mật khẩu | Menu: Chương trình đào tạo, Học phần, Nhập từ Excel, Lớp học phần, Câu hỏi, Kế hoạch đo PI, Tổng hợp PLO, Kết nối Moodle. Sai mật khẩu → báo lỗi, vẫn ở trang đăng nhập | ☐ |
-| BM2 | Moodle (admin Moodle) → vào khóa DBMS330284_01 → **Phân tích CĐR** | Tự vào hệ thống, không hỏi mật khẩu, menu của Bộ môn (SSO) | ☐ |
+| BM2 | Moodle (admin Moodle) → vào khóa DBMS330284_01 → **Phân tích CĐR** | Tự vào hệ thống, không hỏi mật khẩu, menu của Quản trị viên (SSO) | ☐ |
 | BM3 | **Chương trình đào tạo** → KTDL-2026 | Thẻ Chuẩn đầu ra có 7 PLO và các PI. Các thẻ Học phần (theo học kỳ, khối kiến thức), Ma trận học phần – PI và Mục tiêu mở được | ☐ |
 | BM4 | **Học phần** → **+ Học phần mới**: mã `TEST001`, tên, tín chỉ, tích KTDL-2026 → Lưu. Tạo lại cùng mã | Tạo xong thì tự mở thẻ Thiết lập. Trùng mã → báo trùng, không tạo | ☐ |
 | BM5 | Trong học phần mới: khung Thông tin → nhập mô tả → Lưu. Khung Thuộc CTĐT → học kỳ 5, khối kiến thức → Lưu | Lưu thành công | ☐ |
@@ -63,7 +67,7 @@ Nên test theo thứ tự **Bộ môn → Giảng viên → Sinh viên**, vì ph
 |---|---|---|---|
 | GV1 | Đăng nhập `gv.son` | Menu chỉ có: Môn học của tôi, Ngân hàng câu hỏi, Chương trình đào tạo. Tên GV ở góc phải | ☐ |
 | GV2 | Moodle (ẩn danh) đăng nhập `gv.son` → khóa DBMS330284_01 → **Phân tích CĐR** | Vào thẳng hệ thống, đúng lớp DBMS330284_01 | ☐ |
-| GV3 | **Môn học của tôi** | Thấy DBMS330284 (2 lớp) và TEST001 (lớp Bộ môn giao ở BM9) | ☐ |
+| GV3 | **Môn học của tôi** | Thấy DBMS330284 (2 lớp) và TEST001 (lớp Quản trị viên giao ở BM9) | ☐ |
 | GV4 | Mở môn TEST001 → **Đề cương** | Chỉ xem: "Phiên bản 1: Đang áp dụng" (không phải nháp 2), không có nút Sửa, không có thẻ Thiết lập | ☐ |
 | GV5 | Đăng nhập `gv.binh`, dán URL lớp của gv.son (ví dụ `/sections/1`) | Không thấy môn, mở thẳng URL → báo không có quyền | ☐ |
 
@@ -103,7 +107,7 @@ Nên test theo thứ tự **Bộ môn → Giảng viên → Sinh viên**, vì ph
 
 | # | Thao tác | Kết quả mong đợi | ☐ |
 |---|---|---|---|
-| GV27 | Bài **Thi cuối kỳ (Moodle)** → **Thu bài & phân tích** → **⟳ Đồng bộ & phân tích** | Đồng bộ 38 bài, 2 vắng, tự chuyển sang Kết quả | ☐ |
+| GV27 | Bài **Thi cuối kỳ (Moodle)** → **Thu bài & phân tích** → **⟳ Lấy bài làm và phân tích** | Đồng bộ 38 bài, 2 vắng, tự chuyển sang Kết quả | ☐ |
 | GV28 | Kết quả → **Câu hỏi → CLO → BM6** | Mỗi CLO: các câu, tỷ lệ SV đạt, Đạt/Không đạt | ☐ |
 | GV29 | **Tổng quan điểm** | Phổ điểm, điểm trung bình, KR-20 | ☐ |
 | GV30 | **Phân tích câu hỏi** → mở *Phương án ▼* một câu | p, DI tô màu theo thang. Có câu "Cần loại bỏ" (DI âm – câu bẫy của dữ liệu demo) | ☐ |
@@ -145,14 +149,14 @@ Nên test theo thứ tự **Bộ môn → Giảng viên → Sinh viên**, vì ph
 | SV5b | GV chọn *Chỉ điểm* (GV33b) → SV `22130038` tải lại trang bài giấy; rồi GV chọn *Điểm và đúng/sai*, rồi *Đầy đủ*, SV tải lại sau mỗi lần | *Chỉ điểm*: chỉ có điểm, điểm TB lớp, kết quả theo CLO, ảnh phiếu và dòng thông báo. *Điểm và đúng/sai*: có câu đúng/sai và phương án SV chọn, không có đáp án đúng và lời giải. *Đầy đủ*: như trước | ☐ |
 | SV5c | Bài trực tuyến *Thi cuối kỳ (Moodle)*: GV chọn *Chỉ điểm*; SV mở Quiz trên Moodle, bấm xem lại bài đã nộp | Quiz chỉ hiện điểm, không cho xem lại câu hỏi/đáp án; chọn *Điểm và đúng/sai* thì xem lại được bài làm, đúng/sai hiện sau khi Quiz đóng (giờ đóng đặt trên Moodle) và không có đáp án đúng; chọn *Đầy đủ* thì như cài đặt mặc định (đáp án đúng hiện sau khi đóng Quiz) | ☐ |
 | SV6 | `22130040` (không được giao) mở Quiz ôn tập ở GV40 | Không có nút làm bài | ☐ |
-| SV7 | `22130017` (được giao) làm và nộp Quiz ôn tập → GV mở bài ôn tập → **⟳ Đồng bộ & phân tích** → trang Ôn tập, khung tiến bộ | SV "Đã nộp", cột Thay đổi (sau − trước) có số | ☐ |
+| SV7 | `22130017` (được giao) làm và nộp Quiz ôn tập → GV mở bài ôn tập → **⟳ Lấy bài làm và phân tích** → trang Ôn tập, khung tiến bộ | SV "Đã nộp", cột Thay đổi (sau − trước) có số | ☐ |
 | SV8 | Admin Moodle → khóa học → Nhóm | Nhóm "Ôn tập – …" có đúng 2 SV được giao | ☐ |
 
 ---
 
 ## D. Kiểm thử tự động (tùy chọn)
 
-### D1. Playwright: tự bấm giao diện theo vai trò (29 flow: Bộ môn AD1–AD9, GV1–GV15, SV1–SV5)
+### D1. Playwright: tự bấm giao diện theo vai trò (29 flow: Quản trị viên AD1–AD9, GV1–GV15, SV1–SV5)
 
 Chạy trên hệ thống thật đang bật. Mỗi lần chạy tạo một học phần mới mã `UIddhhmm`, không xóa CSDL. Cần Node.js (máy đã có 22.18).
 

@@ -191,7 +191,7 @@ export function Combo({ items, value, onChange, code, text, placeholder, allowEm
       {rows.map((x, i) => <li key={x ? x.id : '_'} role="option" aria-selected={x ? String(x.id) === String(value) : !value}
         className={`${i === hi ? 'hi' : ''} ${x && String(x.id) === String(value) ? 'sel' : ''}`}
         onMouseEnter={() => setHi(i)} onMouseDown={e => { e.preventDefault(); pick(x) }}>
-        {x ? <><b>{x[code]}</b> – {x[text]}{x.department && <span className="muted small"> · {x.department}</span>}</> : <span className="muted">{placeholder}</span>}</li>)}
+        {x ? <><b>{x[code]}</b> – {x[text]}</> : <span className="muted">{placeholder}</span>}</li>)}
       {!list.length && <li className="muted empty">Không có {noun} khớp "{q}"</li>}
     </ul>}
   </div>

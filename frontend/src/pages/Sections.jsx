@@ -124,7 +124,7 @@ function ImportForm({ c, isAdmin, onClose, onDone }) {
   const noCourse = !s.course_id && !f.course_id
   return <Modal title={`Đưa khóa học Moodle "${c.shortname}" vào hệ thống`} onClose={onClose}>
     <p className="muted small">{c.fullname} · {c.n_students} SV đang ghi danh sẽ được đưa vào danh sách lớp.</p>
-    {!nw && <Field label="Môn học" hint={noCourse ? 'Không tìm thấy môn có mã trùng tên khóa học – chọn môn, hoặc ' + (isAdmin ? 'tạo môn mới.' : 'nhờ Bộ môn thêm môn học (menu Học phần → + Học phần mới).') : undefined}>
+    {!nw && <Field label="Môn học" hint={noCourse ? 'Không tìm thấy môn có mã trùng tên khóa học – chọn môn, hoặc ' + (isAdmin ? 'tạo môn mới.' : 'nhờ quản trị viên thêm môn học (menu Học phần → + Học phần mới).') : undefined}>
       <CourseSelect courses={courses.data} value={f.course_id} onChange={v => setF({ ...f, course_id: v })} /></Field>}
     {isAdmin && !nw && <button type="button" className="btn sm ghost" onClick={() => setNw({ course_code: (c.shortname || '').split(/[_\s-]/)[0], course_name: (c.fullname || '').split(' – ')[0], credits: 3 })}>+ Môn học mới</button>}
     {nw && <div className="row gap wrap">

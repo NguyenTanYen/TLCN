@@ -8,9 +8,15 @@ import pandas as pd
 import pytest
 
 from app.services import analysis, blueprint
-from app.services.rag import chunk, duplicate, ocr, relevance, search, suggest
+from app.services.rag import chunk, duplicate, ocr, search, suggest
 
 EVID = os.environ.get("HANG_SO_OUT") or os.path.join(os.path.dirname(__file__), "..", "..", "docs", "kiem_thu", "hang_so")
+
+
+MAX_DF_CU = 0.15
+SO_TU_MOI_TRANG_CU = 4
+TI_LE_DAT_CU = 0.5
+SO_TRANG_LOC_TIEU_DE_CU = 8
 
 
 def evid(name):
@@ -21,7 +27,6 @@ def evid(name):
 
 
 def test_hang_so_duoc_ghim():
-    assert (relevance.MAX_DF, relevance.PAGE_HITS, relevance.OK_SHARE, relevance.OFF_SHARE, relevance.MIN_DOCS) == (0.15, 4, 0.5, 0.3, 100)
     assert (duplicate.N, duplicate.MIN_SHINGLES, duplicate.DUP_SHARE) == (5, 60, 0.9)
     assert (chunk.TARGET, chunk.MAX, chunk.MIN) == (400, 800, 80)
     assert (ocr.DPI, ocr.MIN_CONF) == (200, 30)
@@ -33,7 +38,6 @@ def test_hang_so_duoc_ghim():
 
 def test_min_docs_du_lon_de_khong_bao_nham_tai_lieu_dung_mon():
     rows = {r["n"]: r for r in evid("e1_min_docs.json")}
-    assert relevance.MIN_DOCS >= 100
     assert rows[100]["on_off"] <= 2 and rows[100]["off_ok"] == 0
     assert rows[60]["on_off"] >= rows[100]["on_off"]
     assert rows[15]["on_off"] > 3 * max(rows[100]["on_off"], 1)
@@ -41,18 +45,18 @@ def test_min_docs_du_lon_de_khong_bao_nham_tai_lieu_dung_mon():
 
 def test_nguong_4_thuat_ngu_moi_trang_tach_duoc_dung_mon_va_ngoai_mon():
     d = evid("e1_tai_lieu_dung_mon.json")
-    row = {r[1]: r for r in d["grid"] if r[0] == relevance.MAX_DF}
+    row = {r[1]: r for r in d["grid"] if r[0] == MAX_DF_CU}
     assert row[1][5] > 0.5 and row[3][5] > row[4][5]
-    assert row[4][3] >= relevance.OK_SHARE and row[4][5] < relevance.OK_SHARE
+    assert row[4][3] >= TI_LE_DAT_CU and row[4][5] < TI_LE_DAT_CU
 
 
 def test_max_df_15_la_gia_tri_lon_nhat_chua_tang_nham_ngoai_mon():
     rows = {(r["n"], r["max_df"]): r for r in evid("e1_max_df.json")}
     full = max(r["n"] for r in rows.values())
-    cur = rows[(full, relevance.MAX_DF)]
+    cur = rows[(full, MAX_DF_CU)]
     assert rows[(full, 0.20)]["off_max"] >= cur["off_max"]
     assert rows[(full, 0.02)]["on_min"] < 0.8 * cur["on_min"]
-    assert cur["on_min"] >= relevance.OK_SHARE and cur["off_max"] < relevance.OK_SHARE
+    assert cur["on_min"] >= TI_LE_DAT_CU and cur["off_max"] < TI_LE_DAT_CU
 
 
 def test_n5_it_nham_tai_lieu_khac_va_van_bat_ban_sao_sua_nhe():
@@ -212,14 +216,14 @@ def test_pbkdf2_nghiem_thu_va_doc_lai_so_vong_tu_chuoi_luu():
 def test_chon_nguong_theo_tieu_chi_va_on_dinh_theo_co_ngan_hang():
     d = evid("e1_chon_nguong.json")
     g = {(r["max_df"], r["hits"], r["min_df"]): r for r in d["luoi"]}
-    cur = g[(relevance.MAX_DF, relevance.PAGE_HITS, 1)]
-    assert cur["on_min"] >= relevance.OK_SHARE and cur["off_vi_max"] < relevance.OK_SHARE
-    assert g[(relevance.MAX_DF, relevance.PAGE_HITS - 1, 1)]["off_vi_max"] > cur["off_vi_max"]
-    assert g[(relevance.MAX_DF, 1, 1)]["off_vi_max"] > 0.5
-    assert g[(1.0, relevance.PAGE_HITS, 1)]["off_vi_max"] >= cur["off_vi_max"]
-    assert abs(g[(0.1, relevance.PAGE_HITS, 1)]["on_min"] - cur["on_min"]) < 0.05
+    cur = g[(MAX_DF_CU, SO_TU_MOI_TRANG_CU, 1)]
+    assert cur["on_min"] >= TI_LE_DAT_CU and cur["off_vi_max"] < TI_LE_DAT_CU
+    assert g[(MAX_DF_CU, SO_TU_MOI_TRANG_CU - 1, 1)]["off_vi_max"] > cur["off_vi_max"]
+    assert g[(MAX_DF_CU, 1, 1)]["off_vi_max"] > 0.5
+    assert g[(1.0, SO_TU_MOI_TRANG_CU, 1)]["off_vi_max"] >= cur["off_vi_max"]
+    assert abs(g[(0.1, SO_TU_MOI_TRANG_CU, 1)]["on_min"] - cur["on_min"]) < 0.05
     rb = {(r["max_df"], r["hits"], r["min_df"]): r for r in d["on_dinh"]}
-    assert rb[(relevance.MAX_DF, relevance.PAGE_HITS, 1)]["off_vi_xau_nhat"] < relevance.OK_SHARE
+    assert rb[(MAX_DF_CU, SO_TU_MOI_TRANG_CU, 1)]["off_vi_xau_nhat"] < TI_LE_DAT_CU
     loo = [x for x in d["bo_lan_luot"] if x["nhan"] != "off_en"]
     assert sum((x["du_doan"] == "ok") == (x["nhan"] == "on") for x in loo) >= 0.85 * len(loo)
 
@@ -236,9 +240,9 @@ def test_loc_tieu_de_lap_khong_lam_hong_tai_lieu_dung_mon_va_ha_bai_sai_mon_tien
     on = [r for r in d if r["nhan"] == "on"]
     vi = [r for r in d if r["nhan"] == "off_vi"]
     assert len(on) >= 8 and len(vi) >= 8
-    assert all(r["sau"] >= relevance.OK_SHARE for r in on)
-    assert all(r["sau"] < relevance.OK_SHARE for r in vi)
-    assert max(r["truoc"] for r in vi) >= relevance.OK_SHARE
+    assert all(r["sau"] >= TI_LE_DAT_CU for r in on)
+    assert all(r["sau"] < TI_LE_DAT_CU for r in vi)
+    assert max(r["truoc"] for r in vi) >= TI_LE_DAT_CU
     assert all(r["sau"] <= r["truoc"] + 1e-9 for r in d)
-    assert all(abs(r["sau"] - r["truoc"]) < 1e-9 for r in d if r["so_trang"] < relevance.BOILER_MIN_PAGES)
-    assert max(r["sau"] for r in vi if r["so_trang"] >= relevance.BOILER_MIN_PAGES and r["sau"] < r["truoc"]) < relevance.OK_SHARE
+    assert all(abs(r["sau"] - r["truoc"]) < 1e-9 for r in d if r["so_trang"] < SO_TRANG_LOC_TIEU_DE_CU)
+    assert max(r["sau"] for r in vi if r["so_trang"] >= SO_TRANG_LOC_TIEU_DE_CU and r["sau"] < r["truoc"]) < TI_LE_DAT_CU

@@ -35,13 +35,13 @@ def bloom(db: Session = Depends(get_db), _=Depends(academic_user)):
 
 @router.get("/lecturers")
 def lecturers(program_id: int | None = None, include: int | None = None, db: Session = Depends(get_db), _=Depends(academic_user)):
-    sql = "SELECT l.id, l.lecturer_code, l.full_name, l.department FROM lecturers l ORDER BY l.department IS NULL, l.department, l.full_name"
+    sql = "SELECT l.id, l.lecturer_code, l.full_name FROM lecturers l ORDER BY l.full_name"
     if program_id is not None:
-        mine = rows(db, """SELECT l.id, l.lecturer_code, l.full_name, l.department FROM lecturers l
+        mine = rows(db, """SELECT l.id, l.lecturer_code, l.full_name FROM lecturers l
                            JOIN lecturer_programs lp ON lp.lecturer_id = l.id WHERE lp.program_id = :p ORDER BY l.full_name""", p=program_id)
         if mine:
             if include and include not in {m["id"] for m in mine}:
-                mine += rows(db, "SELECT id, lecturer_code, full_name, department FROM lecturers WHERE id = :i", i=include)
+                mine += rows(db, "SELECT id, lecturer_code, full_name FROM lecturers WHERE id = :i", i=include)
             return mine
     return rows(db, sql)
 

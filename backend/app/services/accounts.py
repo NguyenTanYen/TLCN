@@ -5,7 +5,7 @@ import string
 from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
-from ..models import DepartmentHead, Lecturer, User
+from ..models import Lecturer, User
 from ..security import hash_password
 
 ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"
@@ -30,21 +30,6 @@ def username_for(code: str) -> str:
     if not USERNAME_OK.match(u):
         raise AccountError(f"Mã GV '{code}' không dùng được làm tên đăng nhập (chỉ gồm chữ, số, dấu . _ -, từ 2 ký tự)")
     return u
-
-
-def new_department_head(db: Session, department_id: int, username: str, full_name: str,
-                        *, active: bool = True, dry: bool = False) -> tuple[User, str | None]:
-    if not USERNAME_OK.fullmatch(username) or not 2 <= len(full_name) <= 100:
-        raise AccountError("Kiểm tra tên đăng nhập và họ tên Trưởng bộ môn")
-    if db.query(User.id).filter_by(username=username).first():
-        raise AccountError("Tên đăng nhập đã tồn tại")
-    password = None if dry else new_password()
-    user = User(username=username, full_name=full_name, role="department_head", is_active=active,
-                password_hash=hash_password(password) if password else DRY_HASH)
-    db.add(user)
-    db.flush()
-    db.add(DepartmentHead(user_id=user.id, department_id=department_id))
-    return user, password
 
 
 def clean_email(email: str | None) -> str | None:

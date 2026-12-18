@@ -222,7 +222,7 @@ function AdminNote({ e }) {
     : e.moodle_quiz_id ? `Quiz #${e.moodle_quiz_id} trên Moodle · ${e.n_attempts} bài làm` : 'Chưa phát hành lên Moodle'
   return <Card title={e.exam_type === 'manual' ? 'Nhập điểm' : 'Phát hành và chấm bài'}>
     <p>{st}</p>
-    <p className="muted small">Phát hành Quiz, in đề, chấm phiếu và nhập điểm do giảng viên phụ trách lớp thực hiện. Bộ môn xem kết quả ở bước Kết quả và trang Kết quả CĐR.</p>
+    <p className="muted small">Phát hành Quiz, in đề, chấm phiếu và nhập điểm do giảng viên phụ trách lớp thực hiện. Quản trị viên xem kết quả ở bước Kết quả và trang Kết quả CĐR.</p>
   </Card>
 }
 

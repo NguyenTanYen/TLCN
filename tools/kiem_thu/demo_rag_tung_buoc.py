@@ -6,7 +6,8 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "do_hang_so"))
 from chung import DATA, PDF_DIR, pdf  # noqa: E402
 
-from app.services.rag import chunk, duplicate, ingest, relevance, search, suggest  # noqa: E402
+import kiem_tra_chu_de_cu as relevance
+from app.services.rag import chunk, duplicate, ingest, search, suggest
 
 
 def bank():

@@ -16,7 +16,8 @@ import numpy as np
 import pymupdf
 
 import hoc_lieu_mau
-from app.services.rag import chunk, convert, duplicate, evaluate, ingest, relevance, search
+from app.services.rag import chunk, convert, duplicate, evaluate, ingest, search
+from do_hang_so import kiem_tra_chu_de_cu as relevance
 from app.services.rag import synonyms as synonym_files
 
 SAMPLE = hoc_lieu_mau.FILENAME

@@ -2,7 +2,7 @@ import pickle,os,json,os,warnings
 from chung import *
 from collections import defaultdict
 from app.services.rag.search import tokens
-from app.services.rag import relevance as R
+import kiem_tra_chu_de_cu as R
 docs,files,PAGES=pickle.load(open(os.path.join(TMP,"e1.pkl"),"rb"))
 dfs=defaultdict(int)
 for d in docs:

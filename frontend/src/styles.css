@@ -39,11 +39,6 @@ code { background: #f2f4f7; padding: 1px 5px; border-radius: 4px; font-size: 12.
 .stat.green { border-left-color: var(--green); } .stat.red { border-left-color: var(--red); } .stat.amber { border-left-color: var(--amber); }
 .stat-l { color: var(--muted); font-size: 12.5px; } .stat-v { font-size: 22px; font-weight: 700; } .stat-s { color: var(--muted); font-size: 12px; }
 @media (max-width: 640px) {
-  .department-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .department-progress, .department-progress tbody, .department-progress tr, .department-progress td { display: block; }
-  .department-progress thead { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%); }
-  .department-progress tbody tr { margin-bottom: 12px; border: 1px solid var(--line); border-radius: 4px; }
-  .department-progress td[data-label]::before { content: attr(data-label); display: block; font-weight: 600; color: var(--muted); }
 }
 .chart { height: 280px; position: relative; } .chart.tall { height: 360px; }
 

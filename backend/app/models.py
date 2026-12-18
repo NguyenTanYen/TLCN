@@ -30,18 +30,6 @@ class User(Base):
         return self.moodle_username or self.username
 
 
-class Department(Base):
-    __tablename__ = "departments"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(150), unique=True)
-
-
-class DepartmentHead(Base):
-    __tablename__ = "department_heads"
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
-    department_id: Mapped[int] = mapped_column(ForeignKey("departments.id"))
-
-
 class Lecturer(Base):
     __tablename__ = "lecturers"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -49,7 +37,6 @@ class Lecturer(Base):
     lecturer_code: Mapped[str] = mapped_column(String(20))
     full_name: Mapped[str] = mapped_column(String(100))
     department: Mapped[Optional[str]] = mapped_column(String(150))
-    department_id: Mapped[Optional[int]] = mapped_column(ForeignKey("departments.id"))
     contact_email: Mapped[Optional[str]] = mapped_column(String(150))
     account_issued_by: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))
     moodle_identity_verified: Mapped[Optional[bool]] = mapped_column(Boolean)
@@ -158,7 +145,6 @@ class Course(Base):
     prerequisites: Mapped[Optional[str]] = mapped_column(String(255))
     description: Mapped[Optional[str]] = mapped_column(Text)
     managing_unit: Mapped[str] = mapped_column(String(150), default="Khoa Công nghệ Thông tin", server_default="Khoa Công nghệ Thông tin")
-    department_id: Mapped[Optional[int]] = mapped_column(ForeignKey("departments.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     clos: Mapped[list["CLO"]] = relationship(back_populates="course", order_by="CLO.clo_code")
     outlines: Mapped[list["CourseOutline"]] = relationship(order_by="CourseOutline.chapter_number")
@@ -585,7 +571,6 @@ class SectionMaterial(Base):
     material_type: Mapped[str] = mapped_column(String(10), default="slide")
     title: Mapped[str] = mapped_column(String(255))
     title_custom: Mapped[bool] = mapped_column(Boolean, default=False)
-    relevance_ok: Mapped[bool] = mapped_column(Boolean, default=False)
     origin_name: Mapped[Optional[str]] = mapped_column(String(255))
     origin_hash: Mapped[Optional[str]] = mapped_column(String(40))
     file_name: Mapped[str] = mapped_column(String(255))

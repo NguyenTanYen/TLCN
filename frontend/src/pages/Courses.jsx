@@ -37,7 +37,7 @@ export default function Courses() {
           {isAdmin && <button className="btn primary" onClick={() => setDlg({ kind: 'course' })}>+ Môn học mới</button>}
         </div>
       </div>
-      {!isAdmin && !myCourses.length && <div className="alert amber">Bạn chưa phụ trách lớp học phần nào. Bộ môn (Quản trị) cần tạo lớp học phần và gán bạn làm giảng viên trước.</div>}
+      {!isAdmin && !myCourses.length && <div className="alert amber">Bạn chưa phụ trách lớp học phần nào. Quản trị viên cần tạo lớp học phần và gán bạn làm giảng viên trước.</div>}
       <Loading {...course} />
       {c && <>
         <Card title="Các bước khai báo học phần">
@@ -56,7 +56,7 @@ export default function Courses() {
                   {s.moodle_course_id && <ActionButton className="btn sm ghost" title="Lấy SV mới ghi danh trên Moodle vào danh sách lớp" okMsg={r => `Thêm ${r.added} SV – lớp có ${r.n_students} SV`}
                     onRun={async () => { const r = await api.post(`/api/class-sections/${s.id}/moodle-roster`); sections.reload(); return r }}>↻ SV</ActionButton>}
                   {isAdmin && <button className="btn sm ghost" onClick={() => setDlg({ kind: 'section', data: s })}>Sửa</button>}</td></tr>)}</tbody></table>
-            {!mySecs.length && <p className="muted small">Chưa có lớp học phần. {isAdmin ? 'Bấm "+ Lớp HP" để tạo và gán giảng viên.' : 'Liên hệ Bộ môn.'}</p>}
+            {!mySecs.length && <p className="muted small">Chưa có lớp học phần. {isAdmin ? 'Bấm "+ Lớp HP" để tạo và gán giảng viên.' : 'Liên hệ quản trị viên.'}</p>}
             <p className="muted small">Khóa học đã tạo trên Moodle: dùng "Đưa vào hệ thống" ở trang <Link to="/courses">Lớp học phần</Link> (tự gắn khóa học và lấy danh sách SV). Lớp tạo tay được gắn khóa học Moodle khi tạo Quiz/đề giấy lần đầu.</p>
           </Card>
         </div>

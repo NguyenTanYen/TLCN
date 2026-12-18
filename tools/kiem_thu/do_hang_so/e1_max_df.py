@@ -4,7 +4,7 @@ import random
 from collections import defaultdict
 
 from chung import *
-from app.services.rag import relevance as R
+import kiem_tra_chu_de_cu as R
 from app.services.rag.search import tokens
 
 docs, files, PAGES = pickle.load(open(os.path.join(TMP, "e1.pkl"), "rb"))

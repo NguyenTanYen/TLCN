@@ -136,13 +136,9 @@ def _upgrade_new_tables(c, done: list) -> None:
         c.execute(text("ALTER TABLE section_materials ADD COLUMN title_custom TINYINT(1) NOT NULL DEFAULT 0 "
                        "COMMENT '1 = GV tự đặt tên – đồng bộ không ghi đè bằng tên hoạt động Moodle' AFTER title"))
         done.append("section_materials.title_custom")
-    if _col(c, "section_materials", "relevance_ok") is None:
-        c.execute(text("ALTER TABLE section_materials ADD COLUMN relevance_ok TINYINT(1) NOT NULL DEFAULT 0 "
-                       "COMMENT '1 = GV bấm Vẫn dùng: bỏ qua kiểm tra tài liệu có thuộc môn hay không' AFTER title_custom"))
-        done.append("section_materials.relevance_ok")
     if _col(c, "section_materials", "origin_name") is None:
         c.execute(text("ALTER TABLE section_materials ADD COLUMN origin_name VARCHAR(255) NULL "
-                       "COMMENT 'Tên tệp gốc (PowerPoint/Word…) khi học liệu này là bản PDF do hệ thống đổi ra' AFTER relevance_ok"))
+                       "COMMENT 'Tên tệp gốc (PowerPoint/Word…) khi học liệu này là bản PDF do hệ thống đổi ra' AFTER title_custom"))
         done.append("section_materials.origin_name")
     if _col(c, "section_materials", "origin_hash") is None:
         c.execute(text("ALTER TABLE section_materials ADD COLUMN origin_hash CHAR(40) NULL "
@@ -262,42 +258,22 @@ def load_ctdt_2026(name: str = "04_ctdt_2026.sql") -> int:
         raw.close()
 
 
-def _upgrade_departments(c, done: list) -> None:
-    from .services.departments import DEPARTMENTS
-
-    for table in ("departments", "department_heads"):
-        if not c.execute(text("""SELECT 1 FROM information_schema.TABLES
-                                 WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=:t"""), {"t": table}).scalar():
-            c.execute(text(_ddl(table)))
-            done.append(f"bảng {table}")
-    for table, column, definition in (
-        ("lecturers", "department_id", "INT NULL, ADD CONSTRAINT fk_lecturer_department FOREIGN KEY (department_id) REFERENCES departments(id)"),
-        ("lecturers", "contact_email", "VARCHAR(150) NULL"),
-        ("lecturers", "account_issued_by", "INT NULL, ADD CONSTRAINT fk_lecturer_issuer FOREIGN KEY (account_issued_by) REFERENCES users(id) ON DELETE SET NULL"),
-        ("lecturers", "moodle_identity_verified", "BOOLEAN NULL"),
-        ("courses", "department_id", "INT NULL, ADD CONSTRAINT fk_course_department FOREIGN KEY (department_id) REFERENCES departments(id)"),
-    ):
-        if _col(c, table, column) is None:
-            c.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {definition}"))
-            done.append(f"{table}.{column}")
-    role_check = _check_clause(c, "users", "ck_users_role")
-    if not role_check or "department_head" not in role_check:
-        if role_check:
-            ddl = "DROP CONSTRAINT" if c.dialect.is_mariadb else "DROP CHECK"
-            c.execute(text(f"ALTER TABLE users {ddl} ck_users_role"))
-        c.execute(text("ALTER TABLE users ADD CONSTRAINT ck_users_role CHECK (role IN ('admin','department_head','lecturer','student'))"))
-        done.append("vai trò Trưởng bộ môn")
-    c.execute(text("INSERT IGNORE INTO departments(name) VALUES(:name)"), [{"name": n} for n in DEPARTMENTS])
-    c.execute(text("""UPDATE lecturers l JOIN departments d ON d.name=l.department
-                      SET l.department_id=d.id WHERE l.department_id IS NULL"""))
-
-
 def upgrade_schema() -> list[str]:
     done = []
     with engine.begin() as c:
         if not c.execute(text("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='exams'")).scalar():
             return done
-        _upgrade_departments(c, done)
+        for column, definition in (
+            ("contact_email", "VARCHAR(150) NULL"),
+            ("account_issued_by", "INT NULL, ADD CONSTRAINT fk_lecturer_issuer FOREIGN KEY (account_issued_by) REFERENCES users(id) ON DELETE SET NULL"),
+            ("moodle_identity_verified", "BOOLEAN NULL"),
+        ):
+            if _col(c, "lecturers", column) is None:
+                c.execute(text(f"ALTER TABLE lecturers ADD COLUMN {column} {definition}"))
+                done.append(f"lecturers.{column}")
+        retired = c.execute(text("UPDATE users SET is_active=0 WHERE role='department_head' AND is_active=1")).rowcount
+        if retired:
+            done.append(f"khóa {retired} tài khoản thuộc vai trò cũ")
         if _col(c, "users", "moodle_username") is None:
             c.execute(text("ALTER TABLE users ADD COLUMN moodle_username VARCHAR(50) NULL, "
                            "ADD CONSTRAINT uq_users_moodle_username UNIQUE (moodle_username)"))

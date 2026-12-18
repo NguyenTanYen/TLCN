@@ -2,7 +2,7 @@ import json,glob,os,collections,itertools,statistics,pickle
 from chung import *
 import pymupdf
 from app.services.rag.search import tokens
-from app.services.rag import relevance as R
+import kiem_tra_chu_de_cu as R
 D=DATA+os.sep
 qs=json.load(open(D+"cau_hoi.json",encoding="utf-8")); dc=json.load(open(D+"de_cuong.json",encoding="utf-8"))
 docs=[c[1] for c in dc["clos"]]+[q["noi_dung"]+"\n"+"\n".join(q["phuong_an"]) for q in qs]
