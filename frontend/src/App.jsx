@@ -106,11 +106,12 @@ export default function App() {
     <Route path="/programs/:id" element={<ProgramDetail />} />
     <Route path="/sections" element={<Sections />} />
     {admin && <Route path="/lecturers" element={<LecturerAccounts />} />}
-    <Route path="/sections/:id" element={<SectionDetail />} />
-    <Route path="/sections/:id/clo" element={<CloResults />} />
+    <Route path="/sections/:id" element={<SectionDetail />}>
+      <Route path="clo" element={<CloResults />} />
+      <Route path="remedial" element={<Remedial />} />
+      <Route path="students/:sid" element={<StudentProfile />} />
+    </Route>
     <Route path="/sections/:id/stats" element={<ClassStats />} />
-    <Route path="/sections/:id/remedial" element={<Remedial />} />
-    <Route path="/sections/:cs/students/:sid" element={<StudentProfile />} />
     <Route path="/questions" element={<QuestionBank />} />
     <Route path="/huong-dan" element={<Guide />} />
     <Route path="/exams/:id" element={<ExamDetail />} />

@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { PageHelp } from '../components/Help'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Outlet, useLocation, useMatch, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, auth, coursesLabel, STATUS_VI } from '../api'
 import { ActionButton, Badge, Card, Crumbs, FileButton, Loading, publicationStatus, useToast } from '../components/ui'
 import { useApi } from '../hooks'
@@ -24,10 +24,15 @@ export default function SectionDetail() {
   const exams = useApi(`/api/class-sections/${id}/exams`)
   const students = useApi(`/api/class-sections/${id}/students`)
   const progs = useApi(`/api/class-sections/${id}/programs`)
-  const [sp, setSp] = useSearchParams()
-  const currentTab = sp.get('tab')
-  const tab = ['materials', 'students', 'process-grades'].includes(currentTab) ? currentTab : 'exams'
-  const setTab = next => setSp(next === 'exams' ? {} : { tab: next })
+  const [sp] = useSearchParams()
+  const { key: locationKey, pathname } = useLocation()
+  const profile = useMatch('/sections/:id/students/:sid')
+  const sectionUrl = `/sections/${id}`
+  const child = profile ? 'students' : pathname.split('/')[3]
+  const tab = child || (['materials', 'students', 'process-grades'].includes(sp.get('tab')) ? sp.get('tab') : 'exams')
+  const tabs = useRef(null)
+  const restored = useRef(null)
+  const [studentOrigin, setStudentOrigin] = useState(null)
   const [creating, setCreating] = useState(false)
   const [assigning, setAssigning] = useState(false)
   const [picked, setPicked] = useState([])
@@ -37,6 +42,53 @@ export default function SectionDetail() {
   const moodle = useMoodleBase()
   const isAdmin = auth.user()?.role === 'admin'
   const ex = exams.data || []
+  const savedOrigin = studentOrigin?.sectionId === id ? studentOrigin : null
+  const listOrigin = savedOrigin?.locationKey === locationKey ? savedOrigin : null
+  const returningStudent = listOrigin?.studentId || sp.get('student')
+  const showStudents = !child && tab === 'students'
+
+  useLayoutEffect(() => {
+    if (!child) return
+    const frame = requestAnimationFrame(() => {
+      const bar = tabs.current
+      if (!bar) return
+      const header = bar.closest('.section-header')
+      if (header.getBoundingClientRect().top < 58 || bar.getBoundingClientRect().bottom > window.innerHeight * 0.65) {
+        header.scrollIntoView({ block: 'start', behavior: 'instant' })
+      }
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [child, pathname])
+
+  useLayoutEffect(() => {
+    if (!showStudents) {
+      restored.current = null
+      return
+    }
+    if (!students.data || secs.loading || progs.loading || restored.current === locationKey) return
+    if (!returningStudent) return
+    const row = document.getElementById(`section-student-${returningStudent}`)
+    if (!row) return
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        restored.current = locationKey
+        const link = row.querySelector(listOrigin?.action ? '.act a' : '.student-name')
+        link?.focus({ preventScroll: true })
+        if (listOrigin) {
+          row.closest('.card-b').scrollLeft = listOrigin.left
+          window.scrollBy({ top: row.getBoundingClientRect().top - listOrigin.top, behavior: 'instant' })
+        } else {
+          row.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+        }
+      })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [showStudents, students.data, secs.loading, progs.loading, locationKey, returningStudent, listOrigin])
+
+  const rememberStudent = (event, row, studentId, action = false) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    setStudentOrigin({ sectionId: id, locationKey, studentId: String(studentId), top: row.getBoundingClientRect().top, left: row.closest('.card-b').scrollLeft, action })
+  }
 
   const importStudents = async file => {
     try { const r = await api.upload(`/api/class-sections/${id}/students/import`, file); toast(`Đã thêm ${r.added} SV vào lớp`); students.reload() }
@@ -54,28 +106,46 @@ export default function SectionDetail() {
 
   return (
     <>
-      <div className="page-h">
-        <div><Crumbs items={[['/courses', coursesLabel()], cs && [`/courses/${cs.course_id}`, `${cs.course_code} – ${cs.course_name}`], [null, cs?.section_code]]} />
-          <h1>Lớp {cs?.section_code}</h1>
-          <p className="muted">{cs?.course_name} · {cs?.semester} · GV {cs?.lecturer} · {cs?.n_students} SV ·{' '}
-            {cs?.moodle_course_id ? <><a href={moodle && `${moodle}/course/view.php?id=${cs.moodle_course_id}`} onClick={e => { e.preventDefault(); openMoodle(`/course/view.php?id=${cs.moodle_course_id}`) }}>Khóa học Moodle #{cs.moodle_course_id} ↗</a>{' '}
-              <ActionButton className="btn sm ghost" title="Ghi danh lên Moodle các GV/SV còn thiếu (sau khi thêm SV vào lớp)" okMsg={r => `Đã đồng bộ lên Moodle: ${r.n_students} SV, ${r.enrolled} lượt ghi danh mới`}
-                onRun={async () => { const r = await api.post(`/api/class-sections/${id}/moodle-provision`); secs.reload(); return r }}>Đồng bộ GV/SV lên Moodle</ActionButton></>
-              : <><ActionButton className="btn sm primary" title="Tạo khóa học mang mã lớp trên Moodle và ghi danh giảng viên + sinh viên của lớp" okMsg={r => `Đã tạo khóa học Moodle #${r.moodle_course_id}, ghi danh ${r.n_students} SV`}
-                onRun={async () => { const r = await api.post(`/api/class-sections/${id}/moodle-provision`); secs.reload(); return r }}>Tạo khóa học trên Moodle</ActionButton>{' '}<ActionButton className="btn sm" title="Tìm khóa học Moodle có tên rút gọn hoặc mã khóa học trùng mã lớp" okMsg={r => `Đã gắn với khóa học Moodle #${r.moodle_course_id}`}
-                onRun={async () => { const r = await api.post(`/api/class-sections/${id}/moodle-autolink`); secs.reload(); return r }}>Gắn Moodle theo mã lớp</ActionButton></>}</p></div>
-        <div className="row gap wrap">{isAdmin && cs && <button className="btn" onClick={() => setAssigning(true)}>Đổi giảng viên</button>}<Link className="btn" to={`/sections/${id}/stats`}>Thống kê lớp &amp; từng SV</Link>
-          {!isAdmin && <button className="btn primary" onClick={() => setCreating(true)}>+ Tạo bài kiểm tra</button>}</div>
-      </div>
-      <PageHelp id="section"><p>Mở một bài kiểm tra để phát hành hoặc xử lý bài làm. Trong <b>Kết quả</b> của bài, giảng viên có thể phân tích và công bố điểm.</p></PageHelp>
-      <div className="tabs">
-        <button className={tab === 'exams' ? 'on' : ''} onClick={() => setTab('exams')}>Bài kiểm tra ({exams.data?.length ?? 0})</button>
-        <button className={tab === 'process-grades' ? 'on' : ''} onClick={() => setTab('process-grades')}>Điểm quá trình</button>
-        <button className={tab === 'students' ? 'on' : ''} onClick={() => setTab('students')}>Sinh viên ({students.data?.length ?? 0})</button>
-        <button className={tab === 'materials' ? 'on' : ''} onClick={() => setTab('materials')}>Học liệu</button>
-        <Link to={'/sections/' + id + '/clo'}>Mức đạt chuẩn đầu ra của lớp</Link>
-        <Link to={'/sections/' + id + '/remedial'}>Ôn tập</Link>
-      </div>
+      <Crumbs items={[['/courses', coursesLabel()], cs && [`/courses/${cs.course_id}`, `${cs.course_code} – ${cs.course_name}`], cs && [null, cs.section_code]]} />
+      <header className="section-header">
+        <div className="section-header-main">
+          <div>
+            <h1>{cs ? `Lớp ${cs.section_code}` : 'Lớp học phần'}</h1>
+            {cs && <ul className="section-meta muted">
+              <li>{cs.course_name}</li><li>{cs.semester}</li><li>GV {cs.lecturer}</li><li>{cs.n_students} sinh viên</li>
+            </ul>}
+          </div>
+          <div className="section-header-actions">
+            {isAdmin && cs && <button className="btn" onClick={() => setAssigning(true)}>Đổi giảng viên</button>}
+            <Link className="btn" to={`${sectionUrl}/stats${profile && sp.get('exam') ? `?exam=${sp.get('exam')}` : ''}`}>Thống kê lớp</Link>
+            {!isAdmin && <button className="btn primary" onClick={() => setCreating(true)} disabled={!cs}>+ Tạo bài kiểm tra</button>}
+          </div>
+          {cs && <div className="section-moodle">
+            {cs.moodle_course_id ? <>
+              <a href={moodle && `${moodle}/course/view.php?id=${cs.moodle_course_id}`} onClick={e => { e.preventDefault(); openMoodle(`/course/view.php?id=${cs.moodle_course_id}`) }}>Khóa học Moodle #{cs.moodle_course_id} ↗</a>
+              <ActionButton className="btn sm" title="Ghi danh lên Moodle các GV/SV còn thiếu (sau khi thêm SV vào lớp)" okMsg={r => `Đã đồng bộ lên Moodle: ${r.n_students} SV, ${r.enrolled} lượt ghi danh mới`}
+                onRun={async () => { const r = await api.post(`/api/class-sections/${id}/moodle-provision`); secs.reload(); return r }}>Đồng bộ GV/SV</ActionButton>
+            </> : <>
+              <ActionButton className="btn sm" title="Tạo khóa học mang mã lớp trên Moodle và ghi danh giảng viên + sinh viên của lớp" okMsg={r => `Đã tạo khóa học Moodle #${r.moodle_course_id}, ghi danh ${r.n_students} SV`}
+                onRun={async () => { const r = await api.post(`/api/class-sections/${id}/moodle-provision`); secs.reload(); return r }}>Tạo khóa học trên Moodle</ActionButton>
+              <ActionButton className="btn sm" title="Tìm khóa học Moodle có tên rút gọn hoặc mã khóa học trùng mã lớp" okMsg={r => `Đã gắn với khóa học Moodle #${r.moodle_course_id}`}
+                onRun={async () => { const r = await api.post(`/api/class-sections/${id}/moodle-autolink`); secs.reload(); return r }}>Gắn Moodle theo mã lớp</ActionButton>
+            </>}
+          </div>}
+        </div>
+        <nav className="tabs section-tabs" aria-label="Các mục của lớp học phần" ref={tabs}>
+          {[
+            ['exams', sectionUrl, `Bài kiểm tra (${ex.length})`],
+            ['process-grades', `${sectionUrl}?tab=process-grades`, 'Điểm quá trình'],
+            ['students', `${sectionUrl}?tab=students`, `Sinh viên (${st.length})`],
+            ['materials', `${sectionUrl}?tab=materials`, 'Học liệu'],
+            ['clo', `${sectionUrl}/clo`, 'Chuẩn đầu ra'],
+            ['remedial', `${sectionUrl}/remedial`, 'Ôn tập'],
+          ].map(([name, to, label]) => <Link key={name} to={to} aria-current={tab === name ? 'page' : undefined}>{label}</Link>)}
+        </nav>
+      </header>
+      {!child && <PageHelp id="section"><p>Mở một bài kiểm tra để phát hành hoặc xử lý bài làm. Trong <b>Kết quả</b> của bài, giảng viên có thể phân tích và công bố điểm.</p></PageHelp>}
+      <Outlet context={{ section: cs, exams: ex, studentOrigin: savedOrigin }} />
       {tab === 'process-grades' && <ProcessGrades key={id} sectionId={id} readOnly={isAdmin} />}
       {tab === 'exams' && <Card>
         <Loading {...exams} />
@@ -100,7 +170,7 @@ export default function SectionDetail() {
           </tbody>
         </table>}
       </Card>}
-      {tab === 'students' && <Card actions={<>
+      {showStudents && <Card actions={<>
         <ActionButton className="btn sm ghost" onRun={() => api.download('/api/students/template.xlsx', 'Mau_danh_sach_sinh_vien.xlsx')}>Tải file mẫu</ActionButton>
         <FileButton className="btn sm" accept=".xlsx,.csv" label="Nhập danh sách (Excel hoặc CSV)" onPick={importStudents} /></>}>
         <Loading {...students} />
@@ -120,14 +190,22 @@ export default function SectionDetail() {
             {several && <th className="w-s">CTĐT</th>}<th className="w-s num-c">ID Moodle</th>
             <th className="w-s c">Trạng thái</th><th className="act">Kết quả</th>
           </tr></thead>
-          <tbody>{st.map(s => <tr key={s.id} className="click" onClick={() => nav(`/sections/${id}/students/${s.id}`)}>
+          <tbody>{st.map(s => {
+            const to = `${sectionUrl}/students/${s.id}`
+            const state = { fromStudentList: true }
+            const open = (event, action) => {
+              event.stopPropagation()
+              rememberStudent(event, event.currentTarget.closest('tr'), s.id, action)
+            }
+            return <tr key={s.id} id={`section-student-${s.id}`} className={`click${String(s.id) === returningStudent ? ' student-returned' : ''}`}
+              onClick={event => { rememberStudent(event, event.currentTarget, s.id); nav(to, { state }) }}>
             {several && <td className="check-cell" onClick={e => e.stopPropagation()}><input type="checkbox" aria-label={`Chọn ${s.full_name}`} checked={picked.includes(s.id)} onChange={() => toggle(s.id)} /></td>}
-            <td className="nowrap">{s.student_code}</td><td><b>{s.full_name}</b></td>
+            <td className="nowrap">{s.student_code}</td><td><Link className="student-name" to={to} state={state} onClick={event => open(event, false)}>{s.full_name}</Link></td>
             <td>{s.class_name || <span className="muted">—</span>}</td>
             {several && <td className="nowrap">{s.program_code || <span className="muted">Chưa gán</span>}</td>}
             <td className="num-c">{s.moodle_user_id ?? '—'}</td><td className="c nowrap">{s.status === 'active' ? 'Đang học' : 'Rút HP'}</td>
-            <td className="act"><Link className="btn sm" to={`/sections/${id}/students/${s.id}`} onClick={e => e.stopPropagation()}>Xem kết quả</Link></td>
-          </tr>)}</tbody>
+            <td className="act"><Link className="btn sm" to={to} state={state} onClick={event => open(event, true)}>Xem kết quả</Link></td>
+          </tr>})}</tbody>
         </table>
       </Card>}
       {assigning && cs && <SectionForm s={cs} lecturerOnly onClose={() => setAssigning(false)}

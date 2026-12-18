@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { Badge, Card, Loading, Stat, publicationStatus } from '../components/ui'
 import { RadarChart } from '../components/ChartKit'
 import { useApi } from '../hooks'
@@ -7,23 +7,31 @@ import { useApi } from '../hooks'
 const RES = { correct: ['Đúng', 'ans-ok', '✓'], wrong: ['Sai', 'ans-bad', '✗'], blank: ['Bỏ trống', 'ans-blank', '–'] }
 
 export default function StudentProfile() {
-  const { cs, sid } = useParams()
+  const { id: cs, sid } = useParams()
+  const { studentOrigin } = useOutletContext()
   const [sp, setSp] = useSearchParams()
+  const { state } = useLocation()
   const nav = useNavigate()
-  const section = useApi('/api/class-sections').data?.find(x => String(x.id) === cs)
   const { data: d, ...st } = useApi(`/api/class-sections/${cs}/students/${sid}/profile`)
-  if (!d) return <Loading {...st} />
+  const back = <Link className="btn" to={`/sections/${cs}?tab=students&student=${sid}`}
+    onClick={event => {
+      if (!state?.fromStudentList || !studentOrigin || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      event.preventDefault()
+      nav(-1)
+    }}>← Về danh sách sinh viên</Link>
+  if (!d) return <><div className="section-profile-back">{back}</div><Loading {...st} /></>
   const s = d.student
   const exams = d.exams
   const cur = exams.find(e => String(e.id) === sp.get('exam')) || exams[exams.length - 1]
-  const go = id => nav(`/sections/${cs}/students/${id}${cur ? `?exam=${cur.id}` : ''}`)
+  const go = id => nav(`/sections/${cs}/students/${id}${cur ? `?exam=${cur.id}` : ''}`, { replace: !!state?.fromStudentList, state })
+  const selectExam = id => setSp({ exam: id }, { replace: !!state?.fromStudentList, state })
 
   return (
     <>
-      <div className="page-h">
-        <div><div className="crumb"><Link to="/courses">Lớp học phần</Link> / <Link to={`/sections/${cs}`}>{section?.section_code}</Link> / <Link to={`/sections/${cs}/stats${cur ? `?exam=${cur.id}` : ''}`}>Thống kê lớp</Link> / {s.student_code}</div>
-          <h1>{s.full_name}</h1>
-          <p className="muted">MSSV {s.student_code} · lớp {s.class_name || '—'} · {section?.course_code} – {section?.course_name}
+      <div className="section-profile-back">{back}</div>
+      <div className="section-panel-heading">
+        <div><h2>{s.full_name}</h2>
+          <p className="muted">MSSV {s.student_code}{s.class_name && ` · Lớp ${s.class_name}`}
             {s.status !== 'active' && <> · <Badge tone="amber">Đã rút học phần</Badge></>}</p></div>
         <div className="nav-sv">
           <button className="btn" disabled={!d.prev_id} onClick={() => go(d.prev_id)}>← SV trước</button>
@@ -36,7 +44,7 @@ export default function StudentProfile() {
         <div className="grid2">
           <Card title="Điểm các bài kiểm tra">
             <table className="tbl"><thead><tr><th>Bài kiểm tra</th><th className="num-c">Điểm</th><th className="num-c">TB lớp</th><th className="num-c">Xếp hạng</th></tr></thead>
-              <tbody>{exams.map(x => <tr key={x.id} className={`click ${x.id === cur.id ? 'sel' : ''}`} onClick={() => setSp({ exam: x.id })}><td><b>{x.exam_title}</b></td>
+              <tbody>{exams.map(x => <tr key={x.id} className={`click ${x.id === cur.id ? 'sel' : ''}`} onClick={() => selectExam(x.id)}><td><b>{x.exam_title}</b></td>
                 {x.status === 'finished' ? <><td className="num-c"><b>{x.score}</b> / {x.max_score}</td><td className="num-c">{x.class_mean}</td><td className="num-c">{x.rank}/{x.n_finished}</td></>
                   : <td colSpan={3} className="muted">Vắng thi</td>}</tr>)}</tbody></table>
           </Card>
@@ -49,7 +57,7 @@ export default function StudentProfile() {
           </Card>
         </div>
         <div className="row gap wrap mb"><b>Chi tiết theo bài kiểm tra:</b>
-          {exams.map(x => <button key={x.id} className={`chip ${x.id === cur.id ? 'on' : ''}`} onClick={() => setSp({ exam: x.id })}>{x.exam_title}</button>)}
+          {exams.map(x => <button key={x.id} className={`chip ${x.id === cur.id ? 'on' : ''}`} onClick={() => selectExam(x.id)}>{x.exam_title}</button>)}
         </div>
         <ExamBlock e={cur} />
       </>}

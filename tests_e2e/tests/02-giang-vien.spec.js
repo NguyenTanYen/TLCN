@@ -105,7 +105,7 @@ test('GV3 – Nhập danh sách 5 SV vào lớp từ tệp CSV', async ({ page }
   })
   await test.step('Bước 2: mở lớp, vào thẻ Sinh viên và chọn tệp CSV để nhập', async () => {
     await goto(page, `/sections/${S.cs}`)
-    await page.getByRole('button', { name: /^Sinh viên/ }).click()
+    await page.getByRole('link', { name: /^Sinh viên/ }).click()
     const [chooser] = await Promise.all([
       page.waitForEvent('filechooser'),
       page.getByRole('button', { name: 'Nhập danh sách (Excel hoặc CSV)', exact: true }).click(),
@@ -114,7 +114,7 @@ test('GV3 – Nhập danh sách 5 SV vào lớp từ tệp CSV', async ({ page }
   })
   await test.step('Bước 3: thông báo đã thêm 5 SV, thẻ hiện "Sinh viên (5)"', async () => {
     await toast(page, 'Đã thêm 5 SV vào lớp')
-    await expect(page.getByRole('button', { name: 'Sinh viên (5)' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Sinh viên (5)' })).toBeVisible()
     await see(page, 'Hoàng Văn Em')
   })
 })

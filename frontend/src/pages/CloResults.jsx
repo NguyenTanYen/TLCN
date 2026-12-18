@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { PageHelp } from '../components/Help'
 import { AttainmentChart } from '../components/ChartKit'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { api, coursesLabel, fmtPct } from '../api'
+import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
+import { api, fmtPct } from '../api'
 import { C } from '../charts'
-import { Achieved, ActionButton, Badge, Card, Crumbs, Field, Flow, Loading, Modal, Stat, diClass } from '../components/ui'
+import { Achieved, ActionButton, Badge, Card, Field, Flow, Loading, Modal, Stat, diClass } from '../components/ui'
 import { CloTrend, ImprovementActions } from '../components/Improvement'
 import { useApi } from '../hooks'
 
@@ -12,10 +12,10 @@ const EVID = { process: 'Quá trình', final: 'Cuối kỳ', any: 'Quá trình +
 
 export default function CloResults() {
   const { id } = useParams()
+  const { section: cs, exams: classExams } = useOutletContext()
   const res = useApi(`/api/class-sections/${id}/clo-results`)
-  const cs = useApi('/api/class-sections').data?.find(x => String(x.id) === id)
   const course = useApi(cs ? `/api/courses/${cs.course_id}?semester_id=${cs.semester_id}` : null)
-  const exams = useApi(`/api/class-sections/${id}/exams`).data?.filter(x => x.status === 'Analyzed') || []
+  const exams = classExams.filter(x => x.status === 'Analyzed')
   const [sp, setSp] = useSearchParams()
   const tab = ['bm6a', 'bm6b', 'bm6c'].includes(sp.get('tab')) ? sp.get('tab') : 'bm6b'
   const [evid, setEvid] = useState(null)
@@ -26,9 +26,8 @@ export default function CloResults() {
   const planned = course.data?.clos.filter(c => c.plan).length ?? 0
   return (
     <>
-      <div className="page-h">
-        <div><Crumbs items={[['/courses', coursesLabel()], cs && [`/courses/${cs.course_id}`, cs.course_code], [`/sections/${id}`, cs?.section_code], [null, 'Kết quả chuẩn đầu ra của lớp']]} />
-          <h1>Kết quả chuẩn đầu ra môn học – lớp {cs?.section_code}</h1><p className="muted">{r.course} · {r.semester} · GV {cs?.lecturer}</p></div>
+      <div className="section-panel-heading">
+        <h2>Kết quả chuẩn đầu ra của lớp</h2>
         <ActionButton className="btn primary" onRun={() => api.download(`/api/reports/class-sections/${id}/bm6.xlsx`, `BM6_${cs?.section_code || id}.xlsx`)}>⬇ Xuất biểu mẫu kết quả của lớp (.xlsx)</ActionButton>
       </div>
       <PageHelp id="cloresults"><p>Hệ thống đối chiếu điểm trên các câu đo CLO của từng sinh viên với ngưỡng đạt, rồi tổng hợp số lượt đạt của lớp để so với chỉ tiêu.</p>

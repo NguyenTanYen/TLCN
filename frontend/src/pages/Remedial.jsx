@@ -1,13 +1,12 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { api, auth, coursesLabel } from '../api'
-import { ActionButton, Badge, Card, Crumbs, Field, Loading, Modal, Stat } from '../components/ui'
+import { api, auth } from '../api'
+import { ActionButton, Badge, Card, Field, Loading, Modal, Stat } from '../components/ui'
 import { useApi } from '../hooks'
 
 export default function Remedial() {
   const { id } = useParams()
   const isAdmin = auth.user()?.role === 'admin'
-  const cs = useApi('/api/class-sections').data?.find(x => String(x.id) === id)
   const [exams, setExams] = useState(null)
   const ov = useApi(`/api/class-sections/${id}/remedial${exams ? `?exam_ids=${exams.join(',')}` : ''}`)
   const prog = useApi(`/api/class-sections/${id}/remedial-exams`)
@@ -21,8 +20,8 @@ export default function Remedial() {
   const sel = exams || d?.selected || []
   const weak = useMemo(() => (d?.students || []).filter(s => s.n_wrong > 0), [d])
   return <>
-    <div className="page-h"><div><Crumbs items={[['/courses', coursesLabel()], cs && [`/courses/${cs.course_id}`, cs.course_code], cs && [`/sections/${id}`, cs.section_code], [null, 'Ôn tập']]} />
-      <h1>Ôn tập cho sinh viên còn yếu</h1>
+    <div className="section-panel-heading"><div>
+      <h2>Ôn tập theo chương</h2>
       <p className="muted">Xem sinh viên nào còn yếu ở chương nào, rồi tạo bài kiểm tra lại đúng phần kiến thức đó cho một sinh viên hoặc cả nhóm. Hệ thống không đánh giá chuẩn đầu ra (CLO) riêng cho từng sinh viên; chỉ dựa vào các câu làm sai.</p></div>
       {!isAdmin && <button className="btn primary" disabled={!pick.length} onClick={() => { setOutlines([]); setMk(true) }}>{pick.length ? `Tạo bài ôn tập cho ${pick.length} SV đã chọn` : 'Chọn SV để tạo bài ôn tập'}</button>}</div>
     <Loading {...ov} />
