@@ -3,7 +3,7 @@ import { PageHelp } from '../components/Help'
 import { AttainmentChart } from '../components/ChartKit'
 import { api, fmtPct } from '../api'
 import { C } from '../charts'
-import { Achieved, ActionButton, Card, Field, Loading, Modal, Stat } from '../components/ui'
+import { Achieved, ActionButton, Card, Field, Loading, Modal, Stat, TableScroll } from '../components/ui'
 import { useApi, useDefaultYear, useProgram } from '../hooks'
 import { ProgramPicker } from '../components/ui'
 
@@ -38,11 +38,13 @@ export default function PloSummary() {
           <AttainmentChart xTitle="Chuẩn đầu ra của chương trình (PLO)" items={measured.map(p => ({ label: `CĐR ${p.plo_code}`, k: p.n_achieved, n: p.n_evaluated, target: Number(p.target_pct) }))} />
         </Card>}
         <Card title={`Kết quả đo lường các CĐR – năm học ${year}`}>
-          <table className="tbl"><thead><tr><th>CĐR</th><th>Nội dung</th><th>Số KH đo</th><th>SV đạt</th><th>SV đánh giá</th><th>Tỷ lệ</th><th>Chỉ tiêu</th><th>Kết quả</th><th /></tr></thead>
+          <TableScroll label="Cuộn bảng kết quả chuẩn đầu ra">
+          <table className="tbl" aria-label="Kết quả chuẩn đầu ra chương trình"><thead><tr><th>PLO</th><th>Nội dung chuẩn đầu ra</th><th className="num-c">Kế hoạch đo</th><th className="num-c">Lượt đạt</th><th className="num-c">Lượt đánh giá</th><th className="num-c">Tỷ lệ đạt</th><th className="num-c">Chỉ tiêu</th><th className="c">Kết quả</th><th className="act">Thao tác</th></tr></thead>
             <tbody>{s.plos.map(p => <tr key={p.plo_id} className={p.n_evaluated ? '' : 'dim'}>
-              <td><b>{p.plo_code}</b></td><td className="clip">{p.description}</td><td>{p.n_plans}</td><td>{p.n_achieved ?? '—'}</td><td>{p.n_evaluated ?? '—'}</td>
-              <td>{fmtPct(p.achieved_pct)}</td><td>{(p.target_pct ?? p.plo_target)}%</td><td><Achieved ok={p.n_evaluated ? !!p.is_achieved : null} /></td>
-              <td>{p.n_evaluated ? <button className="btn sm" onClick={() => setEdit(p)}>Nhận xét</button> : null}</td></tr>)}</tbody></table>
+              <td className="nowrap"><b>{p.plo_code}</b></td><td className="text-cell">{p.description}</td><td className="num-c">{p.n_plans}</td><td className="num-c">{p.n_achieved ?? '—'}</td><td className="num-c">{p.n_evaluated ?? '—'}</td>
+              <td className="num-c">{fmtPct(p.achieved_pct)}</td><td className="num-c">{(p.target_pct ?? p.plo_target)}%</td><td className="c"><Achieved ok={p.n_evaluated ? !!p.is_achieved : null} /></td>
+              <td className="act">{p.n_evaluated ? <button className="btn sm" onClick={() => setEdit(p)}>Nhận xét</button> : null}</td></tr>)}</tbody></table>
+          </TableScroll>
         </Card>
       </>}
       {edit === 'export' ? <Modal title={`Xuất biểu mẫu · ${year}`} onClose={() => setEdit(null)}>

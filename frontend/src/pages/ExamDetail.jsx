@@ -617,11 +617,11 @@ function Students({ e, reload }) {
   if (!data) return <Loading {...st} />
   return (
     <Card title="Điểm từng sinh viên" actions={<span className="muted">Bấm vào sinh viên để xem chi tiết từng câu và các chương cần ôn</span>}>
-      <div className="grid-wrap"><table className="tbl">
-        <thead><tr><th className="w-s">MSSV</th><th className="name-cell">Họ tên</th><th className="w-s">Nguồn</th><th className="w-s c">Mã đề</th><th className="w-s num-c">Điểm thô</th>{e.exam_type === 'manual' && <th>Ghi chú</th>}{canEdit && <th className="w-l align-end">Thao tác</th>}</tr></thead>
+      <div className="grid-wrap" role="region" aria-label="Cuộn bảng điểm sinh viên" tabIndex={0}><table className="tbl" aria-label="Điểm từng sinh viên">
+        <thead><tr><th className="w-s nowrap">Mã sinh viên</th><th className="name-cell">Họ và tên</th><th className="w-s">Nguồn điểm</th><th className="w-s c">Mã đề</th><th className="w-s num-c">Điểm bài làm</th>{e.exam_type === 'manual' && <th>Ghi chú</th>}{canEdit && <th className="w-l align-end">Thao tác</th>}</tr></thead>
         <tbody>{data.map(d => <tr key={d.attempt_id} className={`click ${d.status === 'absent' ? 'dim' : ''}`} onClick={() => nav(`/sections/${cs}/students/${d.student_id}?exam=${id}`)}>
           <td className="nowrap">{d.student_code}</td><td><Link to={`/sections/${cs}/students/${d.student_id}?exam=${id}`} onClick={ev => ev.stopPropagation()}>{d.full_name}</Link></td>
-          <td>{d.status === 'absent' ? 'Vắng' : d.is_makeup ? <Badge tone="blue">Làm bù</Badge> : SRC_VI[d.source] || d.source}</td>
+          <td>{d.status === 'absent' ? <Badge>Vắng</Badge> : d.is_makeup ? <Badge tone="blue">Làm bù</Badge> : SRC_VI[d.source] || d.source}</td>
           <td className="c nowrap">{d.version_code || '—'}</td><td className="num-c">{d.status === 'absent' ? '—' : d.total_score}</td>
           {e.exam_type === 'manual' && <td className="wrap-cell">{d.grading_note || '—'}</td>}
           {canEdit && <td onClick={ev => ev.stopPropagation()}><div className="row gap wrap table-actions">
@@ -631,7 +631,8 @@ function Students({ e, reload }) {
               confirm="Xác nhận sinh viên vắng không có lý do để ghi 0 điểm?"
               okMsg="Đã ghi 0 điểm và phân tích lại" onRun={() => recordZero(d)}>Ghi 0 điểm</ActionButton>}
           </div></td>}
-        </tr>)}</tbody>
+        </tr>)}
+        {!data.length && <tr><td className="table-empty" colSpan={5 + Number(e.exam_type === 'manual') + Number(canEdit)}>Chưa có điểm sinh viên.</td></tr>}</tbody>
       </table></div>
       {makeup && <MakeupGrade exam={e} student={makeup} onClose={() => setMakeup(null)}
         onSaved={async () => { setMakeup(null); await refresh() }} />}
@@ -643,7 +644,9 @@ function Log({ id }) {
   const { data, ...st } = useApi(`/api/exams/${id}/sync-runs`)
   if (!data) return <Loading {...st} />
   const K = { moodle: 'Đồng bộ Moodle', paper: 'Đồng bộ bài giấy (Moodle)', scan: 'Chấm phiếu trên hệ thống', manual: 'Nhập điểm', analyze: 'Phân tích' }
-  return <Card><table className="tbl"><thead><tr><th>#</th><th>Loại</th><th>Bắt đầu</th><th>Kết thúc</th><th>Kết quả</th><th>Bài làm</th><th>Vắng</th><th>Ghi chú</th></tr></thead>
-    <tbody>{data.map(r => <tr key={r.id}><td>{r.id}</td><td>{K[r.kind]}</td><td>{r.started_at?.replace('T', ' ')}</td><td>{r.finished_at?.replace('T', ' ')}</td>
-      <td><Badge tone={r.status === 'success' ? 'green' : r.status === 'failed' ? 'red' : 'gray'}>{r.status}</Badge></td><td>{r.n_attempts ?? '—'}</td><td>{r.n_absent ?? '—'}</td><td className="clip">{r.message}</td></tr>)}</tbody></table></Card>
+  const status = { success: 'Thành công', failed: 'Thất bại', running: 'Đang xử lý', partial: 'Hoàn tất một phần' }
+  return <Card><table className="tbl" aria-label="Nhật ký xử lý bài kiểm tra"><thead><tr><th className="num-c">Mã lượt</th><th>Thao tác</th><th>Bắt đầu</th><th>Kết thúc</th><th className="c">Trạng thái</th><th className="num-c">Số bài làm</th><th className="num-c">Số SV vắng</th><th>Ghi chú</th></tr></thead>
+    <tbody>{data.map(r => <tr key={r.id}><td className="num-c">{r.id}</td><td>{K[r.kind] ?? r.kind}</td><td className="nowrap">{r.started_at?.replace('T', ' ') || '—'}</td><td className="nowrap">{r.finished_at?.replace('T', ' ') || '—'}</td>
+      <td className="c"><Badge tone={r.status === 'success' ? 'green' : r.status === 'failed' ? 'red' : 'gray'}>{status[r.status] ?? r.status}</Badge></td><td className="num-c">{r.n_attempts ?? '—'}</td><td className="num-c">{r.n_absent ?? '—'}</td><td className="text-cell">{r.message || '—'}</td></tr>)}
+      {!data.length && <tr><td className="table-empty" colSpan={8}>Chưa có nhật ký xử lý.</td></tr>}</tbody></table></Card>
 }

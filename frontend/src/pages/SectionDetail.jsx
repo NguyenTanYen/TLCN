@@ -170,23 +170,23 @@ export default function SectionDetail() {
           </tbody>
         </table>}
       </Card>}
-      {showStudents && <Card actions={<>
-        <ActionButton className="btn sm ghost" onRun={() => api.download('/api/students/template.xlsx', 'Mau_danh_sach_sinh_vien.xlsx')}>Tải file mẫu</ActionButton>
+      {showStudents && <Card title="Danh sách sinh viên" actions={<>
+        <ActionButton className="btn sm" onRun={() => api.download('/api/students/template.xlsx', 'Mau_danh_sach_sinh_vien.xlsx')}>Tải tệp mẫu</ActionButton>
         <FileButton className="btn sm" accept=".xlsx,.csv" label="Nhập danh sách (Excel hoặc CSV)" onPick={importStudents} /></>}>
         <Loading {...students} />
-        {several && <div className="row gap wrap" style={{ marginBottom: 10 }}>
-          <label className="small">CTĐT áp dụng cho sinh viên{' '}
+        {several && <div className="student-program-filter">
+          <label className="small">Chương trình đào tạo{' '}
             <select value={prog} onChange={e => setProg(e.target.value)}>
-              <option value="">Chưa gán (tính cho mọi CTĐT)</option>
+              <option value="">Chưa gán chương trình</option>
               {progs.data.map(p => <option key={p.id} value={p.id}>{p.code}{p.cohort_year ? ` · khóa ${p.cohort_year}` : ''}</option>)}
             </select></label>
           <ActionButton className="btn sm" disabled={!picked.length} okMsg={r => `Đã gán cho ${r.updated} SV`} onRun={() => assign(picked)}>Gán cho {picked.length} SV đã chọn</ActionButton>
           <ActionButton className="btn sm ghost" confirm={`Gán cho cả ${st.length} SV của lớp?`} okMsg={r => `Đã gán cho ${r.updated} SV`} onRun={() => assign(null)}>Gán cho cả lớp</ActionButton>
-          <span className="muted small">{unassigned ? `${unassigned} SV chưa gán CTĐT nên được tính vào mọi CTĐT có kế hoạch đo môn này.` : 'Mọi SV đã có CTĐT: kết quả PI/PLO chỉ tính SV thuộc CTĐT đó.'}</span>
+          {unassigned > 0 && <p className="muted small">{unassigned} sinh viên chưa được gán chương trình. Cần gán để tính kết quả PI/PLO của học phần này.</p>}
         </div>}
         <table className="tbl" aria-label="Danh sách sinh viên">
           <thead><tr>{several && <th className="check-cell" aria-label="Chọn sinh viên" />}
-            <th className="w-s">MSSV</th><th className="name-cell">Họ tên</th><th className="w-s">Lớp</th>
+            <th className="w-s nowrap">Mã sinh viên</th><th className="name-cell">Họ và tên</th><th className="w-s">Lớp</th>
             {several && <th className="w-s">CTĐT</th>}<th className="w-s num-c">ID Moodle</th>
             <th className="w-s c">Trạng thái</th><th className="act">Kết quả</th>
           </tr></thead>
@@ -201,11 +201,12 @@ export default function SectionDetail() {
               onClick={event => { rememberStudent(event, event.currentTarget, s.id); nav(to, { state }) }}>
             {several && <td className="check-cell" onClick={e => e.stopPropagation()}><input type="checkbox" aria-label={`Chọn ${s.full_name}`} checked={picked.includes(s.id)} onChange={() => toggle(s.id)} /></td>}
             <td className="nowrap">{s.student_code}</td><td><Link className="student-name" to={to} state={state} onClick={event => open(event, false)}>{s.full_name}</Link></td>
-            <td>{s.class_name || <span className="muted">—</span>}</td>
+            <td className="nowrap">{s.class_name || <span className="muted">—</span>}</td>
             {several && <td className="nowrap">{s.program_code || <span className="muted">Chưa gán</span>}</td>}
-            <td className="num-c">{s.moodle_user_id ?? '—'}</td><td className="c nowrap">{s.status === 'active' ? 'Đang học' : 'Rút HP'}</td>
+            <td className="num-c">{s.moodle_user_id ?? '—'}</td><td className="c nowrap"><Badge tone={s.status === 'active' ? 'green' : 'gray'}>{s.status === 'active' ? 'Đang học' : 'Đã rút'}</Badge></td>
             <td className="act"><Link className="btn sm" to={to} state={state} onClick={event => open(event, true)}>Xem kết quả</Link></td>
-          </tr>})}</tbody>
+          </tr>})}
+          {students.data && !st.length && <tr><td className="table-empty" colSpan={several ? 8 : 6}>Lớp chưa có sinh viên.</td></tr>}</tbody>
         </table>
       </Card>}
       {assigning && cs && <SectionForm s={cs} lecturerOnly onClose={() => setAssigning(false)}

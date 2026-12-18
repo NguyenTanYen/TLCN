@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { PageHelp } from '../components/Help'
 import { api } from '../api'
-import { ActionButton, Badge, Card, Field, Loading, Modal, fold } from '../components/ui'
+import { ActionButton, Badge, Card, Field, Loading, Modal, TableScroll, fold } from '../components/ui'
 import { useApi } from '../hooks'
 import ExcelImport from '../components/ExcelImport'
 
@@ -105,7 +105,7 @@ export default function LecturerAccounts() {
   const [secret, setSecret] = useState(null)
   const [sync, setSync] = useState({})
   const [note, setNote] = useState(null)
-  const list = useMemo(() => (data || []).filter(l => fold(`\${l.lecturer_code} \${l.full_name} \${l.username || ''}`).includes(fold(q))), [data, q])
+  const list = useMemo(() => (data || []).filter(l => fold(`${l.lecturer_code} ${l.full_name} ${l.username || ''}`).includes(fold(q.trim()))), [data, q])
   const noAcc = (data || []).filter(l => !l.user_id).length
 
   const give = async l => {
@@ -143,20 +143,21 @@ export default function LecturerAccounts() {
     <Loading error={error} loading={loading} />
     {noAcc > 0 && <div className="alert amber">{noAcc} giảng viên chưa được cấp tài khoản.</div>}
     <Card title={`Danh sách giảng viên (${list.length})`} actions={<div className="row gap wrap"><input aria-label="Tìm giảng viên" placeholder="Tìm mã, tên, tài khoản…" value={q} onChange={e => setQ(e.target.value)} /></div>}>
-      <table className="tbl" aria-label="Danh sách giảng viên"><thead><tr><th className="w-s">Mã GV</th><th className="name-cell">Họ và tên</th><th>Tài khoản</th><th className="w-stt num-c">Lớp</th><th>Moodle</th><th className="w-l align-end">Thao tác</th></tr></thead>
+      <TableScroll label="Cuộn bảng giảng viên">
+      <table className="tbl" aria-label="Danh sách giảng viên"><thead><tr><th className="w-s nowrap">Mã giảng viên</th><th className="name-cell">Họ và tên</th><th>Tài khoản</th><th className="w-stt num-c">Số lớp</th><th>Moodle</th><th className="w-l align-end">Thao tác</th></tr></thead>
         <tbody>{list.map(l => <tr key={l.id}>
           <td className="nowrap"><b>{l.lecturer_code}</b></td><td>{l.full_name}</td>
-          <td>{l.user_id ? <>{l.username} {!l.is_active && <Badge tone="red">Đã khóa</Badge>}
+          <td className="email-cell">{l.user_id ? <>{l.username} {!l.is_active && <Badge tone="red">Đã khóa</Badge>}
             <div className="small muted">{l.email || 'chưa có email'}{l.issued_by && <> · Cấp bởi {l.issued_by}</>}</div></>
-            : <><Badge tone="amber">Chưa có</Badge></>}</td>
+            : <Badge tone="amber">Chưa cấp</Badge>}</td>
           <td className="num-c">{l.n_sections}</td>
           <td className="small">{l.moodle_identity_verified != null && <div><Badge tone={l.moodle_identity_verified ? 'green' : 'amber'}>{l.moodle_identity_verified ? 'Đã xác minh tài khoản' : 'Chờ xác minh tài khoản'}</Badge></div>}
             {l.n_sections > 0 && <span className="muted">{l.n_moodle}/{l.n_sections} lớp đã gắn Moodle</span>}
             {l.moodle_identity_verified == null && !l.n_sections && <span className="muted">—</span>}
             {sync[l.id] && <div className="small" style={{ color: sync[l.id].n_error ? '#991b1b' : 'var(--muted)' }}>{sync[l.id].skipped ? 'Chưa cấu hình Moodle' : `Vừa đồng bộ ${sync[l.id].n_ok}/${sync[l.id].sections.length}`}
               {sync[l.id].sections.filter(s => s.status === 'error').map(s => <div key={s.section_id}>{s.section_code}: {s.message}</div>)}</div>}</td>
-          <td><div className="row gap wrap table-actions">
-            <button className="btn sm" onClick={() => setForm(l)}>Sửa</button>
+          <td><div className="table-actions lecturer-actions">
+            <button className="btn sm" onClick={() => setForm(l)}>Sửa hồ sơ</button>
             {l.moodle_identity_verified != null && !l.moodle_identity_verified && l.is_active &&
               <ActionButton className="btn sm" onRun={() => verifyMoodle(l)}>Thử xác minh Moodle</ActionButton>}
             {!l.user_id ? <ActionButton className="btn sm primary"
@@ -165,9 +166,10 @@ export default function LecturerAccounts() {
               <ActionButton className="btn sm" confirm="Đặt lại mật khẩu? Mật khẩu cũ sẽ mất hiệu lực." onRun={() => reset(l)}>Đặt lại mật khẩu</ActionButton>
               {l.n_sections > 0 && <ActionButton className="btn sm" disabled={!l.is_active || (l.moodle_identity_verified != null && !l.moodle_identity_verified)}
                 title="Đồng bộ các lớp được phân công sau khi tài khoản Moodle đã sẵn sàng"
-                onRun={() => toMoodle(l)} okMsg={r => r.skipped ? 'Chưa cấu hình kết nối Moodle' : `Đã đồng bộ ${r.n_ok}/${r.sections.length} lớp lên Moodle`}>Đồng bộ lớp lên Moodle</ActionButton>}</>}
+                onRun={() => toMoodle(l)} okMsg={r => r.skipped ? 'Chưa cấu hình kết nối Moodle' : `Đã đồng bộ ${r.n_ok}/${r.sections.length} lớp lên Moodle`}>Đồng bộ Moodle</ActionButton>}</>}
           </div></td></tr>)}
-          {!list.length && !loading && <tr><td colSpan={6} className="muted">Không có giảng viên nào.</td></tr>}</tbody></table>
+          {!list.length && !loading && <tr><td colSpan={6} className="table-empty">Không tìm thấy giảng viên.</td></tr>}</tbody></table>
+      </TableScroll>
     </Card>
     {form && <LecturerForm lec={form.id ? form : null} onClose={() => setForm(null)}
       onDone={(r, created) => { setForm(null); reload(); setNote(r.moodle ? moodleNote(r.moodle) : r.moodle_account ? accNote(r.moodle_account) : null); if (created && r.password) setSecret({ title: 'Đã tạo giảng viên và tài khoản', username: r.username, password: r.password }) }} />}

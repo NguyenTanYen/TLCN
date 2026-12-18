@@ -4,7 +4,7 @@ import { AttainmentChart } from '../components/ChartKit'
 import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { api, fmtPct } from '../api'
 import { C } from '../charts'
-import { Achieved, ActionButton, Badge, Card, Field, Flow, Loading, Modal, Stat, diClass } from '../components/ui'
+import { Achieved, ActionButton, Badge, Card, Field, Flow, Loading, Modal, Stat, TableScroll, diClass } from '../components/ui'
 import { CloTrend, ImprovementActions } from '../components/Improvement'
 import { useApi } from '../hooks'
 
@@ -39,11 +39,13 @@ export default function CloResults() {
         ['bm6c', '3. Bảng điểm minh chứng', `${exams.length} bài kiểm tra đã phân tích`, r.has_data],
       ].map(([k, label, sub, done]) => ({ tab: true, label, sub, done, on: tab === k, onClick: () => setSp({ tab: k }, { replace: true }) }))} />
       {tab === 'bm6a' && <Card title="Bảng kế hoạch kiểm tra, đánh giá mức độ đạt cho từng CĐR môn học">
-        <table className="tbl"><thead><tr><th>CĐR</th><th>Nội dung</th><th>PLO (mức)</th><th>Bài KT có CĐR</th><th>Bài KT lấy minh chứng</th><th>Phương pháp</th><th>Chu kỳ</th><th>Ngưỡng đạt / SV</th><th>Chỉ tiêu</th><th /></tr></thead>
-          <tbody>{course.data?.clos.map(c => <tr key={c.id}><td><b>{c.clo_code}</b></td><td className="clip">{c.description}</td>
+        <TableScroll label="Cuộn bảng kế hoạch đánh giá">
+        <table className="tbl" aria-label="Kế hoạch đánh giá chuẩn đầu ra"><thead><tr><th>CLO</th><th>Nội dung chuẩn đầu ra</th><th>PLO (mức)</th><th>Bài đo CLO</th><th>Bài lấy minh chứng</th><th>Phương pháp</th><th>Chu kỳ</th><th className="num-c">Ngưỡng đạt</th><th className="num-c">Chỉ tiêu</th><th className="act">Thao tác</th></tr></thead>
+          <tbody>{course.data?.clos.map(c => <tr key={c.id}><td className="nowrap"><b>{c.clo_code}</b></td><td className="text-cell">{c.description}</td>
             <td>{c.plos.map(p => `${p.program_code ? p.program_code + ' · ' : ''}${p.plo_code} (${p.level})`).join('; ')}</td><td>{c.plan?.assessments_text || '—'}</td><td>{EVID[c.plan?.evidence_type] || '—'}</td>
-            <td>{c.plan?.method}</td><td>{c.plan?.cycle}</td><td>{c.plan ? `${c.plan.pass_threshold_pct}% điểm tối đa` : '—'}</td><td>{c.plan ? `${c.plan.target_pct}%` : '—'}</td>
-            <td><button className="btn sm" onClick={() => setPlan({ clo: c, semester_id: cs.semester_id })}>Sửa</button></td></tr>)}</tbody></table>
+            <td>{c.plan?.method}</td><td>{c.plan?.cycle}</td><td className="num-c">{c.plan ? `${c.plan.pass_threshold_pct}% điểm tối đa` : '—'}</td><td className="num-c">{c.plan ? `${c.plan.target_pct}%` : '—'}</td>
+            <td className="act"><button className="btn sm" onClick={() => setPlan({ clo: c, semester_id: cs.semester_id })}>Sửa</button></td></tr>)}</tbody></table>
+        </TableScroll>
         <p className="muted mt">Chỉ tiêu mong muốn đạt CĐR môn học: <b>{course.data?.clo_target_pct}%</b>. Mỗi SV được tính “đạt” một CLO khi tổng điểm các câu hỏi thuộc CLO ≥ ngưỡng % điểm tối đa của các câu đó.</p>
       </Card>}
       {tab === 'bm6b' && <>
@@ -57,13 +59,15 @@ export default function CloResults() {
           <AttainmentChart xTitle="Chuẩn đầu ra môn học (CLO)" items={r.clos.filter(c => c.n_evaluated).map(c => ({ label: c.clo_code, k: c.n_achieved, n: c.n_evaluated, target: Number(c.target_pct) }))} />
         </Card>
         <Card title="Kết quả cả lớp theo từng chuẩn đầu ra môn học">
-          <table className="tbl"><thead><tr><th>CĐR</th><th>Nội dung</th><th>PLO</th><th>Minh chứng</th><th className="num-c">SV đạt</th><th className="num-c">SV đánh giá</th><th className="num-c">Tỷ lệ</th><th className="num-c">Chỉ tiêu</th><th className="c">Kết quả</th><th className="act">Chi tiết</th></tr></thead>
-            <tbody>{r.clos.map(c => <tr key={c.clo_id}><td><b>{c.clo_code}</b></td><td className="clip">{c.description}</td><td>{c.plos}</td><td>{EVID[c.evidence_type] || '—'}</td>
+          <TableScroll label="Cuộn bảng kết quả của lớp">
+          <table className="tbl" aria-label="Kết quả chuẩn đầu ra của lớp"><thead><tr><th>CLO</th><th>Nội dung chuẩn đầu ra</th><th>PLO</th><th>Minh chứng</th><th className="num-c">SV đạt</th><th className="num-c">SV được đánh giá</th><th className="num-c">Tỷ lệ đạt</th><th className="num-c">Chỉ tiêu</th><th className="c">Kết quả</th><th className="act">Chi tiết</th></tr></thead>
+            <tbody>{r.clos.map(c => <tr key={c.clo_id}><td className="nowrap"><b>{c.clo_code}</b></td><td className="text-cell">{c.description}</td><td>{c.plos}</td><td>{EVID[c.evidence_type] || '—'}</td>
               <td className="num-c">{c.n_achieved ?? '—'}</td><td className="num-c">{c.n_evaluated ?? '—'}</td><td className="num-c"><b>{fmtPct(c.achieved_pct)}</b></td><td className="num-c">{c.target_pct}%</td>
               <td className="c"><Achieved ok={c.n_evaluated ? !!c.is_achieved : null} /></td>
               <td className="act"><button className="btn sm" disabled={!c.n_evaluated} onClick={() => setEvid(c)}>Minh chứng</button></td></tr>)}
               <tr className="total"><td colSpan={4}>KẾT QUẢ ĐẠT ĐƯỢC CĐR MÔN HỌC</td><td className="num-c">{cr.n_achieved}</td><td className="num-c">{cr.n_evaluated}</td><td className="num-c">{fmtPct(cr.achieved_pct)}</td><td className="num-c">{cr.target_pct}%</td><td className="c"><Achieved ok={cr.n_evaluated ? cr.is_achieved : null} /></td><td /></tr>
             </tbody></table>
+          </TableScroll>
         </Card>
         {cs && <CloTrend courseId={cs.course_id} />}
         <ImprovementActions csId={id} clos={r.clos} />

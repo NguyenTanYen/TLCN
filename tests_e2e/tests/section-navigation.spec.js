@@ -8,7 +8,7 @@ const section = {
 }
 const students = Array.from({ length: 55 }, (_, index) => ({
   id: index + 1, full_name: `Nguyễn Minh An ${index + 1}`, student_code: String(23110001 + index),
-  class_name: '22KTDL', program_id: 1, program_code: 'KTDL-2026', status: 'active',
+  class_name: '22KTDL', program_id: index ? 1 : null, program_code: index ? 'KTDL-2026' : null, status: 'active',
 }))
 
 for (const [name, options] of [
@@ -102,6 +102,7 @@ for (const [name, options] of [
       await active('Ôn tập')
       await studentTab.click()
       await expect(page.getByRole('table', { name: 'Danh sách sinh viên' })).toBeVisible()
+      await expect(page.getByText('1 sinh viên chưa được gán chương trình. Cần gán để tính kết quả PI/PLO của học phần này.')).toBeVisible()
 
       const row = page.locator('#section-student-32')
       const result = row.getByRole('link', { name: 'Xem kết quả' })

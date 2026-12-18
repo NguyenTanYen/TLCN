@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { PageHelp } from '../components/Help'
 import { api, auth } from '../api'
-import { ActionButton, Badge, Card, CourseSelect, Field, Loading, Modal, diClass, pClass, ploLabel } from '../components/ui'
+import { ActionButton, Badge, Card, CourseSelect, Field, Loading, Modal, TableScroll, diClass, pClass, ploLabel } from '../components/ui'
 import { useApi } from '../hooks'
 import { ImportQuestions, TagFromFile } from '../components/QuestionImport'
 import QSync from '../components/QSync'
@@ -59,7 +59,7 @@ export default function QuestionBank() {
         <button className="btn sm" onClick={() => setFlt({ ...flt, untagged: !flt.untagged })}>{flt.untagged ? 'Hiện tất cả' : 'Chỉ xem câu chưa gán'}</button>
         {!isAdmin && <button className="btn sm primary" onClick={() => setDlg('tag')}>Gán từ file</button>}</div>}
       <Card>
-        <div className="row gap wrap qb-filter">
+          <div className="row gap wrap qb-filter">
           <Field label="Môn học"><CourseSelect courses={myCourses} value={courseId || ''} onChange={v => { setCourseId(Number(v)); setFlt(x => ({ ...x, plo_id: '', pi_id: '', clo_id: '', outline_id: '' })) }} /></Field>
           <Field label="CLO"><select value={flt.clo_id} onChange={e => pick('clo_id', e.target.value)}><option value="">Tất cả</option>
             {course?.clos.map(c => <option key={c.id} value={c.id}>{c.clo_code}</option>)}</select></Field>
@@ -69,38 +69,39 @@ export default function QuestionBank() {
             {bloom?.map(b => <option key={b.id} value={b.id}>{b.id}. {b.name_vi}</option>)}</select></Field>
           <Field label="Tìm nội dung"><input value={flt.q} onChange={e => setFlt({ ...flt, q: e.target.value })} placeholder="từ khóa…" /></Field>
           <label className="row gap check"><input type="checkbox" checked={flt.untagged} onChange={e => setFlt({ ...flt, untagged: e.target.checked })} /> Chỉ câu chưa gán</label>
-          <label className="row gap check"><input type="checkbox" checked={flt.include_cancelled} onChange={e => setFlt({ ...flt, include_cancelled: e.target.checked })} /> Hiện câu đã Hủy</label>
+          <label className="row gap check"><input type="checkbox" checked={flt.include_cancelled} onChange={e => setFlt({ ...flt, include_cancelled: e.target.checked })} /> Hiện câu đã hủy</label>
         </div>
       </Card>
-      <div className="row gap top">
+      <div className="qb-layout">
       <Card title="Theo chuẩn đầu ra" className="otree">
         <OutcomeTree t={tree.data} flt={flt} pick={pick} />
       </Card>
-      <div className="grow">
       <Card title={`${list.data?.length ?? 0} câu hỏi`}>
         <Loading {...list} />
-        <table className="tbl">
-          <thead><tr><th>ID</th><th>Nội dung</th><th>Chương</th><th>Bloom</th><th>CLO</th><th>Đáp án</th><th title="Số đề đã dùng">Đề</th><th>p TB</th><th>DI TB</th><th /></tr></thead>
+        <TableScroll label="Cuộn bảng câu hỏi">
+        <table className="tbl" aria-label="Danh sách câu hỏi">
+          <thead><tr><th className="num-c">Mã câu</th><th>Nội dung câu hỏi</th><th>Chương</th><th>Mức Bloom</th><th>CLO</th><th className="c">Đáp án</th><th className="num-c">Số đề đã dùng</th><th className="num-c" title="Tỷ lệ trả lời đúng trung bình">Độ khó (p)</th><th className="num-c" title="Độ phân biệt trung bình">Phân biệt (DI)</th><th className="act">Chi tiết</th></tr></thead>
           <tbody>{list.data?.slice(pg * PAGE, (pg + 1) * PAGE).map(q => (
             <tr key={q.id} className={q.is_cancelled ? 'cancel' : ''}>
-              <td>{q.id}</td><td className="clip">{q.content}{q.is_cancelled && <Badge tone="red">Đã Hủy</Badge>}</td>
-              <td className="nowrap">{q.chapter || '—'}</td><td>{q.bloom || '—'}</td>
+              <td className="num-c">{q.id}</td><td className="text-cell"><span className="clip2" title={q.content}>{q.content}</span>{q.is_cancelled && <Badge tone="red">Đã hủy</Badge>}</td>
+              <td className="nowrap">{q.chapter || '—'}</td><td className="nowrap">{q.bloom || '—'}</td>
               <td>{q.clos.length ? q.clos.map(c => c.weight < 1 ? `${c.clo_code}(${c.weight})` : c.clo_code).join(', ') : ''}{!q.tagged && <Badge tone="amber">Chưa gán</Badge>}
                 {q.clos.some(c => c.pis?.length) && <div className="chain" title="Chuỗi PLO › PI › CLO">
                   {[...new Set(q.clos.flatMap(c => (c.pis || []).map(p => `${p.plo_code} › ${p.pi_code}`)))].join(' · ')}</div>}</td>
-              <td>{q.options.find(o => o.is_correct)?.label}</td><td>{q.usage?.n_exams}</td>
+              <td className="c">{q.options.find(o => o.is_correct)?.label ?? '—'}</td><td className="num-c">{q.usage?.n_exams ?? '—'}</td>
               <td className={`num-c ${pClass(q.usage?.avg_p)}`}>{q.usage?.avg_p ?? '—'}</td>
               <td className={`num-c ${diClass(q.usage?.avg_di)}`}>{q.usage?.avg_di ?? '—'}</td>
-              <td><button className="btn sm" onClick={() => setEdit(q)}>Chi tiết</button></td>
-            </tr>))}</tbody>
+              <td className="act"><button className="btn sm" onClick={() => setEdit(q)}>Chi tiết</button></td>
+            </tr>))}
+            {list.data?.length === 0 && <tr><td className="table-empty" colSpan={10}>Không có câu hỏi phù hợp.</td></tr>}</tbody>
         </table>
+        </TableScroll>
         {nPages > 1 && <div className="row gap" style={{ justifyContent: 'center', padding: '10px 0' }}>
           <button className="btn sm" disabled={pg === 0} onClick={() => setPage(pg - 1)}>‹ Trước</button>
           <span className="muted">Trang {pg + 1}/{nPages}</span>
           <button className="btn sm" disabled={pg >= nPages - 1} onClick={() => setPage(pg + 1)}>Sau ›</button>
         </div>}
       </Card>
-      </div>
       </div>
       {dlg === 'import' && course && <ImportQuestions course={course} onClose={() => setDlg(null)} onDone={reloadAll} />}
       {dlg === 'qsync' && courseId && <QSync courseId={courseId} onClose={() => setDlg(null)} onDone={reloadAll} />}

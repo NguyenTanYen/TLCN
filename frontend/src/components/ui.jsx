@@ -6,10 +6,20 @@ export const ploLabel = c => (/^PLO/i.test(String(c || '')) ? c : `PLO ${c}`)
 export function Card({ title, actions, children, className = '' }) {
   return (
     <section className={`card ${className}`}>
-      {(title || actions) && <header className="card-h"><h3>{title}</h3><div className="row gap">{actions}</div></header>}
+      {(title || actions) && <header className="card-h">
+        {title && <h3>{title}</h3>}
+        {actions && <div className="card-actions">{actions}</div>}
+      </header>}
       <div className="card-b">{children}</div>
     </section>
   )
+}
+
+export function TableScroll({ label, children }) {
+  return <>
+    <p className="table-scroll-hint muted small">Vuốt ngang để xem thêm cột</p>
+    <div className="table-wrap" role="region" aria-label={label} tabIndex={0}>{children}</div>
+  </>
 }
 
 export function Stat({ label, value, sub, tone }) {
