@@ -109,6 +109,7 @@ def seed_demo() -> None:
         o.content, o.theory_hours, o.practice_hours, o.teaching_activities = content, lt, th, act
         o.clos = [clo_obj[x] for x in cl]
     syl = CourseSyllabus(course_id=course.id, version_no=1, status="approved", effective_semester_id=sem,
+                         clo_scope=[code for code, *_ in D.CLOS],
                          approved_by=admin.id, approved_at=datetime(2024, 8, 15), updated_by=admin.id, **D.SYLLABUS)
     for i, (code, name, method, timing, w, cl) in enumerate(D.SYL_ASSESS, 1):
         syl.assessments.append(SyllabusAssessment(component_code=code, name=name, method=method, timing=timing, weight_pct=w,

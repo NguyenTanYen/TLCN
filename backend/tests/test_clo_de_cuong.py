@@ -24,6 +24,19 @@ def test_clos_loaded_from_syllabi():
     assert all(len(r[1]) >= 12 for r in rows)
 
 
+def test_dbms_source_assessments_cover_the_official_clos():
+    import json
+    from app.services.clo_sources import SOURCE, source_for
+
+    table = json.loads(SOURCE.with_name("dbms330284_assessments.json").read_text(encoding="utf-8"))
+    assessments = table["assessments"]
+    source_codes = {clo["code"] for clo in source_for("DBMS330284")["clos"]}
+    assert [row["weight_pct"] for row in assessments] == [10, 10, 10, 10, 10, 50]
+    assert {clo for row in assessments for clo in row["clos"]} == source_codes
+    for code in ("G2.1", "G4.1", "G4.2"):
+        assert [row["code"] for row in assessments if code in row["clos"]] == ["BT2", "BL1"]
+
+
 def test_clo_pi_mapping_stays_inside_program_matrix():
     bad = _q("""SELECT COUNT(*) FROM clo_pi_mapping m JOIN clos k ON k.id = m.clo_id JOIN courses c ON c.id = k.course_id
                 JOIN performance_indicators pi ON pi.id = m.pi_id JOIN plos pl ON pl.id = pi.plo_id

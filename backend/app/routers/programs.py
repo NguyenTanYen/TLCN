@@ -307,10 +307,13 @@ def syllabus(cid: int, version: Optional[int] = None, db: Session = Depends(get_
                           ORDER BY s.academic_year DESC, s.term DESC, v.clo_code""", c=cid)
     n_q = db.execute(text("SELECT COUNT(*) FROM question_bank WHERE course_id=:c AND is_cancelled=0"), {"c": cid}).scalar()
     evidence = clo_sources.attach_evidence(c.course_code, programs, clos)
+    version_doc = syllabi.pick_version(c, version, u.role == "admin")
+    if version_doc and version_doc.clo_scope is not None:
+        clos = [cl for cl in clos if cl["clo_code"] in version_doc.clo_scope]
     return {**info, "programs": programs, "clos": clos, "sections": sections, "clo_summary": summary, "n_questions": n_q,
             "clo_source": evidence, "clo_reference_outline": clo_sources.reference_outline(c.course_code),
             "outlines": syllabi.outlines(db, cid), "can_edit": u.role == "admin",
-            **syllabi.doc(db, c, syllabi.pick_version(c, version, u.role == "admin"))}
+            **syllabi.doc(db, c, version_doc)}
 
 
 @router.get("/courses/{cid}/syllabus.pdf")

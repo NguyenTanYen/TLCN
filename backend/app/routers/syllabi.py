@@ -13,7 +13,7 @@ from ..models import CLO, Course, CourseSyllabus, SyllabusAssessment, SyllabusRe
 router = APIRouter(prefix="/api", tags=["Đề cương chi tiết"])
 
 STATUS_VI = {"draft": "Bản nháp", "approved": "Đang áp dụng", "archived": "Đã thay thế"}
-COPY_FIELDS = ("english_name", "self_study_hours", "objectives", "teaching_methods", "course_policy", "effective_semester_id")
+COPY_FIELDS = ("english_name", "self_study_hours", "objectives", "teaching_methods", "course_policy", "effective_semester_id", "clo_scope")
 
 
 class ReferenceIn(BaseModel):
@@ -31,6 +31,7 @@ class AssessmentIn(BaseModel):
 
 
 class SyllabusIn(BaseModel):
+    clo_scope: Optional[list[str]] = Field(default=None, min_length=1)
     english_name: Optional[str] = Field(default=None, max_length=255)
     self_study_hours: Optional[int] = Field(default=None, ge=0, le=1000)
     objectives: Optional[str] = None
@@ -64,10 +65,12 @@ def pick_version(c: Course, version: Optional[int], is_admin: bool) -> Optional[
 
 
 def checks(db: Session, c: Course, s: Optional[CourseSyllabus]) -> list[dict]:
-    clos = c.clos
+    scope = set(s.clo_scope) if s and s.clo_scope is not None else {cl.clo_code for cl in c.clos}
+    clos = [cl for cl in c.clos if cl.clo_code in scope]
     assessed = {cl.id for a in (s.assessments if s else []) for cl in a.clos}
     taught = {cl.id for o in c.outlines for cl in o.clos}
     weight = sum(float(a.weight_pct) for a in (s.assessments if s else []))
+    unavailable = sorted(scope - {cl.clo_code for cl in clos})
     no_pi = [cl.clo_code for cl in clos if not cl.pi_links]
     not_assessed = [cl.clo_code for cl in clos if cl.id not in assessed]
     not_taught = [cl.clo_code for cl in clos if cl.id not in taught]
@@ -80,7 +83,9 @@ def checks(db: Session, c: Course, s: Optional[CourseSyllabus]) -> list[dict]:
         {"key": "general", "label": "Mô tả vắn tắt và mục tiêu học phần", "required": True,
          "ok": bool((c.description or "").strip() and s and (s.objectives or "").strip())},
         {"key": "clos", "label": "Có CLO và mọi CLO đã gắn PI của CTĐT", "required": True,
-         "ok": bool(clos) and not no_pi, "detail": f"Chưa gắn PI: {', '.join(no_pi)}" if no_pi else f"{len(clos)} CLO"},
+         "ok": bool(clos) and not unavailable and not no_pi,
+         "detail": f"CLO không còn trong học phần: {', '.join(unavailable)}" if unavailable else
+                   f"Chưa gắn PI: {', '.join(no_pi)}" if no_pi else f"{len(clos)} CLO"},
         {"key": "chapters", "label": "Nội dung các chương", "required": True, "ok": bool(c.outlines),
          "detail": f"{len(c.outlines)} chương" + (f"; CLO chưa thuộc chương nào: {', '.join(not_taught)}" if not_taught else "")},
         {"key": "weights", "label": "Tổng tỷ trọng đánh giá = 100%", "required": True, "ok": abs(weight - 100) < 0.01,
@@ -100,6 +105,7 @@ def doc(db: Session, c: Course, s: Optional[CourseSyllabus]) -> dict:
     return {
         "doc": None if not s else {
             "id": s.id, "version_no": s.version_no, "status": s.status, "status_label": STATUS_VI[s.status],
+            "clo_scope": s.clo_scope,
             "english_name": s.english_name, "self_study_hours": s.self_study_hours, "objectives": s.objectives,
             "teaching_methods": s.teaching_methods, "course_policy": s.course_policy,
             "effective_semester_id": s.effective_semester_id, "effective_semester": sem,
@@ -114,7 +120,7 @@ def doc(db: Session, c: Course, s: Optional[CourseSyllabus]) -> dict:
         "approved_version": approved.version_no if approved else None,
         "versions": [{"version_no": x.version_no, "status": x.status, "status_label": STATUS_VI[x.status],
                       "approved_at": x.approved_at.isoformat() if x.approved_at else None} for x in c.syllabi],
-        "checks": checks(db, c, latest(c)),
+        "checks": checks(db, c, s),
     }
 
 
@@ -170,10 +176,17 @@ def save_syllabus(cid: int, body: SyllabusIn, db: Session = Depends(get_db), u: 
     if not s:
         s = CourseSyllabus(course_id=cid, version_no=1, status="draft")
         c.syllabi.append(s)
-    for k, v in body.model_dump(exclude={"references", "assessments"}, exclude_unset=True).items():
+    if "clo_scope" in body.model_fields_set:
+        scope = list(dict.fromkeys(code.strip().upper() for code in body.clo_scope)) if body.clo_scope is not None else None
+        if scope is not None and not set(scope) <= {cl.clo_code for cl in c.clos}:
+            raise HTTPException(422, "Phạm vi đề cương chứa CLO không thuộc học phần")
+        s.clo_scope = scope
+    for k, v in body.model_dump(exclude={"references", "assessments", "clo_scope"}, exclude_unset=True).items():
         setattr(s, k, (v.strip() or None) if isinstance(v, str) else v)
     s.updated_by = u.id
     _replace_children(db, s, cid, body)
+    if s.clo_scope is not None and any(cl.clo_code not in s.clo_scope for a in s.assessments for cl in a.clos):
+        raise HTTPException(422, "Thành phần đánh giá chứa CLO ngoài phạm vi đề cương")
     db.commit()
     return {"version_no": s.version_no, "status": s.status}
 

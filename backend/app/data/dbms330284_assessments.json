@@ -1,0 +1,11 @@
+{
+  "source": "DBMS330284 - Hệ quản trị cơ sở dữ liệu.pdf, mục 11, trang 5–6",
+  "assessments": [
+    {"code": "BT1", "name": "Ràng buộc, khung nhìn, trigger", "timing": "Tuần 3", "weight_pct": 10, "clos": ["G1.1", "G1.2", "G3.1", "G3.2"]},
+    {"code": "BT2", "name": "Lập trình cơ sở dữ liệu theo yêu cầu của từng bài toán cụ thể", "timing": "Tuần 5, 6", "weight_pct": 10, "clos": ["G2.1", "G2.2", "G3.1", "G3.2", "G4.1", "G4.2"]},
+    {"code": "BT3", "name": "Quản lý giao dịch", "timing": "Tuần 8, 9", "weight_pct": 10, "clos": ["G1.1", "G1.2", "G3.1", "G3.2"]},
+    {"code": "BT4", "name": "Bảo mật và phân quyền", "timing": "Tuần 11", "weight_pct": 10, "clos": ["G1.1", "G1.2", "G3.1", "G3.2"]},
+    {"code": "BT5", "name": "Chỉ mục", "timing": "Tuần 13–14", "weight_pct": 10, "clos": ["G1.1", "G1.2", "G3.1", "G3.2"]},
+    {"code": "BL1", "name": "Project cuối kỳ: Làm việc nhóm theo project cụ thể", "timing": "Tuần 3–15", "weight_pct": 50, "clos": ["G1.1", "G1.2", "G2.1", "G2.2", "G3.1", "G3.2", "G4.1", "G4.2"]}
+  ]
+}

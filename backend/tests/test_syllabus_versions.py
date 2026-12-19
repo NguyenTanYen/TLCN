@@ -46,11 +46,14 @@ def test_syllabus_version_flow(client, admin, gv):
 
     a = client.get(f"/api/courses/{cid}/syllabus", headers=admin).json()
     assert a["doc"]["version_no"] == 2 and a["doc"]["status"] == "draft" and len(a["doc"]["assessments"]) == 3
+    assert a["doc"]["clo_scope"] == ["CLO1", "CLO2", "CLO3", "CLO4"]
     assert client.get(f"/api/courses/{cid}/syllabus", headers=gv).json()["doc"]["version_no"] == 1
     assert client.get(f"/api/courses/{cid}/syllabus?version=2", headers=gv).json()["doc"]["status"] == "draft"
     assert client.get(f"/api/courses/{cid}/syllabus?version=9", headers=gv).status_code == 404
 
     clo = {c["clo_code"]: c["id"] for c in a["clos"]}
+    assert client.put(f"/api/courses/{cid}/syllabus", headers=admin, json={"clo_scope": ["INVALID"]}).status_code == 422
+    assert client.put(f"/api/courses/{cid}/syllabus", headers=admin, json={"clo_scope": ["CLO1"]}).status_code == 422
     body = {"assessments": [{"component_code": "a1", "name": "Giữa kỳ", "weight_pct": 40, "clo_ids": [clo["CLO1"], clo["CLO2"]]},
                             {"component_code": "A1", "name": "Trùng mã", "weight_pct": 60, "clo_ids": []}]}
     assert client.put(f"/api/courses/{cid}/syllabus", headers=admin, json=body).status_code == 422
@@ -68,6 +71,8 @@ def test_syllabus_version_flow(client, admin, gv):
     assert client.put(f"/api/courses/{cid}/syllabus", headers=admin, json=body).status_code == 200
     r = client.post(f"/api/courses/{cid}/syllabus/approve", headers=admin)
     assert r.status_code == 422 and "CLO4" in r.json()["detail"]
+    old_checks = client.get(f"/api/courses/{cid}/syllabus?version=1", headers=admin).json()["checks"]
+    assert next(row for row in old_checks if row["key"] == "assessed")["ok"]
     body["assessments"][1].update(weight_pct=60, clo_ids=[clo["CLO3"], clo["CLO4"]])
     assert client.put(f"/api/courses/{cid}/syllabus", headers=admin, json=body).status_code == 200
     assert client.post(f"/api/courses/{cid}/syllabus/approve", headers=gv).status_code == 403

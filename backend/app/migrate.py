@@ -22,6 +22,7 @@ def _ddl(name: str) -> str:
 
 
 NEW_COLUMNS = [
+    ("course_syllabi", "clo_scope", "JSON NULL"),
     ("class_sections", "process_grade_weights", "JSON NULL"),
     ("exam_attempts", "is_makeup", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ("exam_attempts", "grading_note", "VARCHAR(500) NULL"),

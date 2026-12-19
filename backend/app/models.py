@@ -214,6 +214,7 @@ class CourseSyllabus(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     course_id: Mapped[int] = mapped_column(ForeignKey("courses.id"))
     version_no: Mapped[int] = mapped_column(SmallInteger, default=1)
+    clo_scope: Mapped[Optional[list[str]]] = mapped_column(JSON)
     english_name: Mapped[Optional[str]] = mapped_column(String(255))
     self_study_hours: Mapped[Optional[int]] = mapped_column(SmallInteger)
     objectives: Mapped[Optional[str]] = mapped_column(Text)

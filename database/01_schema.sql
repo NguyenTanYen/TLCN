@@ -242,6 +242,7 @@ CREATE TABLE course_syllabi (
   id                    INT AUTO_INCREMENT PRIMARY KEY,
   course_id             INT          NOT NULL,
   version_no            SMALLINT     NOT NULL DEFAULT 1 COMMENT 'Phiên bản đề cương của môn',
+  clo_scope             JSON         NULL     COMMENT 'Mã CLO của phiên bản; NULL dùng toàn bộ CLO học phần',
   english_name          VARCHAR(255) NULL     COMMENT 'Tên học phần tiếng Anh',
   self_study_hours      SMALLINT     NULL     COMMENT 'Số giờ tự học',
   objectives            TEXT         NULL     COMMENT 'Mục tiêu học phần',
