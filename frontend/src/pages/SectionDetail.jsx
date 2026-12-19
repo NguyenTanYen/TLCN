@@ -8,6 +8,7 @@ import { NewExamFlow, TYPE_VI } from '../components/NewExam'
 import { SectionForm } from './Courses'
 import SectionMaterials from '../components/SectionMaterials'
 import ProcessGrades from '../components/ProcessGrades'
+import GradeExports from '../components/GradeExports'
 import { openMoodle, useMoodleBase } from '../moodle'
 
 const ASSESS_VI = { process: 'Quá trình', final: 'Cuối kỳ' }
@@ -30,7 +31,7 @@ export default function SectionDetail() {
   const examDetail = useMatch('/sections/:id/exams/:examId')
   const sectionUrl = `/sections/${id}`
   const child = profile ? 'students' : pathname.split('/')[3]
-  const tab = child || (['materials', 'students', 'process-grades'].includes(sp.get('tab')) ? sp.get('tab') : 'exams')
+  const tab = child || (['materials', 'students', 'process-grades', 'grade-exports'].includes(sp.get('tab')) ? sp.get('tab') : 'exams')
   const tabs = useRef(null)
   const restored = useRef(null)
   const examOrigin = useRef(null)
@@ -162,15 +163,17 @@ export default function SectionDetail() {
             ['materials', `${sectionUrl}?tab=materials`, 'Học liệu'],
             ['clo', `${sectionUrl}/clo`, 'Chuẩn đầu ra'],
             ['remedial', `${sectionUrl}/remedial`, 'Ôn tập'],
+            ['grade-exports', `${sectionUrl}?tab=grade-exports`, 'Xuất bảng điểm'],
           ].map(([name, to, label]) => <Link key={name} to={to} aria-current={tab === name ? 'page' : undefined}>{label}</Link>)}
         </nav>
       </header>
-      {!child && <PageHelp id="section"><p>Mở một bài kiểm tra để phát hành hoặc xử lý bài làm. Trong <b>Kết quả</b> của bài, giảng viên có thể phân tích và công bố điểm.</p></PageHelp>}
+      {!child && tab !== 'grade-exports' && <PageHelp id="section"><p>Mở một bài kiểm tra để phát hành hoặc xử lý bài làm. Trong <b>Kết quả</b> của bài, giảng viên có thể phân tích và công bố điểm.</p></PageHelp>}
       {examDetail && <div className="section-profile-back">
         <Link className="btn sm" to={sectionUrl} replace onClick={() => exams.reload()}>← Về danh sách bài kiểm tra</Link>
       </div>}
       <Outlet context={{ section: cs, exams: ex, studentOrigin: savedOrigin, reloadExams: exams.reload }} />
       {tab === 'process-grades' && <ProcessGrades key={id} sectionId={id} readOnly={isAdmin} />}
+      {tab === 'grade-exports' && <GradeExports key={id} sectionId={id} />}
       {showExams && <Card title="Danh sách bài kiểm tra">
         <Loading error={exams.error} loading={exams.loading && !exams.data} />
         {exams.data && !ex.length ? <div className="empty"><p>Lớp chưa có bài kiểm tra.</p>

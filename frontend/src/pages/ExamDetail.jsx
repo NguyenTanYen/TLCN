@@ -106,7 +106,9 @@ function ExamDetailContent({ id, sectionId }) {
   if (e.is_template) return <ExamTemplate e={e} reload={exam.reload} />
   const Heading = sectionId ? 'h2' : 'h1'
   const linked = Boolean(e.moodle_quiz_id || e.moodle_offlinequiz_id)
-  const canDelete = !isAdmin() && !e.n_attempts && !e.n_absent
+  const deleteBlocked = e.delete_block_reason || (
+    e.n_attempts || e.n_absent ? 'Bài kiểm tra đã có bài làm hoặc bản ghi vắng.' : null
+  )
   const deleteExam = async () => {
     const result = await api.del(`/api/exams/${e.id}`)
     sectionContext?.reloadExams()
@@ -196,12 +198,13 @@ function ExamDetailContent({ id, sectionId }) {
             </PrintExam>}
           {!isAdmin() && !unassigned && <button className="btn" onClick={() => setCopy(true)}>Dùng đề cho lượt thi khác</button>}
           <button className={`btn ${cur === 'log' ? 'on' : 'ghost'}`} onClick={() => go('log')}>Nhật ký</button>
-          {canDelete && <ActionButton className="btn danger" confirm={linked
+          {!isAdmin() && <ActionButton className={deleteBlocked ? 'btn' : 'btn danger'} disabled={Boolean(deleteBlocked)} confirm={linked
             ? `Xóa bài “${e.exam_title}” trên hệ thống và Moodle? Moodle sẽ kiểm tra lượt làm trước khi xóa.`
             : `Xóa bài “${e.exam_title}” trên hệ thống?`}
             onRun={deleteExam} okMsg={r => r.moodle_status === 'deleted' ? 'Đã xóa bài trên hệ thống và Moodle'
               : r.moodle_status === 'missing' ? 'Đã xóa bài trên hệ thống. Bài liên kết đã không còn trên Moodle.' : 'Đã xóa bài trên hệ thống'}>Xóa bài KT</ActionButton>}
         </div>
+        {!isAdmin() && deleteBlocked && <div className="exam-delete-note muted small">Không thể xóa. {deleteBlocked}</div>}
       </div>
       <PageHelp id="exam"><p>Dùng <b>In đề</b> để xem PDF gốc hoặc mở bản thi giấy. Với bản thi giấy trên hệ thống, tại đây bạn có thể sinh mã đề, chỉnh bố cục và tải phiếu trả lời. Để chấm phiếu, mở <b>Thi giấy</b>. Với bài trực tuyến, vào <b>Phát hành trên Moodle</b> để đưa bài lên Moodle và mở <b>Kết quả</b> để lấy bài làm, phân tích và công bố điểm.</p></PageHelp>
       {e.timing_alerts?.n_warning > 0 && view !== 'timing' && <div className="alert amber row gap wrap">

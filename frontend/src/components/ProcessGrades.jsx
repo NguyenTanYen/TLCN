@@ -12,7 +12,6 @@ export default function ProcessGrades({ sectionId, readOnly }) {
   const savedWeights = data?.weights
   const [draft, setDraft] = useState({})
   const [makeup, setMakeup] = useState(null)
-  const [finalExamId, setFinalExamId] = useState('')
   useEffect(() => {
     if (!savedWeights) return
     setDraft(Object.fromEntries(savedWeights.map(row => [row.exam_id, row.weight_pct])))
@@ -26,8 +25,6 @@ export default function ProcessGrades({ sectionId, readOnly }) {
   const changed = data.weights.length !== weights.length || weights.some(row =>
     !data.weights.some(saved => saved.exam_id === row.exam_id && Number(saved.weight_pct) === Number(row.weight_pct)))
   const active = data.weights.map(row => data.components.find(e => e.id === row.exam_id)).filter(Boolean)
-  const finalExams = (data.final_exams || []).filter(e => Number(e.raw_max) > 0)
-  const finalExam = finalExams.find(e => String(e.id) === finalExamId) || (finalExams.length === 1 ? finalExams[0] : null)
   const preview = data.weights.length < data.minimum_components
   let saveHint = 'Chọn các đầu điểm thành phần rồi nhập tỷ trọng cho từng bài.'
   if (readOnly) saveHint = 'Giảng viên phụ trách lớp có thể chỉnh và lưu tỷ trọng.'
@@ -43,23 +40,6 @@ export default function ProcessGrades({ sectionId, readOnly }) {
     return next
   })
   return <div className="stack">
-    <Card title="Xuất bảng điểm">
-      <div className="row gap wrap">
-        <ActionButton className="btn" disabled={changed || !data.weights.length || !!data.unavailable_exam_ids.length}
-          onRun={() => api.download(`${endpoint}.xlsx`, 'Diem_qua_trinh.xlsx')}>Xuất điểm quá trình</ActionButton>
-        {finalExams.length > 1 && <select aria-label="Bài cuối kỳ" value={finalExamId} onChange={e => setFinalExamId(e.target.value)}>
-          <option value="">Chọn bài cuối kỳ</option>
-          {finalExams.map(e => <option key={e.id} value={e.id}>{e.exam_title} · #{e.id}</option>)}
-        </select>}
-        <ActionButton className="btn" disabled={!finalExam} title={finalExam?.exam_title}
-          onRun={() => api.download(`/api/class-sections/${sectionId}/final-grades/${finalExam.id}.xlsx`, 'Diem_cuoi_ky.xlsx')}>
-          Xuất điểm cuối kỳ
-        </ActionButton>
-      </div>
-      {(changed || !data.weights.length || data.unavailable_exam_ids.length > 0) &&
-        <p className="muted small mt">Lưu tỷ trọng hợp lệ để xuất điểm quá trình.</p>}
-      {finalExams.length <= 1 && <p className="muted small mt">{finalExam?.exam_title || 'Lớp chưa có bài cuối kỳ đã thiết lập thang điểm.'}</p>}
-    </Card>
     <Card title="Tỷ trọng điểm quá trình">
       <p>Chọn các bài kiểm tra, thuyết trình hoặc bài tập dùng để tính điểm quá trình. Nhập tỷ trọng của từng bài rồi lưu để xem kết quả.</p>
       <p className="muted small">Tổng tỷ trọng trong phần quá trình phải bằng 100%. Ví dụ, hai bài chiếm 20% và 30% điểm học phần, với phần quá trình chiếm 50%, thì nhập 40% và 60%. Nếu đã có một đầu điểm tổng hợp, tránh chọn cùng các bài đã dùng để tính đầu điểm đó.</p>

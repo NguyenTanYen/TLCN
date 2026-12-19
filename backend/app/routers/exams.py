@@ -237,6 +237,22 @@ def create_exam(body: ExamIn, u: User = Depends(lecturer_only), db: Session = De
     return exam_dict(db, e)
 
 
+def _exam_delete_block(db: Session, exam: Exam, *, lock: bool = False) -> str | None:
+    params = {"e": exam.id}
+    locking = " FOR UPDATE" if lock else ""
+    if db.execute(text("SELECT id FROM exam_attempts WHERE exam_id=:e LIMIT 1" + locking), params).scalar():
+        return "Bài kiểm tra đã có bài làm hoặc bản ghi vắng."
+    if exam.exam_type == "paper" and db.execute(
+        text("SELECT id FROM scan_sheets WHERE exam_id=:e LIMIT 1" + locking), params
+    ).scalar():
+        return "Bài kiểm tra đã có phiếu quét."
+    if (exam.moodle_quiz_id or exam.moodle_offlinequiz_id) and not (
+        exam.class_section and exam.class_section.moodle_course_id
+    ):
+        return "Chưa xác định được khóa học Moodle của bài kiểm tra."
+    return None
+
+
 @router.get("/exams/{exam_id}")
 def get_exam(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
     from ..services.timing import alerts_for_exams
@@ -246,7 +262,8 @@ def get_exam(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: 
         e.exam_title = st["name"][:255]
         db.commit()
     return {**exam_dict(db, e), "timing_alerts": alerts_for_exams(db, [e.id]).get(e.id) if e.exam_type == "online" else None,
-            "moodle_missing": bool(st and not st["exists"])}
+            "moodle_missing": bool(st and not st["exists"]),
+            "delete_block_reason": _exam_delete_block(db, e) if u.role == "lecturer" and e.class_section_id else None}
 
 
 @router.delete("/exams/{exam_id}")
@@ -255,18 +272,12 @@ def delete_exam(exam_id: int, u: User = Depends(lecturer_only), db: Session = De
         db.rollback()
         e = get_exam_for(db, u, exam_id, allow_template=True)
         db.refresh(e, with_for_update=True)
-        if db.execute(text("SELECT id FROM exam_attempts WHERE exam_id=:e LIMIT 1 FOR UPDATE"), {"e": exam_id}).scalar():
-            raise HTTPException(409, "Bài kiểm tra đã có dữ liệu bài làm trên hệ thống, không thể xóa.")
-        if e.exam_type == "paper" and db.execute(text("SELECT id FROM scan_sheets WHERE exam_id=:e LIMIT 1 FOR UPDATE"),
-                                                {"e": exam_id}).scalar():
-            raise HTTPException(409, "Bài kiểm tra đã có phiếu quét trên hệ thống, không thể xóa.")
+        if reason := _exam_delete_block(db, e, lock=True):
+            raise HTTPException(409, reason)
         moodle_status = None
         if e.moodle_quiz_id or e.moodle_offlinequiz_id:
-            course_id = e.class_section.moodle_course_id if e.class_section else None
-            if not course_id:
-                raise HTTPException(409, "Chưa xác định được khóa học Moodle của bài kiểm tra.")
             try:
-                moodle_status = lms.delete_exam_activity(e, course_id).get("status")
+                moodle_status = lms.delete_exam_activity(e, e.class_section.moodle_course_id).get("status")
             except lms.MoodleWSError:
                 raise HTTPException(502, "Chưa xác nhận được việc xóa bài trên Moodle. Bài vẫn được giữ trên hệ thống, hãy thử lại.")
             if moodle_status == "haswork":

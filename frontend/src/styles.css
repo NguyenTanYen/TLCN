@@ -484,12 +484,13 @@ body { background: var(--bg); }
 .section-header-actions .btn { font-size: 13.5px; padding: 6px 10px; }
 .section-moodle { grid-column: 1 / -1; font-size: 13px; }
 .section-moodle a { font-weight: 600; }
-.section-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; margin: 0; border-bottom: 0; border-top: 1px solid var(--line); }
+.section-tabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; margin: 0; border-bottom: 0; border-top: 1px solid var(--line); }
 body:has(.section-tabs) { overflow-anchor: none; }
 .section-tabs a { display: grid; place-items: center; margin: 0; padding-inline: 6px; min-height: 44px; text-align: center; }
 .section-tabs a:hover, .section-tabs a[aria-current="page"] { background: var(--brand-soft); }
 .section-tabs a[aria-current="page"] { border-bottom-color: var(--brand); font-weight: 700; }
 .section-tabs a:focus-visible { outline-offset: -3px; }
+.grade-export-actions select { max-width: 100%; }
 .section-panel-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; margin-bottom: 16px; }
 .section-panel-heading > div:first-child { flex: 1 1 380px; min-width: 0; }
 .section-panel-heading h2 { color: var(--brand); font-size: 20px; margin: 0; }
@@ -501,6 +502,7 @@ body:has(.section-tabs) { overflow-anchor: none; }
 .section-exam-header h2 { margin: 0; font-size: clamp(18px, 2vw, 23px); line-height: 1.3; color: var(--brand); overflow-wrap: anywhere; }
 .section-exam-header p { margin: 4px 0 0; font-size: 13px; }
 .section-exam-header .btn { padding: 6px 10px; }
+.exam-delete-note { flex-basis: 100%; text-align: end; }
 .section-exam-title { font-weight: 700; overflow-wrap: anywhere; }
 .section-exam-meta, .section-exam-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; }
 .section-exam-meta { margin-top: 2px; }
@@ -519,7 +521,7 @@ body:has(.section-tabs) { overflow-anchor: none; }
   .section-header-main { grid-template-columns: minmax(0, 1fr); padding: 10px 12px; }
   .section-header-actions { justify-content: flex-start; }
   .section-header-actions .btn { font-size: 13px; }
-  .section-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .section-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .section-panel-heading h2 { font-size: 18px; }
 }
 @media (max-width: 360px) {

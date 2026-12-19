@@ -50,9 +50,26 @@ for (const [name, options] of [
         '/api/courses/7/clo-trend': { semesters: [], clos: [] },
         '/api/class-sections/1/remedial': { exams, chapters: [], questions: [], students: [], selected: [10] },
         '/api/class-sections/1/remedial-exams': [],
+        '/api/class-sections/1/process-grades': {
+          components: [{ id: 10, exam_title: 'Bài giữa kỳ', raw_max: 10 }],
+          weights: [{ exam_id: 10, weight_pct: 100 }],
+          unavailable_exam_ids: [], students: [], minimum_components: 1,
+          final_exams: [
+            { id: 11, exam_title: 'Project cuối kỳ', raw_max: 10 },
+            { id: 12, exam_title: 'Bài kiểm tra cuối kỳ', raw_max: 10 },
+          ],
+        },
       }
       await page.route('**/api/**', async route => {
         const path = new URL(route.request().url()).pathname
+        const filename = {
+          '/api/class-sections/1/process-grades.xlsx': 'Diem_qua_trinh.xlsx',
+          '/api/class-sections/1/final-grades/12.xlsx': 'Diem_cuoi_ky.xlsx',
+        }[path]
+        if (filename) return route.fulfill({
+          headers: { 'content-disposition': `attachment; filename="${filename}"` },
+          body: 'Excel fixture',
+        })
         const match = path.match(/^\/api\/class-sections\/1\/students\/(\d+)\/profile$/)
         if (match) {
           const id = Number(match[1])
@@ -74,7 +91,7 @@ for (const [name, options] of [
         expect(sizes.every(size => size.content <= size.width + 1 && size.height >= 41)).toBe(true)
         expect(Math.max(...sizes.map(size => size.width)) - Math.min(...sizes.map(size => size.width))).toBeLessThanOrEqual(1)
         const width = options.viewport.width
-        expect(new Set(sizes.map(size => size.top)).size).toBe(width <= 360 ? 3 : width <= 700 ? 2 : 1)
+        expect(new Set(sizes.map(size => size.top)).size).toBe(width <= 360 ? 4 : width <= 700 ? 2 : 1)
       }
 
       await page.goto('/sections/1?tab=students')
@@ -100,6 +117,25 @@ for (const [name, options] of [
       await active('Chuẩn đầu ra')
       await page.goForward()
       await active('Ôn tập')
+      await navigation.getByRole('link', { name: 'Điểm quá trình' }).click()
+      await expect(page.getByRole('heading', { name: 'Tỷ trọng điểm quá trình' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Xuất điểm quá trình' })).toHaveCount(0)
+      await expect(navigation.getByRole('link').last()).toHaveText('Xuất bảng điểm')
+      await expect(navigation.getByRole('link').nth(-2)).toHaveText('Ôn tập')
+      await navigation.getByRole('link', { name: 'Xuất bảng điểm' }).click()
+      await active('Xuất bảng điểm')
+      await page.reload()
+      await active('Xuất bảng điểm')
+      const processExport = page.getByRole('button', { name: 'Xuất điểm quá trình' })
+      const finalExport = page.getByRole('button', { name: 'Xuất điểm cuối kỳ' })
+      await expect(processExport).toBeEnabled()
+      await expect(finalExport).toBeDisabled()
+      const [processFile] = await Promise.all([page.waitForEvent('download'), processExport.click()])
+      expect(processFile.suggestedFilename()).toBe('Diem_qua_trinh.xlsx')
+      await page.getByRole('combobox', { name: 'Bài cuối kỳ' }).selectOption('12')
+      const [finalFile] = await Promise.all([page.waitForEvent('download'), finalExport.click()])
+      expect(finalFile.suggestedFilename()).toBe('Diem_cuoi_ky.xlsx')
+      await fit()
       await studentTab.click()
       await expect(page.getByRole('table', { name: 'Danh sách sinh viên' })).toBeVisible()
       await expect(page.getByText('1 sinh viên chưa được gán chương trình. Cần gán để tính kết quả PI/PLO của học phần này.')).toBeVisible()
