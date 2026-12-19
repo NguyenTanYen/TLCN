@@ -39,8 +39,10 @@ def test_makeup_updates_weighted_process_grade(client, gv, gv_other):
 
     quiz, q1, sid = create("Kiểm tra quá trình", 20)
     talk, q2, _ = create("Thuyết trình quá trình", 10)
-    final, _, _ = create("Thi cuối kỳ", 10, "final")
+    final, q_final, _ = create("Thi cuối kỳ", 20, "final")
     endpoint = "/api/class-sections/1/process-grades"
+    process_export = f"{endpoint}.xlsx"
+    final_export = f"/api/class-sections/1/final-grades/{final}.xlsx"
 
     def grade(eid, **row):
         response = client.put(f"/api/exams/{eid}/grades", headers=gv, json={"rows": [{"student_id": sid, **row}]})
@@ -53,6 +55,11 @@ def test_makeup_updates_weighted_process_grade(client, gv, gv_other):
     def result():
         return next(row for row in client.get(f"/api/exams/{talk}/students", headers=gv).json() if row["student_id"] == sid)
 
+    def exported(path):
+        response = client.get(path, headers=gv)
+        assert response.status_code == 200, response.text
+        return load_workbook(io.BytesIO(response.content), data_only=True).active
+
     weights = [{"exam_id": quiz, "weight_pct": 60}, {"exam_id": talk, "weight_pct": 40}]
     assert client.put(endpoint, headers=gv_other, json={"weights": weights}).status_code == 403
     assert client.put(endpoint, headers=gv, json={"weights": weights[:1]}).status_code == 422
@@ -60,15 +67,35 @@ def test_makeup_updates_weighted_process_grade(client, gv, gv_other):
     try:
         assert client.put(endpoint, headers=gv, json={"weights": weights}).status_code == 200
         assert weighted()["process_score"] is None
+        assert weighted()["provisional_score"] is None
         grade(quiz, scores={q1: 16})
         grade(talk, absent=True)
         assert weighted()["scores"][str(talk)]["status"] == "absent"
         assert weighted()["process_score"] is None
+        assert weighted()["provisional_score"] == 8
+        assert weighted()["graded_weight_pct"] == 60
+        assert client.get(process_export, headers=gv_other).status_code == 403
+        assert client.get(final_export, headers=gv_other).status_code == 403
+        assert client.get(f"/api/class-sections/1/final-grades/{quiz}.xlsx", headers=gv).status_code == 404
+        code = weighted()["student_code"]
+        process_sheet = exported(process_export)
+        process_row = next(row for row in process_sheet.values if row[0] == code)
+        assert process_row[1:] == (8, "Vắng", None, 8, 60, "Vắng 1 bài")
+        grade(final, scores={q_final: 17.5})
+        final_sheet = exported(final_export)
+        assert next(row for row in final_sheet.values if row[0] == code) == (code, 8.75, "Đã có điểm")
+        assert not any("Thi cuối kỳ" in str(value) for row in process_sheet.values for value in row)
         assert client.get(endpoint, headers=gv).json()["minimum_components"] == 3
         assert grade(talk, scores={q2: 9}, is_makeup=True, grading_note=" Làm bù ngày 18/12 ")["analysis"]["n_students"] == 1
         row = result()
         assert row["is_makeup"] and row["status"] == "finished" and row["grading_note"] == "Làm bù ngày 18/12"
         assert weighted()["process_score"] == 8.4
+        assert weighted()["provisional_score"] is None
+        assert weighted()["graded_weight_pct"] == 100
+        assert weighted()["scores"][str(talk)]["grading_note"] == "Làm bù ngày 18/12"
+        process_sheet = exported(process_export)
+        assert next(row for row in process_sheet.values if row[0] == code)[3:] == (8.4, None, 100, "Làm bù 1 bài")
+        assert not any("Làm bù ngày 18/12" == value for row in process_sheet.values for value in row)
         grade(talk, scores={q2: 9.13})
         assert weighted()["process_score"] == 8.5
         grade(talk, scores={q2: 0})

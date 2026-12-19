@@ -13,7 +13,7 @@ from ..database import get_db
 from ..deps import check_course_access, check_section_access, get_exam_for, require, lecturer_only
 from ..http_utils import attachment
 from ..models import Exam, Student, User
-from ..services import combine, manual, process_grades, results
+from ..services import combine, manual, process_grades, reports_excel, results
 from ..services.uploads import read_limited
 
 router = APIRouter(prefix="/api", tags=["Nhập điểm thủ công & gộp bài KT"])
@@ -165,6 +165,51 @@ def get_grades(exam_id: int, u: User = Depends(require("admin", "lecturer")), db
 @router.get("/class-sections/{cs_id}/process-grades")
 def get_process_grades(cs_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
     return process_grades.report(db, check_section_access(db, u, cs_id))
+
+
+@router.get("/class-sections/{cs_id}/process-grades.xlsx")
+def export_process_grades(cs_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
+    section = check_section_access(db, u, cs_id)
+    report = process_grades.report(db, section)
+    if not report["weights"] or report["unavailable_exam_ids"]:
+        raise HTTPException(409, "Cần lưu tỷ trọng hợp lệ trước khi xuất điểm quá trình.")
+    components = {e["id"]: e["exam_title"] for e in report["components"]}
+    ids = [row["exam_id"] for row in report["weights"]]
+    headers = ["MSSV"] + [f'{components[row["exam_id"]]} ({row["weight_pct"]}%)' for row in report["weights"]]
+    headers += ["Điểm quá trình / 10", "Điểm tạm tính / 10", "Tỷ trọng đã tính (%)", "Trạng thái"]
+    rows = []
+    for student in report["students"]:
+        grades = [student["scores"][exam_id] for exam_id in ids]
+        scores = [g["score"] if g["score"] is not None else "Vắng" if g["status"] == "absent" else "Chưa có điểm" for g in grades]
+        notes = []
+        for status, count in [("Vắng", sum(g["status"] == "absent" for g in grades)),
+                              ("Thiếu điểm", sum(g["score"] is None and g["status"] != "absent" for g in grades)),
+                              ("Làm bù", sum(g["is_makeup"] for g in grades))]:
+            if count:
+                notes.append(f"{status} {count} bài")
+        rows.append([student["student_code"], *scores, student["process_score"], student["provisional_score"],
+                     student["graded_weight_pct"], " · ".join(notes) or "Đủ điểm"])
+    details = [f"{section.course.course_name} · Lớp {section.section_code}",
+               "Điểm tạm tính chỉ dựa trên các đầu điểm đã có."]
+    if len(ids) < report["minimum_components"]:
+        details.append(f"Bảng xem trước · Cần ít nhất {report['minimum_components']} đầu điểm theo cấu hình của lớp.")
+    data = reports_excel.student_grades("Điểm quá trình", details, headers, rows, [16] + [22] * len(ids) + [20, 20, 20, 42])
+    return Response(data, media_type=XLSX, headers=attachment(f"Diem_qua_trinh_{section.section_code}.xlsx"))
+
+
+@router.get("/class-sections/{cs_id}/final-grades/{exam_id}.xlsx")
+def export_final_grades(cs_id: int, exam_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
+    section = check_section_access(db, u, cs_id)
+    exam = process_grades.components(db, cs_id, "final").get(exam_id)
+    if not exam:
+        raise HTTPException(404, "Không tìm thấy bài cuối kỳ của lớp.")
+    if not exam["raw_max"]:
+        raise HTTPException(409, "Bài cuối kỳ chưa có cấu trúc điểm.")
+    entries = process_grades.final_report(db, cs_id, exam_id, exam["raw_max"])
+    data = reports_excel.student_grades("Điểm cuối kỳ", [f"{section.course.course_name} · Lớp {section.section_code}", exam["exam_title"]],
+                                       ["MSSV", "Điểm cuối kỳ / 10", "Trạng thái"],
+                                       [[row["student_code"], row["score"], row["status"]] for row in entries], [18, 25, 34])
+    return Response(data, media_type=XLSX, headers=attachment(f"Diem_cuoi_ky_{section.section_code}_{exam_id}.xlsx"))
 
 
 @router.put("/class-sections/{cs_id}/process-grades")

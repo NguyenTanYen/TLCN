@@ -145,6 +145,31 @@ def _save(wb) -> bytes:
     return bio.getvalue()
 
 
+def student_grades(title: str, details: list[str], headers: list[str], grades: list[list], widths: list[int]) -> bytes:
+    wb = Workbook()
+    ws = wb.active
+    ws.title = title
+    last = get_column_letter(len(headers))
+    _put(ws, "A1", title.upper(), bold=True, size=TITLE, align=CENTER, merge=f"A1:{last}1")
+    ws.row_dimensions[1].height = 25
+    header_row = _lines(ws, 2, len(headers), details)
+    _head_cells(ws, header_row, headers)
+    ws.row_dimensions[header_row].height = 42
+    for row, values in enumerate(grades, header_row + 1):
+        _row(ws, row, values, wrap_cols=(len(headers),))
+        ws.row_dimensions[row].height = 24
+    for row in ws.iter_rows(min_row=2):
+        for cell in row:
+            if isinstance(cell.value, str):
+                cell.data_type = "s"
+    _widths(ws, widths)
+    ws.freeze_panes = f"B{header_row + 1}"
+    ws.auto_filter.ref = f"A{header_row}:{last}{max(header_row, ws.max_row)}"
+    ws.print_title_rows = f"1:{header_row}"
+    _print_setup(wb, landscape=len(headers) > 4)
+    return _save(wb)
+
+
 def bm6_data(db: Session, cs_id: int) -> dict:
     cs = dict(db.execute(text("""SELECT cs.id, cs.section_code, co.id AS course_id, co.course_code, co.course_name, co.clo_target_pct,
                                         s.id AS semester_id, s.name AS sem_name, s.academic_year, l.full_name AS lecturer
