@@ -129,7 +129,7 @@ export default function SectionDetail() {
   return (
     <>
       <Crumbs items={[['/courses', coursesLabel()], cs && [`/courses/${cs.course_id}`, `${cs.course_code} – ${cs.course_name}`], cs && [null, cs.section_code]]} />
-      <header className="section-header">
+      <header className={`section-header${examDetail ? ' is-exam-detail' : ''}`}>
         <div className="section-header-main">
           <div>
             <h1>{cs ? `Lớp ${cs.section_code}` : 'Lớp học phần'}</h1>
@@ -168,9 +168,6 @@ export default function SectionDetail() {
         </nav>
       </header>
       {!child && tab !== 'grade-exports' && <PageHelp id="section"><p>Mở một bài kiểm tra để phát hành hoặc xử lý bài làm. Trong <b>Kết quả</b> của bài, giảng viên có thể phân tích và công bố điểm.</p></PageHelp>}
-      {examDetail && <div className="section-profile-back">
-        <Link className="btn sm" to={sectionUrl} replace onClick={() => exams.reload()}>← Về danh sách bài kiểm tra</Link>
-      </div>}
       <Outlet context={{ section: cs, exams: ex, studentOrigin: savedOrigin, reloadExams: exams.reload }} />
       {tab === 'process-grades' && <ProcessGrades key={id} sectionId={id} readOnly={isAdmin} />}
       {tab === 'grade-exports' && <GradeExports key={id} sectionId={id} />}
