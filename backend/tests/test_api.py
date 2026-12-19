@@ -1,5 +1,6 @@
 import io
 
+import pytest
 from openpyxl import load_workbook
 from sqlalchemy import text
 
@@ -417,7 +418,10 @@ def test_change_password(client):
     db.commit(); db.close()
 
 
-def test_quiz_ten_va_quiz_bi_xoa_tren_moodle(client, gv):
+def test_quiz_ten_va_quiz_bi_xoa_tren_moodle(client, gv, monkeypatch):
+    from app.services import lms
+
+    monkeypatch.setattr(lms, "delete_exam_activity", lambda e, c: {"status": "missing"})
     r = client.post("/api/exams", headers=gv, json={"class_section_id": 1, "exam_title": "Tên cũ trong hệ thống", "exam_type": "online",
                                                     "items": [{"question_id": 1, "points": 1}]})
     assert r.status_code == 201, r.text
@@ -435,10 +439,66 @@ def test_quiz_ten_va_quiz_bi_xoa_tren_moodle(client, gv):
     assert got["moodle_missing"] is True
     assert client.get(f"/api/exams/{eid}", headers=gv).json()["moodle_missing"] is True
     assert client.post(f"/api/exams/{eid}/sync", headers=gv).status_code == 409
-    assert client.delete(f"/api/exams/{eid}", headers=gv).status_code == 200
+    deleted = client.delete(f"/api/exams/{eid}", headers=gv)
+    assert deleted.status_code == 200
+    assert deleted.json()["moodle_status"] == "missing"
 
 
-def test_dong_bo_khong_ghi_de_diem_nhap_tay(client, gv):
+@pytest.mark.parametrize("kind, field", [("online", "moodle_quiz_id"), ("paper", "moodle_offlinequiz_id")])
+def test_delete_exam_requires_moodle_confirmation(client, gv, gv_other, monkeypatch, kind, field):
+    from app.services import lms
+
+    response = client.post("/api/exams", headers=gv, json={"class_section_id": 1, "exam_title": "Bài thử xóa",
+                           "exam_type": kind, "items": [{"question_id": 1, "points": 1}]})
+    assert response.status_code == 201, response.text
+    eid = response.json()["id"]
+    with engine.begin() as c:
+        c.execute(text(f"UPDATE exams SET {field}=9903 WHERE id=:e"), {"e": eid})
+    endpoint = f"/api/exams/{eid}"
+    calls = []
+    status = "haswork"
+
+    def moodle_delete(function, params):
+        calls.append((function, params))
+        assert q("SELECT id FROM exams WHERE id=:e", e=eid)
+        if status == "error":
+            raise lms.MoodleWSError("Moodle không phản hồi")
+        return {"status": status}
+
+    monkeypatch.setattr(lms, "call", moodle_delete)
+    try:
+        assert client.delete(endpoint, headers=gv_other).status_code == 403
+        assert not calls
+        sid = q("SELECT student_id FROM enrollments WHERE class_section_id=1 LIMIT 1")[0][0]
+        with engine.begin() as c:
+            c.execute(text("INSERT INTO exam_attempts (exam_id, student_id, source, status) VALUES (:e, :s, 'manual', 'absent')"),
+                      {"e": eid, "s": sid})
+        assert client.delete(endpoint, headers=gv).status_code == 409
+        assert not calls
+        with engine.begin() as c:
+            c.execute(text("DELETE FROM exam_attempts WHERE exam_id=:e"), {"e": eid})
+        for status, code in [("haswork", 409), ("mismatch", 409), ("error", 502)]:
+            assert client.delete(endpoint, headers=gv).status_code == code
+            assert client.get(endpoint, headers=gv).status_code == 200
+        status = "deleted"
+        response = client.delete(endpoint, headers=gv)
+        assert response.status_code == 200
+        assert response.json()["moodle_status"] == "deleted"
+        assert client.get(endpoint, headers=gv).status_code == 404
+        function, params = calls[-1]
+        assert function == "local_clo_delete_exam_activity"
+        assert params == {"examref": eid, "courseid": 50, "quizid": 9903 if kind == "online" else 0,
+                          "offlinequizid": 9903 if kind == "paper" else 0}
+    finally:
+        with engine.begin() as c:
+            c.execute(text("DELETE FROM exam_attempts WHERE exam_id=:e"), {"e": eid})
+            c.execute(text("DELETE FROM exams WHERE id=:e"), {"e": eid})
+
+
+def test_dong_bo_khong_ghi_de_diem_nhap_tay(client, gv, monkeypatch):
+    from app.services import lms
+
+    monkeypatch.setattr(lms, "delete_exam_activity", lambda e, c: {"status": "missing"})
     r = client.post("/api/exams", headers=gv, json={"class_section_id": 1, "exam_title": "Bài giữ điểm nhập tay", "exam_type": "online",
                                                     "items": [{"question_id": 1, "points": 1}]})
     assert r.status_code == 201, r.text

@@ -2,6 +2,12 @@
 defined('MOODLE_INTERNAL') || die();
 
 $functions = [
+    'local_clo_delete_exam_activity' => [
+        'classname'   => 'local_clo\external\delete_exam_activity',
+        'description' => 'Xóa hoạt động Quiz hoặc Offline Quiz được liên kết và chưa có bài làm.',
+        'type'        => 'write',
+        'capabilities' => 'local/clo:manage, moodle/course:manageactivities',
+    ],
     'local_clo_create_quiz' => [
         'classname'   => 'local_clo\external\create_quiz',
         'description' => 'Tạo Quiz (xáo trộn phương án) trong khóa học từ tệp Moodle XML do hệ thống phân tích CĐR sinh ra.',
@@ -78,7 +84,7 @@ $functions = [
 
 $services = [
     'Hệ thống phân tích CĐR' => [
-        'functions' => ['local_clo_create_quiz', 'local_clo_create_offlinequiz', 'local_clo_get_offlinequiz', 'local_clo_process_scans',
+        'functions' => ['local_clo_create_quiz', 'local_clo_create_offlinequiz', 'local_clo_get_offlinequiz', 'local_clo_process_scans', 'local_clo_delete_exam_activity',
                         'local_clo_sync_questions', 'local_clo_restrict_users', 'local_clo_push_results', 'local_clo_add_resource', 'local_clo_provision_course', 'local_clo_set_user_suspended', 'local_clo_ensure_users', 'local_clo_delete_course',
                         'core_webservice_get_site_info', 'core_course_get_contents'],
         'shortname' => 'local_clo',

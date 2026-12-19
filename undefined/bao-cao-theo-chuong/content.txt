@@ -1,0 +1,176 @@
+@@00|MỞ ĐẦU
+# Lý do chọn đề tài
+Kết quả điểm tổng cho biết sinh viên hoàn thành một bài đánh giá ở mức nào. Để cải tiến môn học, giảng viên còn cần biết sinh viên gặp khó ở chuẩn đầu ra nào, câu hỏi nào tạo ra minh chứng và dữ liệu có đủ để kết luận hay chưa. Khi đề thi, kết quả Moodle, phiếu giấy và biểu mẫu tổng hợp được quản lý ở nhiều nơi, khâu đối chiếu phải lặp lại mỗi lần đo.
+# Mục tiêu và phạm vi
+Đề tài xây dựng hệ thống hỗ trợ tổ chức kiểm tra và đo lường chuẩn đầu ra, kết nối Moodle với ngân hàng câu hỏi, kết quả theo câu, minh chứng CLO và báo cáo PI/PLO. Phạm vi triển khai gồm bài thi trực tuyến, bài giấy có phiếu trả lời, nhập điểm hoặc chấm theo rubric, xuất biểu mẫu và gợi ý ôn tập dựa trên học liệu lớp.
+Đối tượng sử dụng gồm giảng viên, quản trị viên và sinh viên sử dụng các chức năng được cung cấp qua Moodle. Đối tượng kiểm chứng gồm công thức, luồng phần mềm và tính nhất quán của dữ liệu. Báo cáo ghi riêng kết quả thử trên dữ liệu tổng hợp, kết quả hồi quy trên môi trường cô lập và các lượt hậu kiểm trên máy ảo.
+# Phương pháp thực hiện
+Nhóm khảo sát biểu mẫu và nghiệp vụ, thiết kế phân quyền và mô hình dữ liệu, xây dựng các luồng tích hợp rồi kiểm chứng bằng cả kiểm thử tự động lẫn đối chiếu kết quả xuất. Mỗi kết luận triển khai được gắn với phiên bản hoặc môi trường đã kiểm chứng.
+# Bố cục
+Chương 1 trình bày nền tảng đo lường, Moodle và truy xuất học liệu. Chương 2 mô tả người dùng, yêu cầu và luồng nghiệp vụ. Chương 3 giải thích kiến trúc, thiết kế dữ liệu và các phép tính. Chương 4 trình bày triển khai, kiểm thử, kết quả và giới hạn. Phần kết luận tổng hợp kết quả và hướng phát triển.
+@@01|CHƯƠNG 1. CƠ SỞ LÝ THUYẾT
+# 1.1. Giáo dục dựa trên chuẩn đầu ra
+Giáo dục dựa trên chuẩn đầu ra xác định năng lực người học cần thể hiện, sau đó tổ chức hoạt động dạy, học và đánh giá phù hợp với năng lực đó (Spady, 1994). Hướng dẫn AUN-QA đặt chuẩn đầu ra mong đợi và đánh giá sinh viên thành các tiêu chí riêng, có liên hệ qua việc lựa chọn phương pháp đánh giá và minh chứng (ASEAN University Network, 2020).
+CLO là chuẩn đầu ra môn học; PLO là chuẩn đầu ra chương trình đào tạo; PI là chỉ số cụ thể dùng để quan sát mức đạt của PLO. Một bài kiểm tra có thể đo nhiều CLO, một CLO có thể được đo qua nhiều bài, và một CLO có thể góp minh chứng cho nhiều PI theo chương trình. Vì quan hệ nhiều–nhiều, dữ liệu phải lưu cả liên kết và phạm vi sử dụng.
+Phan et al. (2023) mô tả mô hình, quy trình và biểu mẫu đo PLO tại HCMUTE. Đề tài dùng công trình này để giải thích bối cảnh đo lường tại trường. Các quyết định về mặc định phần mềm và dữ liệu BM cụ thể được đối chiếu với biểu mẫu và mã dự án.
+# 1.2. Bloom và thiết kế minh chứng
+Bản sửa đổi của Anderson và Krathwohl (2001) phân biệt sáu quá trình nhận thức gồm nhớ, hiểu, vận dụng, phân tích, đánh giá và sáng tạo. Hệ thống ghi mức Bloom và CLO để giảng viên có thể kiểm tra độ bao phủ của ma trận. Khi gắn nhãn, cần đọc nhiệm vụ thực tế mà sinh viên phải thực hiện. Động từ trong thân câu chỉ là một dấu hiệu ban đầu.
+Liên kết I/R/M diễn tả vai trò của học phần trong tiến trình phát triển năng lực: giới thiệu, củng cố và làm chủ. Giá trị này được dùng theo ma trận đã duyệt. Điểm đóng góp vào phép tính lấy từ điểm minh chứng và kế hoạch đo, với cách tổng hợp trình bày ở Chương 3.
+# 1.3. Phân tích câu hỏi và độ tin cậy
+Quaigrain và Arhin (2017) minh họa cách dùng thống kê câu hỏi và độ tin cậy để xem xét một đề do giảng viên xây dựng. Trong hệ thống, độ khó p là trung bình phần điểm nhận được trên số lượt thực sự gặp câu hỏi. Với câu đúng/sai, p bằng tỷ lệ trả lời đúng. Vì vậy p cao biểu thị câu dễ hơn trong tập dữ liệu đang phân tích.
+Độ phân biệt DI bằng mức điểm chuẩn hóa trung bình của nhóm trên trừ nhóm dưới. Kelley (1939) là nguồn của quy tắc chọn hai nhóm cực trị 27% trong điều kiện nghiên cứu của ông. Mã chọn ⌈0,27 × n⌉ lượt mỗi nhóm, có quy tắc xử lý đồng điểm và để thiếu DI nếu một nhóm không gặp câu hỏi. Với cỡ mẫu rất nhỏ hoặc đề trộn câu, giảng viên cần đọc thêm số lượt của từng nhóm trước khi kết luận.
+KR-20 áp dụng cho ma trận điểm nhị phân (Kuder & Richardson, 1937). Hệ thống có thêm hệ số alpha cho dữ liệu điểm theo câu. Nếu có ít hơn hai câu, ít hơn hai lượt hoặc phương sai điểm tổng bằng 0, hàm trả về thiếu thống kê. Với đề rút câu, cách xử lý ô thiếu ảnh hưởng phép đo, nên cần đọc cùng cấu hình đề và số lượt quan sát.
+# 1.4. Moodle và điểm tích hợp
+Moodle Quiz quản lý hoạt động kiểm tra và cài đặt làm bài (Moodle, n.d.-d). Moodle XML là định dạng dùng để trao đổi câu hỏi (Moodle, n.d.-c). Dự án dùng plugin cục bộ và các hàm dịch vụ để nối hai hệ thống (Moodle, n.d.-a, n.d.-b). Các quy tắc tính CLO, chọn minh chứng và tổng hợp PI/PLO là nghiệp vụ do hệ thống của đề tài cài đặt.
+# 1.5. Tìm kiếm học liệu theo từ khóa và theo nghĩa
+BM25 xếp hạng theo từ xuất hiện trong truy vấn, độ hiếm của từ, tần suất và độ dài đoạn (Robertson & Zaragoza, 2009). Nhánh này thích hợp khi câu hỏi và tài liệu chia sẻ thuật ngữ hoặc mã kỹ thuật. Nhánh ngữ nghĩa biểu diễn truy vấn và đoạn bằng vectơ rồi tính cosine. Sentence-BERT cung cấp cơ sở dùng vectơ câu và cosine (Reimers & Gurevych, 2019). Mô hình cấu hình trong mã là paraphrase-multilingual-MiniLM-L12-v2, có thẻ mô hình công khai (Sentence Transformers, n.d.).
+RAG kết hợp bước truy xuất với bước sinh văn bản dựa trên nội dung truy xuất được (Lewis et al., 2020). Trong đề tài, đề xuất trang đọc là một đầu ra có thể sử dụng độc lập. Việc sinh giải thích có nguồn trang là bước sau và phụ thuộc vào mô hình được cấu hình. Công thức hợp nhất thứ hạng nghịch đảo có thể tham khảo từ Cormack et al. (2009). Chương 3 mô tả cụ thể đường chạy sản phẩm, bao gồm nơi công thức này được gọi và nơi chỉ bổ sung ứng viên sau BM25.
+# 1.6. Tiểu kết
+Các nguyên lý trên được chuyển thành ba nhóm quyết định có thể đối chiếu: xác định minh chứng cho chuẩn đầu ra, bảo toàn kết quả khi trao đổi dữ liệu Moodle và gợi ý học liệu có nguồn trang.
+@@02|CHƯƠNG 2. KHẢO SÁT VÀ PHÂN TÍCH YÊU CẦU
+# 2.1. Bài toán nghiệp vụ
+Quy trình bắt đầu từ đề cương, chuẩn đầu ra và kế hoạch đo. Giảng viên xây dựng ngân hàng câu hỏi, tạo đề, tổ chức đánh giá, chọn minh chứng và phân tích. Quản trị viên duy trì dữ liệu chương trình và các chỉ số cần đo. Khi có kết quả, giảng viên cần truy từ một tỷ lệ tổng hợp về bài kiểm tra và phần điểm đã dùng để ra kết luận. Công trình của Phan et al. (2023) cung cấp bối cảnh về tổ chức đo ở cấp chương trình và vai trò của biểu mẫu.
+# 2.2. Tác nhân và phạm vi
+|Tác nhân|Nhiệm vụ chính|Giới hạn thao tác
+|Giảng viên|Quản lý câu hỏi, đề, lớp, điểm, học liệu và kết quả trong phạm vi được phân công|Chỉ thao tác trên đối tượng được cấp quyền
+|Quản trị viên|Quản lý tài khoản, chương trình, học phần, PLO, PI, hồ sơ và kế hoạch đo|Xem trước dữ liệu nhập và xử lý lỗi trước khi xác nhận
+|Sinh viên|Làm bài và tiếp cận kết quả được công bố qua Moodle|Chỉ tiếp cận hồ sơ được cấp quyền
+|Moodle|Tổ chức Quiz, trao đổi danh sách lớp, bài làm và học liệu|Trao đổi theo liên kết khóa học và quyền dịch vụ
+!UseCase/UC_tong_quat.png|Sơ đồ use case tổng quan|Hình mô tả các tác nhân và khối chức năng chính. Phạm vi hiện hành áp dụng theo các yêu cầu được diễn giải trong chương.
+# 2.3. Yêu cầu chức năng
+## 2.3.1. Chuẩn bị đề và tổ chức đánh giá
+Mỗi câu hỏi cần có nội dung, phương án hoặc tiêu chí chấm, học phần và các thuộc tính phục vụ chọn đề. Khi giảng viên nhập từ tệp, hệ thống kiểm tra mã chương và CLO trước khi lưu. Hệ thống kiểm tra độ phủ ma trận và báo thiếu câu ở tổ hợp yêu cầu để giảng viên xử lý.
+Bài kiểm tra được soạn trước, hình thức tổ chức được chọn sau. Với Moodle, giảng viên quyết định thời gian, chế độ xem lại và hai tùy chọn xáo riêng cho câu hỏi và phương án. Với bài giấy, hệ thống sinh mã đề, cho xem trước và in đề, cùng phiếu theo cấu hình. Với đánh giá theo vấn đáp, bài tập lớn hoặc đồ án, giảng viên có thể dùng rubric hoặc nhập điểm theo cấu hình bài.
+!Activity/AD_TongQuan_1_Chuan_bi_va_to_chuc_kiem_tra.png|Hoạt động chuẩn bị và tổ chức kiểm tra|Trình tự nghiệp vụ bắt đầu từ cấu hình học phần và ngân hàng câu hỏi, sau đó mới xác định cách tổ chức.
+## 2.3.2. Thu thập kết quả, rà soát và lập báo cáo
+Với Moodle, kết quả cần giữ được liên hệ giữa lượt làm, câu hỏi thực tế và điểm theo câu. Với bài giấy, người chấm xác nhận phiếu và sửa những trường hợp cần đối soát trước khi phân tích. Với trường hợp làm bù, giảng viên ghi nhận điểm, dấu làm bù và ghi chú khi cần. Một lượt vắng cần phân biệt với một lượt có minh chứng đạt 0 điểm.
+Giảng viên chọn bài đánh giá quá trình và trọng số cho lớp. Điểm cuối kỳ là thành phần riêng. Báo cáo CLO lấy các bài đủ điều kiện theo kế hoạch minh chứng, trong khi điểm quá trình tổng hợp theo danh sách và trọng số của cấu hình lớp.
+!Activity/AD_TongQuan_2_Thu_thap_phan_tich_va_bao_cao.png|Hoạt động thu thập, phân tích và báo cáo|Mỗi nguồn bài làm có bước kiểm tra riêng trước khi đưa vào cùng quy trình phân tích.
+## 2.3.3. Học liệu và ôn tập
+Giảng viên có thể lấy học liệu từ Moodle và đưa học liệu từ ứng dụng sang Moodle. Tệp được kiểm tra định dạng và tình trạng trùng lặp theo luồng nạp. Gợi ý ôn tập tìm trang trong học liệu đã lập chỉ mục của lớp. Bộ lọc độ liên quan ở giai đoạn gợi ý chỉ xét mức phù hợp của trang với câu hỏi.
+# 2.4. Yêu cầu chất lượng và tiêu chí chấp nhận
+|Yêu cầu|Tiêu chí chấp nhận
+|Truy vết|Từ kết quả CLO xác định được bài, câu hỏi và phần điểm minh chứng
+|Phân quyền|Máy chủ kiểm tra vai trò và phạm vi lớp trước khi đọc hoặc đổi dữ liệu
+|Tính toàn vẹn|Tệp nhập lỗi báo đúng vị trí, ánh xạ ngoài phạm vi chương trình được kiểm tra
+|Khả dụng|Các bảng rộng cuộn trong khung và người dùng quay lại đúng vị trí sau khi mở hồ sơ sinh viên
+|Khả năng đối chiếu|BM6 theo lớp và theo bài mở được, giữ dòng đơn vị trống và thể hiện số liệu minh chứng
+# 2.5. Tiểu kết
+Luồng đánh giá được tách thành chuẩn bị, tổ chức, thu thập, phân tích và cải tiến. Sự phân tách này giúp xác định rõ dữ liệu đầu vào và điều kiện chấp nhận của từng bước trước khi thiết kế.
+@@03|CHƯƠNG 3. THIẾT KẾ HỆ THỐNG
+# 3.1. Kiến trúc tổng thể
+Ứng dụng web dùng React cho giao diện, FastAPI cho các thao tác nghiệp vụ và MySQL cho dữ liệu. Moodle tổ chức Quiz và cung cấp các điểm tích hợp. Plugin local_clo thực hiện chức năng bổ sung ở phía Moodle thông qua các dịch vụ được công bố. Cấu trúc plugin và dịch vụ bám theo tài liệu kỹ thuật Moodle 4.5 (Moodle, n.d.-a, n.d.-b).
+Giao diện gửi yêu cầu đến API; API kiểm tra phiên, vai trò và quyền trên đối tượng trước khi truy cập dữ liệu. Kết quả từ Moodle đi qua bước ánh xạ sang lớp, bài, người học và câu hỏi trong ứng dụng. Việc tính điểm và lập báo cáo dùng dữ liệu đã ánh xạ để có thể truy ngược từng minh chứng.
+# 3.2. Cơ sở dữ liệu
+Các nhóm dữ liệu chính gồm chương trình và chuẩn đầu ra, lớp học phần, ngân hàng câu hỏi, cấu hình bài, lượt làm, kết quả phân tích, rubric và học liệu. Khóa của lớp xác định phạm vi nghiệp vụ. Khi một học phần dùng chung nhiều chương trình, liên kết CLO–PI được xác định trong từng chương trình và danh sách sinh viên phải được lọc theo chương trình tương ứng.
+!CSDL/ERD_1_CTDT_CDR_hoc_phan.png|Thực thể chương trình đào tạo, chuẩn đầu ra và học phần|Đọc sơ đồ cùng quy tắc kế hoạch đo. Ánh xạ CLO–PI xác định đường đóng góp, còn kế hoạch chỉ định minh chứng và chỉ tiêu.
+!CSDL/CSDL_TongQuan_11_nhom.png|Phân nhóm dữ liệu toàn hệ thống|Sơ đồ phân nhóm hỗ trợ tra cứu trách nhiệm dữ liệu. Các quan hệ chi tiết được thể hiện ở phụ lục sơ đồ được chọn.
+# 3.3. Thiết kế bài kiểm tra và đồng bộ
+## 3.3.1. Ma trận, mã đề và bài trên Moodle
+Ma trận xác định số câu theo tổ hợp thuộc tính đã chọn. Chọn đủ câu trong đúng phạm vi được ưu tiên trước các tiêu chí chất lượng và hạn chế lặp. Sau khi hoàn tất đề, giảng viên có thể phát hành Quiz hoặc chuẩn bị bản in. Hai tùy chọn xáo thứ tự câu và xáo phương án được chuyển độc lập sang Moodle. Nhánh đề giấy duy trì bảng ánh xạ từ mã đề và vị trí ô trả lời về câu hỏi, phương án gốc.
+!Sequence/SD_UC-02a_To_chuc_kiem_tra_truc_tuyen_tren_Moodle_Quiz.png|Tuần tự phát hành đề lên Moodle Quiz|Đường gọi dịch vụ được kích hoạt sau khi giảng viên đã có đề và chọn cấu hình phát hành.
+!Sequence/SD_UC-02b_To_chuc_kiem_tra_tren_giay.png|Tuần tự chuẩn bị đề và phiếu thi giấy|Cần bảo toàn mã đề khi in, nhận dạng và đối chiếu đáp án.
+## 3.3.2. Thu kết quả trực tuyến và chấm phiếu
+Kết quả Moodle được quy về định danh câu hỏi và đáp án gốc để bảo toàn minh chứng khi người học gặp thứ tự khác nhau. Ứng dụng dùng liên kết bài kiểm tra và Quiz, sau đó ánh xạ dữ liệu theo lượt làm. Kết quả chấm phiếu giấy đi qua bước nhận dạng ô tô và soát thủ công, rồi chuyển vào cùng mô hình điểm theo câu.
+OMR dùng hai mốc trong mã. FILL_MIN = 0,30 yêu cầu tỷ lệ tô tối thiểu; FILL_GAP = 0,18 yêu cầu tỷ lệ của ô vượt nền tham chiếu một khoảng đủ lớn. Hai điều kiện giúp tránh nhận vết mờ làm đáp án. Đây là thông số của bộ nhận dạng trong dự án, cần đọc cùng mẫu phiếu và điều kiện quét.
+!Sequence/SD_UC-03_Dong_bo_bai_lam_tu_Moodle_va_phan_tich.png|Tuần tự thu bài từ Moodle và phân tích|Dữ liệu lượt làm đã ánh xạ được dùng làm đầu vào cho tính điểm và thống kê.
+# 3.4. Công thức và quy tắc đo lường
+## 3.4.1. Tính CLO theo sinh viên
+Với sinh viên s và CLO c, eᵢ là điểm nhận được ở câu i, mᵢ là điểm tối đa, wᵢc là trọng số gắn câu vào CLO. Mẫu số tính trên những câu dùng làm minh chứng trong lượt làm tương ứng.
+=Điểm CLO(s,c) = 100 × Σᵢ(eᵢ × wᵢc) / Σᵢ(mᵢ × wᵢc)
+Nếu mẫu số bằng 0, lượt đó không tạo kết quả CLO. Ví dụ, hai câu đóng góp 1 và 0,5 điểm tối đa, sinh viên nhận 0,75 và 0,25 điểm. Tỷ lệ CLO là 100 × 1/1,5 = 66,67%. Sinh viên đạt nếu ngưỡng áp dụng là 60%. Việc so ngưỡng dùng điểm trước khi làm tròn để tránh kết luận sai ở giá trị sát biên.
+## 3.4.2. Từ minh chứng lên lớp, PI và PLO
+= Tỷ lệ đạt = 100 × Tổng số lượt đạt / Tổng số lượt có minh chứng
+Tỷ lệ lớp so với chỉ tiêu của CLO hoặc môn. Khi nhiều nhóm có mẫu khác nhau, cộng tử và mẫu trước khi chia để giữ đúng tỷ trọng. Ví dụ, 8/10 và 18/30 cho kết quả (8 + 18)/(10 + 30) = 65%; lấy trung bình hai tỷ lệ sẽ cho 70% và làm lệch trọng số.
+PI chọn CLO theo kế hoạch hoặc ánh xạ liên quan khi kế hoạch không liệt kê CLO. Các đóng góp có minh chứng của cùng sinh viên được cộng trước khi xác định đạt PI trong kế hoạch. PLO theo năm học cộng số lượt đạt và số lượt có minh chứng từ các kết quả PI thuộc năm đó. Vì một người có thể góp ở nhiều PI, mẫu số PLO là lượt đo theo PI.
+## 3.4.3. Ngưỡng cá nhân, chỉ tiêu lớp và điểm quá trình
+Mã có ngưỡng cá nhân mặc định 60% và chỉ tiêu CLO mặc định 70%. Các mốc này dùng khi dữ liệu cấu hình phù hợp chưa cung cấp giá trị khác. Báo cáo phải hiển thị chỉ tiêu thực tế của kế hoạch, ví dụ 75% trong BM6b minh họa ở Chương 4. Giá trị 60% trả lời câu hỏi một sinh viên có đạt CLO hay không; chỉ tiêu 70% hoặc 75% trả lời lớp có đủ tỷ lệ sinh viên đạt hay không.
+Điểm quá trình dùng danh sách bài đã chọn, mỗi điểm quy về thang 10 rồi nhân trọng số phần trăm. Ví dụ ba thành phần 8, 9 và 7 điểm, với trọng số 30%, 40% và 30%, cho 8,1 điểm. Mã yêu cầu ít nhất ba thành phần nếu học phần từ hai tín chỉ, và ít nhất một thành phần nếu dưới hai tín chỉ. Bài vắng hoặc thiếu điểm được đánh dấu và kết quả quá trình để trống đến khi đủ các thành phần đã chọn. Rubric xác định điểm qua mức của từng tiêu chí. Tổng hợp điểm quá trình, tính điểm cuối kỳ và kết luận CLO phục vụ ba mục đích nghiệp vụ riêng.
+# 3.5. Học liệu và gợi ý ôn tập
+## 3.5.1. Luồng nạp học liệu
+Học liệu được lấy từ Moodle hoặc tải lên ứng dụng để đồng bộ qua Moodle. Tệp Office phù hợp được chuyển thành PDF để gắn số trang ổn định. Khi cần, OCR bổ sung phần chữ từ ảnh. Các đoạn giữ liên kết tài liệu, trang và vị trí. Chỉ mục từ khóa và vectơ được lập từ các đoạn. Kiểm tra tệp và cảnh báo trùng lặp nằm ở luồng nạp.
+!Activity/AD_UC-13_Quan_ly_hoc_lieu_va_doi_chieu_de_voi_hoc_lieu.png|Hoạt động nạp học liệu và duyệt gợi ý ôn tập|Hình thể hiện hai hướng đồng bộ và thao tác duyệt gợi ý. Chỉ kiểm tra định dạng tệp, trùng nội dung và độ liên quan của trang với câu hỏi trong các bước tương ứng.
+## 3.5.2. Nhánh BM25
+|Bước|Đầu vào|Kết quả
+|Tạo truy vấn|Thân câu và phương án đúng|Các từ và cụm từ cần truy xuất
+|Tính BM25|Truy vấn và chỉ mục từ khóa của lớp|Tối đa 30 ứng viên từ khóa theo thứ hạng
+|Dự phòng bằng từ khóa|Ứng viên hợp lệ khi thiếu điểm ngữ nghĩa|Trang đầu cần ít nhất 2 từ đơn phù hợp và các trang giữ lại đạt tối thiểu 0,60 điểm BM25 của trang đầu
+Ghi chú. Bảng mô tả nhánh từ khóa theo mã tại mốc 051f7bf6a. Nền tảng lý thuyết BM25 xem Robertson và Zaragoza (2009).
+## 3.5.3. Nhánh MiniLM và điểm hợp luồng
+|Bước|Đầu vào|Kết quả
+|Mã hóa|Cùng truy vấn và các đoạn học liệu đã có vectơ|Vectơ truy vấn và điểm cosine
+|Bổ sung ứng viên|Danh sách BM25 và kết quả tìm vectơ|Giữ thứ tự BM25, nối ứng viên vectơ chưa có rồi cắt ở độ sâu 30
+|Gom trang và lọc|Ứng viên còn hiệu lực, sau loại trùng và trang bị bác|Tối đa 3 trang ứng viên. Nếu có cosine, điểm cao nhất phải đạt mốc 0,55 và khoảng cách giữ trang mặc định là 0,15
+Hai nhánh sử dụng cùng truy vấn. Mã gọi BM25 rồi gọi truy hồi vectơ, sau đó đánh giá lại ngữ nghĩa trên các đoạn còn hiệu lực. Nếu danh sách từ khóa đã đủ 30 mục, phần nối không thêm được ứng viên mới nhưng cosine vẫn có thể được dùng để lọc. Công thức RRF có ở luồng xếp hạng từ khóa với truy vấn phương án sai khi được truyền vào. Luồng gợi ý đang mô tả gọi hàm xếp hạng mà không truyền phương án sai, nên phép hợp này không phải RRF giữa BM25 và MiniLM (Cormack et al., 2009; Sentence Transformers, n.d.).
+## 3.5.4. Từ trang gợi ý đến lời giải thích
+Kết quả hiển thị tên tài liệu, trang, đoạn trích và trạng thái duyệt của giảng viên. Trang bị bác được loại khỏi lượt gợi ý sau. Khi dịch vụ sinh văn bản sẵn sàng, giảng viên có thể yêu cầu giải thích dựa trên trang đã tìm và duyệt lại nội dung. Ngưỡng truy hồi là cấu hình của sản phẩm, cần kiểm chứng theo tập truy vấn thật của từng môn trước khi thay đổi.
+# 3.6. Tiểu kết
+Kiến trúc liên kết quyền truy cập, dữ liệu minh chứng và báo cáo. Việc tách nhánh tìm kiếm, tổ chức đề và tổng hợp chuẩn đầu ra giúp kiểm chứng từng quyết định bằng đúng loại dữ liệu.
+@@04|CHƯƠNG 4. CÀI ĐẶT, TRIỂN KHAI VÀ KIỂM CHỨNG
+# 4.1. Thành phần triển khai
+Mã ứng dụng gồm frontend React, API FastAPI, dịch vụ nghiệp vụ và lớp truy cập MySQL. Moodle duy trì khóa học và Quiz. Plugin local_clo cung cấp các điểm tích hợp bổ sung. Docker dựng và chạy ứng dụng theo môi trường triển khai, còn các thử nghiệm hồi quy dùng cơ sở dữ liệu cô lập để giữ dữ liệu vận hành ổn định.
+|Khu vực mã|Phần cần đối chiếu
+|backend/app/services/analysis.py và results.py|Điểm CLO, thống kê câu hỏi, tổng hợp PI/PLO
+|backend/app/services/process_grades.py và services/omr.py|Điểm quá trình và nhận dạng phiếu
+|backend/app/services/rag/|Tách đoạn, lập chỉ mục, tìm kiếm, lọc và gom trang
+|backend/app/services/reports_excel.py|Các trang BM6 của lớp và bảng minh chứng theo bài
+|frontend/src và plugin Moodle|Giao diện, luồng phát hành, đồng bộ và công bố kết quả
+# 4.2. Giao diện và luồng sử dụng
+Trong trang lớp, giảng viên có thể mở danh sách bài kiểm tra, điểm quá trình, sinh viên, học liệu, chuẩn đầu ra và ôn tập. Chuẩn đầu ra và ôn tập dùng chung khung trang lớp. Khi xem hồ sơ rồi quay lại danh sách, hệ thống đưa người dùng trở về dòng đã mở. Giao diện xuất BM6 đặt gần kết quả của lớp hoặc bài để người dùng biết dữ liệu lấy từ phạm vi nào.
+!@4.4|Trang lớp và các mục nghiệp vụ|Ảnh giao diện được chụp ở bản d668e14d9. Commit 051f7bf6a chỉ thay phần xuất BM6 và ca kiểm thử liên quan.
+!@4.5|Quản lý học liệu trong phạm vi lớp|Moodle và ứng dụng đồng bộ học liệu theo lớp. Người dùng xem trạng thái nạp và kiểm tra kết quả tìm trang.
+# 4.3. Kiểm thử và kết quả
+|Phạm vi|Kết quả ghi nhận|Bối cảnh
+|Playwright|37/37 ca, gồm 12 ca Moodle|Các lượt cô lập trước phát hành ghi trong báo cáo v47
+|Frontend|9/9 ca|Lượt kiểm thử frontend trước phát hành
+|Migration và hồi quy|48/48 ca|MySQL 8.4.3 cô lập
+|Dữ liệu ánh xạ|41/41 đúng mức và nguồn, gồm 6 I, 30 R, 5 M|Truy vấn hậu kiểm ở mốc ffd7c568e
+|Giao diện bảng|6/6 tổ hợp vai trò và kích thước|Hậu kiểm Chromium bản d668e14d9 tại 1440, 390 và 320 px
+|Xuất BM6|3/3 ca|MySQL cô lập với bản sửa xuất Excel
+|BM6 từ VM|15/15 trang của lớp và 6/6 trang theo bài có dòng đơn vị trống|Hậu kiểm trực tiếp bản 051f7bf6a, lớp DAWH430784_01 và bài #4
+Các lượt trên trả lời các câu hỏi ở phạm vi khác nhau. Số 41/41 mô tả ánh xạ đã duyệt tại mốc ffd7c568e. Bản 051f7bf6a sửa việc xuất BM6 và được kiểm tra bằng SHA của mã trong container, phản hồi health và hai tệp Excel tải trực tiếp.
+# 4.4. Truy vết từ biểu mẫu Excel
+BM6 theo lớp gồm kế hoạch đánh giá, kết quả CLO và các trang minh chứng. BM6c theo bài phản ánh riêng bài được chọn, có thể hiển thị một CLO đo trong bài dù bài đó không được chọn làm minh chứng chính thức ở BM6b.
+!@G.68|Kế hoạch đánh giá CLO trong Excel BM6|Dữ liệu thử, dòng đơn vị dưới tên trường được chừa trống để điền theo biểu mẫu được duyệt.
+!@G.69|Kết quả tổng hợp CLO trong Excel BM6|Dữ liệu thử có 143/190 lượt đạt, tương ứng 75,26%, lớn hơn chỉ tiêu minh họa 75%.
+!@G.70|Minh chứng CLO từ nhiều bài|Dữ liệu thử cho thấy cách giữ các khối điểm theo từng bài để đối chiếu.
+!@G.71|Trang tổng hợp CLO theo một bài kiểm tra|Dữ liệu thử ghi 33/38 và 31/38 cho hai CLO đo trong bài. Cột sử dụng cho BM6b cho biết minh chứng nào được đưa vào kết quả tổng hợp.
+!@G.72|Trang minh chứng chi tiết theo một bài kiểm tra|Dữ liệu thử minh họa điểm ở phần câu hỏi của CLO và điểm bài thi quy về thang 10.
+# 4.5. Kiểm chứng học liệu, ngưỡng và giới hạn
+Đánh giá truy hồi cần có truy vấn, trang tham chiếu và tiêu chí chấm trước khi chạy. Top-1 xem trang đầu có đúng hay không. Hit@k xem ít nhất một trang đúng có nằm trong k kết quả đầu hay không. Với truy vấn ngoài phạm vi nội dung, cần theo dõi tỷ lệ gợi ý sai cùng tỷ lệ tìm đúng. Nếu dữ liệu đánh giá được sinh từ chính đoạn văn làm đáp án, kết quả chịu ảnh hưởng của việc trùng từ và cần bổ sung câu hỏi tự nhiên do giảng viên biên soạn.
+Thử nghiệm ở báo cáo v47 theo dõi riêng xử lý trang, OCR, chia đoạn, đánh trùng, truy hồi và nhận dạng phiếu. Các mốc 0,55 cho cosine và 0,60 cho tỷ lệ BM25 giải quyết hai tình huống khác nhau. Khi giảm ngưỡng, hệ thống có thể giữ thêm trang phù hợp lẫn trang sai. Khi tăng ngưỡng, ca diễn đạt khác từ tài liệu có thể mất gợi ý. Cần đọc cả khả năng tìm đúng và tỷ lệ báo nhầm trước khi đổi cấu hình.
+Trong lượt xử lý 13 tài liệu được ghi ở v47, 256 trang tạo 1.579 đoạn. Ở máy Windows dùng để đo MiniLM, cùng bộ mẫu tạo 1.585 đoạn. Báo cáo v47 ghi nhận sự khác biệt theo thư viện đọc PDF. Do đó số đoạn luôn đi kèm môi trường đo.
+|Tập kiểm chứng lịch sử của v47|Kết quả|Cách đọc
+|Bộ mẫu Windows, 24 câu trong phạm vi và 6 câu ngoài phạm vi|Khi dùng cổng cosine 0,55, tỷ lệ gợi ý sai ngoài phạm vi là 17%, so với 100% khi chưa lọc. Hit@3 giảm từ 0,92 ở cấu hình từ khóa xuống 0,67|Ngưỡng giảm gợi ý sai, đồng thời bỏ sót thêm câu có trang phù hợp
+|Bộ tài liệu thật của môn Kho dữ liệu|Cổng ngữ nghĩa vẫn gợi ý nhầm 5/7 câu ngoài phạm vi. Hit@3 dao động 0,47–0,58 qua các cấu hình|Chủ đề liên quan có thể cho cosine cao dù đoạn không giải đáp được câu hỏi
+|Phép thử chia đoạn, 115 truy vấn tổng hợp|Top-1 khoảng 0,92–0,93 khi cỡ mục tiêu nằm trong khoảng 200–800 ký tự|Truy vấn sinh từ đoạn có thể ưu ái khớp từ khóa và cần được thử lại bằng câu hỏi tự nhiên
+Các số liệu này lấy từ mục 4.8 và 4.9 của báo cáo v47. Lượt hậu kiểm 051f7bf6a không đo lại tìm kiếm. Để giải thích ngưỡng, ưu tiên so sánh trong cùng tập thử và dùng đúng mục tiêu của phép đo.
+# 4.6. Hậu kiểm phát hành
+VM chạy commit 051f7bf6a1b919803798b4d782a765dddc647ffd. SHA-256 của dịch vụ xuất Excel trong container trùng với mã nguồn của commit. API health trả HTTP 200. Tệp sao lưu SQL có 23.534.312 byte, có phần đầu MySQL dump, câu lệnh tạo bảng và dấu kết thúc. Hậu kiểm kiểm tra sự hiện diện và cấu trúc tệp. Phục hồi cơ sở dữ liệu là một phép kiểm tra riêng.
+# 4.7. Tiểu kết
+Các phép thử cho thấy chức năng BM6 và chuỗi dữ liệu minh chứng hoạt động trong phạm vi đã đo. Các con số được ghi cùng phiên bản và dữ liệu để người đọc có thể lặp lại đúng điều kiện thử.
+@@05|KẾT LUẬN
+# Kết quả
+Đề tài xây dựng ứng dụng hỗ trợ tổ chức kiểm tra, tích hợp Moodle và tổng hợp minh chứng theo CLO, PI và PLO. Giảng viên có thể tổ chức nhiều hình thức đánh giá, theo dõi điểm và xuất biểu mẫu phục vụ đối chiếu. Kết quả học liệu theo câu hỏi có dẫn trang để giảng viên và người học kiểm tra nội dung được gợi ý.
+# Giới hạn
+Kết quả kiểm chứng phụ thuộc môi trường, đề, số lượng lượt làm và dữ liệu minh chứng. Tỷ lệ truy hồi trên câu thử không đại diện cho mọi học phần. Hậu kiểm VM bản 051f7bf6a tập trung vào phiên bản, xuất BM6 và sự hiện diện, cấu trúc của bản sao SQL.
+# Hướng phát triển
+Thiết lập tập truy vấn và tập câu kiểm thử do nhiều giảng viên đánh giá để hiệu chỉnh ngưỡng trên từng nhóm môn. Bổ sung diễn tập phục hồi và kiểm thử các tình huống lỗi kết nối Moodle để đo thời gian phục hồi và kiểm chứng tính toàn vẹn sau phục hồi.
+@@06|PHỤ LỤC. SƠ ĐỒ VÀ TÀI LIỆU ĐỐI CHIẾU
+# A. Sơ đồ phân rã tác nhân
+Các sơ đồ do nhóm thực hiện, lấy từ thư mục SoDo. Sơ đồ trong chương chính dùng để giải thích quyết định nghiệp vụ. Các hình dưới đây giúp người đọc tra cứu các luồng cần thêm chi tiết. Hình cùng mã use case có thể tồn tại dưới ba dạng: hoạt động, tuần tự và tuần tự hệ thống.
+!UseCase/UC_phan_ra_giang_vien.png|Use case của giảng viên|Phạm vi vai trò được giải thích tại mục 2.2.
+!UseCase/UC_phan_ra_quan_tri.png|Use case của quản trị viên|Đối chiếu quản lý tài khoản, học phần, chương trình và kết quả đo.
+# B. Sơ đồ hỗ trợ kiểm chứng
+!SSD/SSD_UC-04_Thong_ke_bai_kiem_tra_va_do_CDR_mon_hoc_BM6.png|Tuần tự hệ thống khi thống kê bài và xuất BM6|Xem công thức ở mục 3.4 và kết quả kiểm chứng ở mục 4.4.
+!Sequence/SD_UC-03b_Cham_phieu_bai_giay_OMR.png|Tuần tự xử lý phiếu giấy|Lưu ý bước soát kết quả trước khi dùng làm minh chứng.
+!SSD/SSD_UC-16_Cham_theo_rubric_va_nhap_diem_thu_cong.png|Tuần tự hệ thống cho chấm rubric và nhập điểm|Chọn chức năng theo cấu hình của bài đánh giá.
+!Sequence/SD_UC-18_Ghi_nhan_hanh_dong_cai_tien.png|Tuần tự ghi nhận hành động cải tiến|Hồ sơ cải tiến nối kết quả đo với hành động và đánh giá lại.
+# C. Tài liệu nội bộ và khả năng tái kiểm
+|Minh chứng|Vị trí và cách truy đối chiếu
+|Nguồn biểu mẫu|Thư mục nguon_tham_khao. BM06a_d.xlsx, BM03b_c.xlsx, BM2_KTDL.docx và Phan_cong_danh_gia_PIs.xlsx
+|Đề cương và chương trình|Các thư mục DECUONGCHITIET, ĐỀ CƯƠNG và CTĐT
+|Danh sách ánh xạ|SQL/clo_pi_approved_2026.json và KiemThu/DOI_CHIEU_41_CLO_PI.csv trong gói NopBai 051f7bf6a
+|Hồ sơ hậu kiểm|KiemThu/KET_QUA.md trong gói NopBai 051f7bf6a và ghi nhận tương ứng trong HANDOFF.md
+|Báo cáo mẫu|Report.pdf được tham khảo về cách bố trí chương, danh mục và trình bày hình
+Các biểu mẫu và hồ sơ nội bộ được ghi theo tên tệp để tiện đối chiếu trong bộ dự án. Tài liệu học thuật và tài liệu kỹ thuật công khai được trích theo tác giả–năm và có đường dẫn ở cuối chương.

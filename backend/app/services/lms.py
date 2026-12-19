@@ -70,6 +70,14 @@ def site_info() -> dict:
     return call("core_webservice_get_site_info")
 
 
+def delete_exam_activity(exam: Exam, course_id: int) -> dict:
+    result = call("local_clo_delete_exam_activity", {"examref": exam.id, "courseid": course_id,
+                  "quizid": exam.moodle_quiz_id or 0, "offlinequizid": exam.moodle_offlinequiz_id or 0})
+    if not isinstance(result, dict):
+        raise MoodleWSError("Phản hồi xóa bài từ Moodle không hợp lệ")
+    return result
+
+
 def create_quiz(db: Session, exam: Exam, moodle_course_id: int, *, shuffle_questions: bool = False, shuffle_answers: bool = True) -> dict:
     xml = xml_export.exam_to_moodle_xml(exam)
     res = call("local_clo_create_quiz", {

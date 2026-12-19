@@ -110,6 +110,7 @@ export default function App() {
       <Route path="clo" element={<CloResults />} />
       <Route path="remedial" element={<Remedial />} />
       <Route path="students/:sid" element={<StudentProfile />} />
+      <Route path="exams/:examId" element={<ExamDetail embedded />} />
     </Route>
     <Route path="/sections/:id/stats" element={<ClassStats />} />
     <Route path="/questions" element={<QuestionBank />} />

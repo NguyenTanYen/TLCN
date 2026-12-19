@@ -27,11 +27,13 @@ export default function SectionDetail() {
   const [sp] = useSearchParams()
   const { key: locationKey, pathname } = useLocation()
   const profile = useMatch('/sections/:id/students/:sid')
+  const examDetail = useMatch('/sections/:id/exams/:examId')
   const sectionUrl = `/sections/${id}`
   const child = profile ? 'students' : pathname.split('/')[3]
   const tab = child || (['materials', 'students', 'process-grades'].includes(sp.get('tab')) ? sp.get('tab') : 'exams')
   const tabs = useRef(null)
   const restored = useRef(null)
+  const examOrigin = useRef(null)
   const [studentOrigin, setStudentOrigin] = useState(null)
   const [creating, setCreating] = useState(false)
   const [assigning, setAssigning] = useState(false)
@@ -46,6 +48,20 @@ export default function SectionDetail() {
   const listOrigin = savedOrigin?.locationKey === locationKey ? savedOrigin : null
   const returningStudent = listOrigin?.studentId || sp.get('student')
   const showStudents = !child && tab === 'students'
+  const showExams = !child && tab === 'exams'
+
+  useLayoutEffect(() => {
+    if (!showExams || !exams.data || examOrigin.current?.sectionId !== id) return
+    const origin = examOrigin.current
+    const frame = requestAnimationFrame(() => {
+      examOrigin.current = null
+      const row = document.getElementById(`section-exam-${origin.examId}`)
+      if (!row) return
+      row.querySelector(origin.link)?.focus({ preventScroll: true })
+      window.scrollBy({ top: row.getBoundingClientRect().top - origin.top, behavior: 'instant' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [id, showExams, exams.data])
 
   useLayoutEffect(() => {
     if (!child) return
@@ -88,6 +104,11 @@ export default function SectionDetail() {
   const rememberStudent = (event, row, studentId, action = false) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     setStudentOrigin({ sectionId: id, locationKey, studentId: String(studentId), top: row.getBoundingClientRect().top, left: row.closest('.card-b').scrollLeft, action })
+  }
+
+  const rememberExam = (event, examId, link) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    examOrigin.current = { sectionId: id, examId, link, top: event.currentTarget.closest('tr').getBoundingClientRect().top }
   }
 
   const importStudents = async file => {
@@ -145,27 +166,35 @@ export default function SectionDetail() {
         </nav>
       </header>
       {!child && <PageHelp id="section"><p>Mở một bài kiểm tra để phát hành hoặc xử lý bài làm. Trong <b>Kết quả</b> của bài, giảng viên có thể phân tích và công bố điểm.</p></PageHelp>}
-      <Outlet context={{ section: cs, exams: ex, studentOrigin: savedOrigin }} />
+      {examDetail && <div className="section-profile-back">
+        <Link className="btn sm" to={sectionUrl} replace onClick={() => exams.reload()}>← Về danh sách bài kiểm tra</Link>
+      </div>}
+      <Outlet context={{ section: cs, exams: ex, studentOrigin: savedOrigin, reloadExams: exams.reload }} />
       {tab === 'process-grades' && <ProcessGrades key={id} sectionId={id} readOnly={isAdmin} />}
-      {tab === 'exams' && <Card>
-        <Loading {...exams} />
+      {showExams && <Card title="Danh sách bài kiểm tra">
+        <Loading error={exams.error} loading={exams.loading && !exams.data} />
         {exams.data && !ex.length ? <div className="empty"><p>Lớp chưa có bài kiểm tra.</p>
           {!isAdmin && <button className="btn primary" onClick={() => setCreating(true)}>Tạo bài kiểm tra đầu tiên</button>}</div>
-        : <table className="tbl section-exams">
-          <thead><tr><th>Bài kiểm tra</th><th className="num-c">Số câu</th><th className="num-c">Bài làm</th><th>Trạng thái</th><th className="act exam-next-desktop">Bước tiếp theo</th></tr></thead>
+        : <table className="tbl section-exams" aria-label="Danh sách bài kiểm tra">
+          <thead><tr><th>Bài kiểm tra</th><th className="num-c">Số câu</th><th className="num-c">Bài làm</th><th>Trạng thái</th><th className="act">Thao tác</th></tr></thead>
           <tbody>{ex.map(e => { const [label, cls] = nextStep(e)
             const [publishLabel, publishTone] = publicationStatus(e)
-            return <tr key={e.id}>
-              <td><Link to={`/exams/${e.id}`}><b>{e.exam_title}</b></Link>
-                <div className="muted small">#{e.id} · {TYPE_VI[e.exam_type]} · {ASSESS_VI[e.assessment_type]}{e.exam_date ? ` · ${e.exam_date}` : ''}{e.source_exam_id ? ` · giao từ đề #${e.source_exam_id}` : ''}</div>
-                <div className="exam-next-mobile"><Link className={cls} to={`/exams/${e.id}`}>{label}</Link></div></td>
-              <td className="num-c">{e.questions.length}</td><td className="num-c">{e.n_attempts} dự thi · {e.n_absent} vắng</td>
-              <td><Badge tone={e.status === 'Analyzed' ? 'green' : e.status === 'Draft' ? 'gray' : 'blue'}>{STATUS_VI[e.status]}</Badge>
+            const to = `${sectionUrl}/exams/${e.id}`
+            return <tr key={e.id} id={`section-exam-${e.id}`}>
+              <td className="section-exam-name"><Link className="section-exam-title" to={`${to}?step=exam`}
+                onClick={event => rememberExam(event, e.id, '.section-exam-title')}>{e.exam_title}</Link>
+                <div className="section-exam-meta muted small"><span>{TYPE_VI[e.exam_type]}</span><span>{ASSESS_VI[e.assessment_type]}</span>{e.exam_date && <span>{e.exam_date}</span>}</div>
+                {e.source_exam_id && <div className="muted small">Giao từ đề #{e.source_exam_id}</div>}</td>
+              <td className="num-c section-exam-count">{e.questions.length}<span className="section-exam-mobile-label"> câu</span></td>
+              <td className="num-c section-exam-attempts">{e.n_attempts} dự thi · {e.n_absent} vắng</td>
+              <td className="section-exam-state"><div className="section-exam-badges"><Badge tone={e.status === 'Analyzed' ? 'green' : e.status === 'Draft' ? 'gray' : 'blue'}>{STATUS_VI[e.status]}</Badge>
                 {e.moodle_missing && <span title="Quiz của bài này đã bị xóa trên Moodle: không đồng bộ được. Bài chưa có kết quả có thể xóa; bài đã có kết quả được giữ lại."><Badge tone="red">Quiz đã bị xóa trên Moodle</Badge></span>}
                 {(e.publish_flag || e.moodle_results_state === 'failed') && <Badge tone={publishTone}>{publishLabel}</Badge>}
-                {!e.counts_for_clo && <span title="Không gộp vào kết quả CLO của lớp"><Badge>Không tính vào kết quả</Badge></span>}
-                {e.timing_alerts?.n_warning > 0 && <Link to={`/exams/${e.id}?tab=timing`} title="Lượt làm bài có dấu hiệu bất thường (thời gian làm bài)"><Badge tone="red">⚠ {e.timing_alerts.n_warning} cảnh báo</Badge></Link>}</td>
-              <td className="act exam-next-desktop"><Link className={cls} to={`/exams/${e.id}`}>{label}</Link></td>
+                {!e.counts_for_clo && <Badge>Không tính CLO</Badge>}
+                {e.timing_alerts?.n_warning > 0 && <Link className="section-exam-timing" to={`${to}?step=results&view=timing`}
+                  onClick={event => rememberExam(event, e.id, '.section-exam-timing')}><Badge tone="red">{e.timing_alerts.n_warning} cảnh báo thời gian</Badge></Link>}</div></td>
+              <td className="act section-exam-action"><Link className={cls} to={to}
+                onClick={event => rememberExam(event, e.id, '.section-exam-action a')}>{label}</Link></td>
             </tr> })}
           </tbody>
         </table>}

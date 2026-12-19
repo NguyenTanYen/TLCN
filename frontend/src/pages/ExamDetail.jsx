@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { PageHelp } from '../components/Help'
 import { Histogram, ItemScatter } from '../components/ChartKit'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { api, auth, coursesLabel, fmtNum, fmtPct } from '../api'
 import { C } from '../charts'
 import { Achieved, ActionButton, Badge, Card, Crumbs, Field, Flow, Loading, Modal, Stat, diClass, pClass, publicationStatus, useToast } from '../components/ui'
@@ -85,18 +85,34 @@ function QuizTimes({ e, onDone }) {
   </section>
 }
 
-export default function ExamDetail() {
-  const { id } = useParams()
+export default function ExamDetail({ embedded = false }) {
+  const { id, examId } = useParams()
+  const selectedId = embedded ? examId : id
+  return <ExamDetailContent key={selectedId} id={selectedId} sectionId={embedded ? id : null} />
+}
+
+function ExamDetailContent({ id, sectionId }) {
   const exam = useApi(`/api/exams/${id}`)
   const [sp, setSp] = useSearchParams()
   const nav = useNavigate()
+  const sectionContext = useOutletContext()
   const [copy, setCopy] = useState(false)
   const [paperRevision, setPaperRevision] = useState(0)
   const toast = useToast()
   const [sending, setSending] = useState(false)
   const e = exam.data
   if (!e) return <Loading {...exam} />
+  if (sectionId && String(e.class_section_id) !== sectionId) return <Navigate to={`/exams/${id}`} replace />
   if (e.is_template) return <ExamTemplate e={e} reload={exam.reload} />
+  const Heading = sectionId ? 'h2' : 'h1'
+  const linked = Boolean(e.moodle_quiz_id || e.moodle_offlinequiz_id)
+  const canDelete = !isAdmin() && !e.n_attempts && !e.n_absent
+  const deleteExam = async () => {
+    const result = await api.del(`/api/exams/${e.id}`)
+    sectionContext?.reloadExams()
+    nav(`/sections/${e.class_section_id}`, { replace: true })
+    return result
+  }
   const analyzed = e.status === 'Analyzed'
   const manual = e.exam_type === 'manual', paper = e.exam_type === 'paper'
   const unassigned = e.exam_type === 'unassigned'
@@ -122,7 +138,7 @@ export default function ExamDetail() {
       return
     }
     const { copies } = await api.post(`/api/exams/${e.id}/copy`, { class_section_ids: [e.class_section_id], exam_type: 'paper' })
-    nav(`/exams/${copies[0].exam_id}?print=1`)
+    nav(`${sectionId ? `/sections/${sectionId}` : ''}/exams/${copies[0].exam_id}?print=1`)
   }
   const nClo = new Set(e.questions.flatMap(q => (q.clos || '').split(', ').filter(Boolean))).size
   const steps = [
@@ -160,11 +176,11 @@ export default function ExamDetail() {
   </div>
   return (
     <>
-      <div className="page-h">
-        <div><Crumbs items={[['/courses', coursesLabel()], [`/courses/${e.course_id}`, e.course_code], [`/sections/${e.class_section_id}`, e.section_code], [null, `Bài kiểm tra #${e.id}`]]} />
-          <h1>{e.exam_title} {e.parent_exam_id && <Badge tone="amber">Ôn tập</Badge>}</h1>
-          <p className="muted">{e.course_code} – {e.course_name} · {e.semester} · {TYPE_VI[e.exam_type]} ·
-            loại đánh giá {e.assessment_type === 'final' ? 'Cuối kỳ' : 'Quá trình'} · {e.questions.length} {manual ? 'câu/ý' : 'câu'} · thang điểm {e.max_score}
+      <div className={`page-h${sectionId ? ' section-exam-header' : ''}`}>
+        <div>{!sectionId && <Crumbs items={[['/courses', coursesLabel()], [`/courses/${e.course_id}`, e.course_code], [`/sections/${e.class_section_id}`, e.section_code], [null, `Bài kiểm tra #${e.id}`]]} />}
+          <Heading>{e.exam_title} {e.parent_exam_id && <Badge tone="amber">Ôn tập</Badge>}</Heading>
+          <p className="muted">{!sectionId && `${e.course_code} – ${e.course_name} · ${e.semester} · `}{TYPE_VI[e.exam_type]} ·
+            {e.assessment_type === 'final' ? 'Cuối kỳ' : 'Quá trình'} · {e.questions.length} {manual ? 'câu/ý' : 'câu'} · thang điểm {e.max_score}
             {e.target_students ? ` · dành cho ${e.target_students.split(',').length} SV` : ''}</p></div>
         <div className="row gap wrap">
           {canManagePrint ? <button className="btn" disabled={!e.questions.some(q => !q.is_cancelled)} onClick={() => setPrint(true)}>In đề</button>
@@ -179,7 +195,13 @@ export default function ExamDetail() {
               </div>}
             </PrintExam>}
           {!isAdmin() && !unassigned && <button className="btn" onClick={() => setCopy(true)}>Dùng đề cho lượt thi khác</button>}
-          <button className={`btn ${cur === 'log' ? 'on' : 'ghost'}`} onClick={() => go('log')}>Nhật ký</button></div>
+          <button className={`btn ${cur === 'log' ? 'on' : 'ghost'}`} onClick={() => go('log')}>Nhật ký</button>
+          {canDelete && <ActionButton className="btn danger" confirm={linked
+            ? `Xóa bài “${e.exam_title}” trên hệ thống và Moodle? Moodle sẽ kiểm tra lượt làm trước khi xóa.`
+            : `Xóa bài “${e.exam_title}” trên hệ thống?`}
+            onRun={deleteExam} okMsg={r => r.moodle_status === 'deleted' ? 'Đã xóa bài trên hệ thống và Moodle'
+              : r.moodle_status === 'missing' ? 'Đã xóa bài trên hệ thống. Bài liên kết đã không còn trên Moodle.' : 'Đã xóa bài trên hệ thống'}>Xóa bài KT</ActionButton>}
+        </div>
       </div>
       <PageHelp id="exam"><p>Dùng <b>In đề</b> để xem PDF gốc hoặc mở bản thi giấy. Với bản thi giấy trên hệ thống, tại đây bạn có thể sinh mã đề, chỉnh bố cục và tải phiếu trả lời. Để chấm phiếu, mở <b>Thi giấy</b>. Với bài trực tuyến, vào <b>Phát hành trên Moodle</b> để đưa bài lên Moodle và mở <b>Kết quả</b> để lấy bài làm, phân tích và công bố điểm.</p></PageHelp>
       {e.timing_alerts?.n_warning > 0 && view !== 'timing' && <div className="alert amber row gap wrap">
@@ -187,7 +209,7 @@ export default function ExamDetail() {
         <span className="grow" /><button className="btn sm" onClick={() => go('results', 'timing')}>Xem thời gian làm bài</button></div>}
       <Flow steps={steps.filter(Boolean).map(s => ({ tab: true, label: s.label, sub: s.sub, done: s.done, on: cur === s.k, onClick: () => go(s.k) }))} />
       {cur === 'exam' && (manual ? (isAdmin() ? <AdminNote e={e} />
-        : <>{e.rubric_id ? <RubricGrades e={e} reload={exam.reload} /> : <ManualGrades e={e} reload={exam.reload} />}<MoreActions e={e} /></>)
+        : e.rubric_id ? <RubricGrades e={e} reload={exam.reload} /> : <ManualGrades e={e} reload={exam.reload} />)
         : <ExamStep e={e} reload={exam.reload} />)}
       {cur === 'release' && (isAdmin() ? <AdminNote e={e} />
         : unassigned ? <FormatPicker e={e} reload={exam.reload} />
@@ -226,15 +248,6 @@ function AdminNote({ e }) {
   </Card>
 }
 
-function MoreActions({ e }) {
-  const nav = useNavigate()
-  const canDel = !isAdmin() && (e.exam_type === 'manual' ? !e.n_attempts : e.status === 'Draft')
-  return <div className="row gap wrap mt">
-    {canDel && <ActionButton className="btn sm danger" confirm={`Xóa bài kiểm tra "${e.exam_title}"? Thao tác không hoàn tác được.`}
-      onRun={async () => { await api.del(`/api/exams/${e.id}`); nav(`/sections/${e.class_section_id}`) }}>Xóa bài KT</ActionButton>}
-  </div>
-}
-
 const escapeHtml = t => t.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 
 function ExamStep({ e, reload }) {
@@ -248,7 +261,6 @@ function ExamStep({ e, reload }) {
         <ExamMatrix e={e} />
       </div>
     </div>
-    <MoreActions e={e} />
   </>
 }
 

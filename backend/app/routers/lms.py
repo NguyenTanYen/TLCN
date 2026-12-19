@@ -24,12 +24,12 @@ router = APIRouter(prefix="/api", tags=["Tích hợp Moodle (Web Service)"])
 
 
 @contextlib.contextmanager
-def _exam_lock(exam_id: int, kind: str) -> Iterator[None]:
-    name = f"tlcn_{kind}_{exam_id}"
+def exam_moodle_lock(exam_id: int) -> Iterator[None]:
+    name = f"tlcn_exam_moodle_{exam_id}"
     with engine.connect() as conn:
         got = conn.execute(text("SELECT GET_LOCK(:n, 0)"), {"n": name}).scalar()
         if got != 1:
-            raise HTTPException(409, "Hệ thống đang tạo liên kết Moodle cho bài này, hãy chờ vài giây rồi tải lại trang")
+            raise HTTPException(409, "Hệ thống đang xử lý liên kết Moodle của bài này. Hãy thử lại sau.")
         try:
             yield
         finally:
@@ -72,7 +72,7 @@ def set_moodle_course(cs_id: int, body: MoodleCourseIn, u: User = Depends(requir
 @router.post("/exams/{exam_id}/moodle/create-quiz")
 def create_quiz(exam_id: int, body: CreateQuizIn, u: User = Depends(lecturer_only),
                 db: Session = Depends(get_db)):
-    with _exam_lock(exam_id, "quiz"):
+    with exam_moodle_lock(exam_id):
         db.rollback()
         return _create_quiz(exam_id, body, u, db)
 
@@ -142,7 +142,7 @@ def _oq_view(exam_id: int, oq: dict) -> dict:
 @router.post("/exams/{exam_id}/moodle/create-offlinequiz")
 def create_offlinequiz(exam_id: int, body: CreateOfflineQuizIn, u: User = Depends(lecturer_only),
                        db: Session = Depends(get_db)):
-    with _exam_lock(exam_id, "offlinequiz"):
+    with exam_moodle_lock(exam_id):
         db.rollback()
         return _create_offlinequiz(exam_id, body, u, db)
 

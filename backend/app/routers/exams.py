@@ -13,6 +13,7 @@ from ..deps import check_course_access, check_moodle_course, check_section_acces
 from ..models import ClassSection, Exam, ExamQuestion, Question, User
 from ..schemas import BlueprintIn, ExamIn, LinkQuizIn, PublishIn, QuizShuffleIn, QuizTimesIn, ReviewModeIn
 from ..services import blueprint as bp, lms, moodle, xml_export
+from .lms import exam_moodle_lock
 
 router = APIRouter(prefix="/api", tags=["UC-02 Đề thi"])
 
@@ -250,11 +251,33 @@ def get_exam(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: 
 
 @router.delete("/exams/{exam_id}")
 def delete_exam(exam_id: int, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
-    e = get_exam_for(db, u, exam_id, allow_template=True)
-    if db.execute(text("SELECT COUNT(*) FROM exam_attempts WHERE exam_id=:e"), {"e": exam_id}).scalar():
-        raise HTTPException(409, "Bài KT đã có kết quả thi, không thể xóa")
-    db.delete(e); db.commit()
-    return {"deleted": exam_id}
+    with exam_moodle_lock(exam_id):
+        db.rollback()
+        e = get_exam_for(db, u, exam_id, allow_template=True)
+        db.refresh(e, with_for_update=True)
+        if db.execute(text("SELECT id FROM exam_attempts WHERE exam_id=:e LIMIT 1 FOR UPDATE"), {"e": exam_id}).scalar():
+            raise HTTPException(409, "Bài kiểm tra đã có dữ liệu bài làm trên hệ thống, không thể xóa.")
+        if e.exam_type == "paper" and db.execute(text("SELECT id FROM scan_sheets WHERE exam_id=:e LIMIT 1 FOR UPDATE"),
+                                                {"e": exam_id}).scalar():
+            raise HTTPException(409, "Bài kiểm tra đã có phiếu quét trên hệ thống, không thể xóa.")
+        moodle_status = None
+        if e.moodle_quiz_id or e.moodle_offlinequiz_id:
+            course_id = e.class_section.moodle_course_id if e.class_section else None
+            if not course_id:
+                raise HTTPException(409, "Chưa xác định được khóa học Moodle của bài kiểm tra.")
+            try:
+                moodle_status = lms.delete_exam_activity(e, course_id).get("status")
+            except lms.MoodleWSError:
+                raise HTTPException(502, "Chưa xác nhận được việc xóa bài trên Moodle. Bài vẫn được giữ trên hệ thống, hãy thử lại.")
+            if moodle_status == "haswork":
+                raise HTTPException(409, "Bài đã có lượt làm hoặc phiếu thi trên Moodle, không thể xóa.")
+            if moodle_status == "mismatch":
+                raise HTTPException(409, "Liên kết bài kiểm tra không khớp với Moodle, không thể xóa.")
+            if moodle_status not in ("deleted", "missing"):
+                raise HTTPException(502, "Moodle chưa xác nhận xóa bài. Bài vẫn được giữ trên hệ thống.")
+        db.delete(e)
+        db.commit()
+        return {"deleted": exam_id, "moodle_status": moodle_status}
 
 
 @router.get("/exams/{exam_id}/moodle-xml")
@@ -272,6 +295,7 @@ def moodle_xml(exam_id: int, u: User = Depends(require("admin", "lecturer")), db
 @router.patch("/exams/{exam_id}/link-quiz")
 def link_quiz(exam_id: int, body: LinkQuizIn, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
     e = get_exam_for(db, u, exam_id)
+    db.refresh(e, with_for_update=True)
     if e.exam_type != "online":
         raise HTTPException(422, "Chỉ bài KT trực tuyến mới liên kết Moodle Quiz (bài giấy dùng Offline Quiz)")
     other = db.execute(text("SELECT id FROM exams WHERE moodle_quiz_id=:q AND id<>:e"), {"q": body.moodle_quiz_id, "e": exam_id}).scalar()
