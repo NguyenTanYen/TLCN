@@ -370,7 +370,7 @@ function Results({ e, view, setView, reload, publication, onRelease }) {
   const views = [['clo', 'Chuẩn đầu ra (CLO)'], ['overview', 'Tổng quan điểm'], ['items', 'Phân tích câu hỏi'], ['review', 'Gợi ý ôn tập'], ['students', 'Điểm sinh viên'],
     e.exam_type === 'online' && ['timing', 'Thời gian làm bài']].filter(Boolean)
   const can = k => analyzed || (k === 'timing' && e.exam_type === 'online' && e.status === 'Synced')
-    || (k === 'students' && e.exam_type === 'manual' && (e.n_attempts > 0 || e.n_absent > 0))
+    || (k === 'students' && ['manual', 'online'].includes(e.exam_type) && (e.n_attempts > 0 || e.n_absent > 0))
   return <>
     <ResultActions e={e} reload={reload} publication={publication} onRelease={onRelease} />
     {views.some(([key]) => can(key)) && <div className="result-nav row gap wrap mb">
@@ -642,7 +642,8 @@ function Students({ e, reload }) {
   const { data, ...st } = useApi(`/api/exams/${id}/students`)
   const nav = useNavigate()
   const [makeup, setMakeup] = useState(null)
-  const canEdit = e.exam_type === 'manual' && !e.rubric_id && auth.user()?.role === 'lecturer'
+  const [onlyAbsent, setOnlyAbsent] = useState(false)
+  const canEdit = ['manual', 'online'].includes(e.exam_type) && !e.rubric_id && auth.user()?.role === 'lecturer'
   const refresh = () => Promise.all([st.reload(), reload()])
   const recordZero = async student => {
     const book = await api.get(`/api/exams/${id}/grades`)
@@ -652,24 +653,34 @@ function Students({ e, reload }) {
     await refresh()
   }
   if (!data) return <Loading {...st} />
+  const absent = data.filter(d => d.status === 'absent')
+  const filtered = onlyAbsent && absent.length > 0
+  const showNote = e.exam_type === 'manual' || data.some(d => d.grading_note)
+  const showVersion = data.some(d => d.version_code)
   return (
-    <Card title="Điểm từng sinh viên" actions={<span className="muted">Bấm vào sinh viên để xem chi tiết từng câu và các chương cần ôn</span>}>
-      <div className="grid-wrap" role="region" aria-label="Cuộn bảng điểm sinh viên" tabIndex={0}><table className="tbl" aria-label="Điểm từng sinh viên">
-        <thead><tr><th className="w-s nowrap">Mã sinh viên</th><th className="name-cell">Họ và tên</th><th className="w-s">Nguồn điểm</th><th className="w-s c">Mã đề</th><th className="w-s num-c">Điểm bài làm</th>{e.exam_type === 'manual' && <th>Ghi chú</th>}{canEdit && <th className="w-l align-end">Thao tác</th>}</tr></thead>
-        <tbody>{data.map(d => <tr key={d.attempt_id} className={`click ${d.status === 'absent' ? 'dim' : ''}`} onClick={() => nav(`/sections/${cs}/students/${d.student_id}?exam=${id}`)}>
+    <Card title="Điểm từng sinh viên" actions={<div className="row gap wrap">
+      <span className="muted small">{data.length} sinh viên · {absent.length} vắng</span>
+      {absent.length > 0 && <button type="button" className="btn sm" aria-pressed={filtered}
+        onClick={() => setOnlyAbsent(!filtered)}>{filtered ? 'Xem tất cả' : 'Chỉ xem sinh viên vắng'}</button>}
+    </div>}>
+      <div className="grid-wrap" role="region" aria-label="Cuộn bảng điểm sinh viên" tabIndex={0}><table className="tbl student-grades" aria-label="Điểm từng sinh viên">
+        <thead><tr><th>Mã sinh viên</th><th>Họ và tên</th><th>Nguồn điểm</th>
+          {showVersion && <th className="c">Mã đề</th>}<th className="num-c">Điểm bài làm</th>
+          {showNote && <th>Ghi chú</th>}{canEdit && <th className="c">Thao tác</th>}</tr></thead>
+        <tbody>{(filtered ? absent : data).map(d => <tr key={d.attempt_id} className={`click ${d.status === 'absent' ? 'absent-row' : ''}`} onClick={() => nav(`/sections/${cs}/students/${d.student_id}?exam=${id}`)}>
           <td className="nowrap">{d.student_code}</td><td><Link to={`/sections/${cs}/students/${d.student_id}?exam=${id}`} onClick={ev => ev.stopPropagation()}>{d.full_name}</Link></td>
           <td>{d.status === 'absent' ? <Badge>Vắng</Badge> : d.is_makeup ? <Badge tone="blue">Làm bù</Badge> : SRC_VI[d.source] || d.source}</td>
-          <td className="c nowrap">{d.version_code || '—'}</td><td className="num-c">{d.status === 'absent' ? '—' : d.total_score}</td>
-          {e.exam_type === 'manual' && <td className="wrap-cell">{d.grading_note || '—'}</td>}
-          {canEdit && <td onClick={ev => ev.stopPropagation()}><div className="row gap wrap table-actions">
-            {(d.status === 'absent' || d.is_makeup) && <button type="button" className="btn sm"
+          {showVersion && <td className="c nowrap">{d.version_code || '—'}</td>}<td className="num-c">{d.status === 'absent' ? '—' : d.total_score}</td>
+          {showNote && <td className="wrap-cell">{d.grading_note || '—'}</td>}
+          {canEdit && <td className="grade-actions" onClick={ev => ev.stopPropagation()}><div className="row gap wrap">
+            {(d.status === 'absent' || d.is_makeup) && <button type="button" className="btn sm primary"
               onClick={() => setMakeup(d)}>{d.is_makeup ? 'Sửa điểm làm bù' : 'Nhập điểm làm bù'}</button>}
-            {d.status === 'absent' && e.assessment_type === 'process' && <ActionButton className="btn sm ghost"
+            {d.status === 'absent' && e.exam_type === 'manual' && e.assessment_type === 'process' && <ActionButton className="btn sm ghost"
               confirm="Xác nhận sinh viên vắng không có lý do để ghi 0 điểm?"
               okMsg="Đã ghi 0 điểm và phân tích lại" onRun={() => recordZero(d)}>Ghi 0 điểm</ActionButton>}
           </div></td>}
         </tr>)}
-        {!data.length && <tr><td className="table-empty" colSpan={5 + Number(e.exam_type === 'manual') + Number(canEdit)}>Chưa có điểm sinh viên.</td></tr>}</tbody>
+        {!data.length && <tr><td className="table-empty" colSpan={4 + Number(showVersion) + Number(showNote) + Number(canEdit)}>Chưa có điểm sinh viên.</td></tr>}</tbody>
       </table></div>
       {makeup && <MakeupGrade exam={e} student={makeup} onClose={() => setMakeup(null)}
         onSaved={async () => { setMakeup(null); await refresh() }} />}

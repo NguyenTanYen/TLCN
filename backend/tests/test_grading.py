@@ -26,6 +26,46 @@ def _q(sql, **p):
         return c.execute(text(sql), p).fetchall()
 
 
+def test_online_makeup_survives_sync(client, gv, gv_other):
+    from app.services import moodle, timing
+
+    eid = _q("SELECT id FROM exams WHERE class_section_id=1 AND exam_type='online' AND moodle_quiz_id IS NOT NULL ORDER BY id LIMIT 1")[0][0]
+    url = f"/api/exams/{eid}/grades"
+    assert client.get(url + "?makeup=true", headers=gv_other).status_code == 403
+    book = client.get(url + "?makeup=true", headers=gv).json()
+    sid = next(s["student_id"] for s in book["students"] if s["status"] == "absent")
+    present = next(s["student_id"] for s in book["students"] if s["status"] == "finished")
+    marks = {str(i["question_id"]): i["points"] for i in book["items"]}
+
+    def save(student, scores, makeup=True, headers=gv):
+        return client.put(url, headers=headers, json={"rows": [
+            {"student_id": student, "scores": scores, "is_makeup": makeup, "grading_note": "Thi bù"}
+        ]})
+
+    with SessionLocal() as db:
+        before = timing.report(db, eid)
+        try:
+            assert save(sid, marks, headers=gv_other).status_code == 403
+            assert save(present, marks).status_code == 422
+            assert save(sid, marks, False).status_code == 422
+            assert save(sid, {}).status_code == 422
+            assert save(sid, {next(iter(marks)): 999}).status_code == 422
+            assert save(sid, marks).status_code == 200
+            assert moodle.sync_exam(db, eid)["status"] == "success"
+            results.analyze_exam(db, eid)
+            after = client.get(url + "?makeup=true", headers=gv).json()
+            row = next(s for s in after["students"] if s["student_id"] == sid)
+            assert row["scores"] == marks and row["grading_note"] == "Thi bù"
+            assert row["status"] == "finished"
+            if before["available"]:
+                assert timing.report(db, eid)["summary"]["n_attempts"] == before["summary"]["n_attempts"]
+            assert save(sid, {key: 0 for key in marks}).status_code == 200
+        finally:
+            db.execute(text("DELETE FROM exam_attempts WHERE exam_id=:e AND student_id=:s AND is_makeup=1"), {"e": eid, "s": sid})
+            moodle.sync_exam(db, eid)
+            results.analyze_exam(db, eid)
+
+
 def test_makeup_updates_weighted_process_grade(client, gv, gv_other):
     def create(title, points, kind="process"):
         response = client.post("/api/class-sections/1/manual-exams", headers=gv, json={

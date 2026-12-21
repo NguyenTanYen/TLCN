@@ -83,7 +83,7 @@ def report(db: Session, exam_id: int, th: dict | None = None) -> dict:
     atts = db.execute(text("""SELECT a.id, a.student_id, s.student_code, s.full_name, a.started_at, a.finished_at, a.time_limit_sec,
                                      a.last_answer_at, a.finished_by_timeout, a.total_score
                               FROM exam_attempts a JOIN students s ON s.id = a.student_id
-                              WHERE a.exam_id = :e AND a.status = 'finished' ORDER BY s.student_code"""), {"e": exam_id}).mappings().all()
+                              WHERE a.exam_id = :e AND a.status = 'finished' AND a.is_makeup = 0 ORDER BY s.student_code"""), {"e": exam_id}).mappings().all()
     items = db.execute(text("""SELECT r.attempt_id, r.question_id, r.response_status, r.is_correct, r.first_answer_at,
                                       r.last_answer_at, r.n_answer_saves, r.response_time_sec
                                FROM item_level_results r JOIN exam_attempts a ON a.id = r.attempt_id

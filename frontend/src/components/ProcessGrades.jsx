@@ -98,7 +98,7 @@ export default function ProcessGrades({ sectionId, readOnly }) {
           const score = s.process_score ?? s.provisional_score
           return <tr key={s.id}><td className="nowrap">{s.student_code}</td><td>{s.full_name}</td>{active.map(e => {
             const grade = s.scores[e.id]
-            const canMakeup = !readOnly && e.exam_type === 'manual' && !e.rubric_id && (grade.status === 'absent' || grade.is_makeup)
+            const canMakeup = !readOnly && ['manual', 'online'].includes(e.exam_type) && !e.rubric_id && (grade.status === 'absent' || grade.is_makeup)
             return <td key={e.id} className="num-c">
               {grade.status === 'absent' ? 'Vắng' : grade.score === null ? 'Chưa có điểm' : grade.score.toFixed(2)}
               {canMakeup && <div><button type="button" className="btn sm ghost" onClick={() => setMakeup({ exam: e,

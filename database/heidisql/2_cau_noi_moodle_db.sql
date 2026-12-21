@@ -219,6 +219,7 @@ BEGIN
   FROM v_mdl_attempts a JOIN students s ON s.moodle_user_id = a.mdl_user_id
   LEFT JOIN exam_versions v ON v.exam_id = a.exam_id AND v.version_code = a.group_code
   WHERE a.exam_id = p_exam_id
+    AND NOT EXISTS (SELECT 1 FROM exam_attempts b WHERE b.exam_id = p_exam_id AND b.student_id = s.id AND b.is_makeup = 1)
   ON DUPLICATE KEY UPDATE
      exam_attempts.version_id        = VALUES(version_id),
      exam_attempts.moodle_attempt_id = VALUES(moodle_attempt_id),
@@ -233,6 +234,7 @@ BEGIN
   FROM enrollments en
   JOIN students s ON s.id = en.student_id
   WHERE en.class_section_id = v_cs AND en.status = 'active'
+    AND NOT EXISTS (SELECT 1 FROM exam_attempts b WHERE b.exam_id = p_exam_id AND b.student_id = en.student_id AND b.is_makeup = 1)
     AND NOT EXISTS (SELECT 1 FROM v_mdl_attempts a WHERE a.exam_id = p_exam_id AND a.mdl_user_id = s.moodle_user_id)
   ON DUPLICATE KEY UPDATE
      exam_attempts.version_id = NULL, exam_attempts.moodle_attempt_id = NULL, exam_attempts.source = 'moodle',
@@ -240,8 +242,9 @@ BEGIN
      exam_attempts.last_answer_at = NULL, exam_attempts.finished_by_timeout = NULL,
      exam_attempts.status = 'absent', exam_attempts.total_score = 0;
 
+  -- Giữ điểm từng câu của lượt làm bù do giảng viên nhập.
   DELETE r FROM item_level_results r JOIN exam_attempts a ON a.id = r.attempt_id
-  WHERE a.exam_id = p_exam_id;
+  WHERE a.exam_id = p_exam_id AND a.is_makeup = 0;
 
   INSERT INTO item_level_results (attempt_id, question_id, selected_option_id, response_status, is_correct, score_earned,
                                   first_answer_at, last_answer_at, n_answer_saves)

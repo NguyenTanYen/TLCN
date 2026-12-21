@@ -489,7 +489,7 @@ body { background: var(--bg); }
 .section-header.is-exam-detail .section-tabs a { min-height: 38px; }
 .section-moodle { grid-column: 1 / -1; font-size: 13px; }
 .section-moodle a { font-weight: 600; }
-.section-tabs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0; margin: 0; border-bottom: 0; border-top: 1px solid var(--line); }
+.section-tabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; margin: 0; border-bottom: 0; border-top: 1px solid var(--line); }
 body:has(.section-tabs) { overflow-anchor: none; }
 .section-tabs a { display: grid; place-items: center; margin: 0; padding-inline: 6px; min-height: 44px; text-align: center; }
 .section-tabs a:hover, .section-tabs a[aria-current="page"] { background: var(--brand-soft); }
@@ -592,6 +592,15 @@ body:has(.section-tabs) { overflow-anchor: none; }
 .tbl .check-cell { width: 1%; text-align: center; }
 .tbl .check-cell input { display: block; margin: 0 auto; }
 .tbl .name-cell { min-width: 150px; }
+.student-grades { min-width: 720px; }
+.student-grades th:first-child { width: 14%; }
+.student-grades th:nth-child(2) { width: 26%; }
+.student-grades th:nth-child(3) { width: 15%; }
+.student-grades .grade-actions { min-width: 165px; }
+.student-grades .grade-actions .row { justify-content: center; }
+.tbl.student-grades tr.absent-row td { background: #fff8e8; }
+.makeup-items { max-height: 40vh; overflow: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px,100%),1fr)); gap: 8px 16px; padding: 4px; }
+.makeup-items summary { cursor: pointer; color: var(--brand); }
 .tbl .heading-wrap { min-width: 110px; max-width: 200px; white-space: normal; }
 .tbl .table-actions { justify-content: flex-end; }
 .tbl .table-actions .btn { white-space: nowrap; }

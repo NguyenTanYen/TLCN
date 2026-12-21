@@ -165,13 +165,14 @@ export function ManualGrades({ e, reload }) {
 }
 
 export function MakeupGrade({ exam, student, onClose, onSaved }) {
-  const book = useApi(`/api/exams/${exam.id}/grades`)
+  const online = exam.exam_type === 'online'
+  const book = useApi(`/api/exams/${exam.id}/grades${online ? '?makeup=true' : ''}`)
   const [scores, setScores] = useState({})
   const [note, setNote] = useState(student.grading_note || '')
   const [saving, setSaving] = useState(false)
   const saved = book.data?.students.find(s => s.student_id === student.student_id)
   const items = book.data?.items || []
-  const score = item => scores[item.question_id] ?? saved?.scores[item.question_id] ?? ''
+  const score = item => scores[item.question_id] ?? (saved?.status === 'absent' ? '' : saved?.scores[item.question_id] ?? '')
   const invalid = items.some(item => score(item) !== '' && !(Number(score(item)) >= 0 && Number(score(item)) <= item.points))
   const save = async () => {
     setSaving(true)
@@ -184,10 +185,14 @@ export function MakeupGrade({ exam, student, onClose, onSaved }) {
   return <Modal title="Nhập điểm làm bù" onClose={onClose} busy={saving}>
     <p><b>{student.full_name}</b> · {student.student_code}</p>
     {!book.data ? <Loading {...book} /> : <>
-      {items.map(item => <Field key={item.question_id} label={`${item.title} · tối đa ${item.points} điểm`}>
+      {online && <p className="small">Nhập điểm từng câu để tính lại CLO. Điểm bù được giữ khi đồng bộ lại, kể cả khi Moodle có lượt thi mới.</p>}
+      <div className="makeup-items">
+      {items.map((item, i) => <Field key={item.question_id} label={online ? `Câu ${i + 1} · tối đa ${item.points} điểm` : `${item.title} · tối đa ${item.points} điểm`}>
+        {online && <details className="small"><summary>Xem câu hỏi</summary>{item.title}</details>}
         <input type="number" min="0" max={item.points} step="any" value={score(item)}
           onChange={ev => setScores({ ...scores, [item.question_id]: ev.target.value })} />
       </Field>)}
+      </div>
       <Field label="Ghi chú (không bắt buộc)"><textarea rows={3} maxLength={500} value={note}
         placeholder="Ví dụ: Làm bù ngày 18/12 theo lịch của lớp" onChange={ev => setNote(ev.target.value)} /></Field>
       <p className="small muted">Ô điểm để trống tính 0. Sau khi lưu, sinh viên được tính là đã làm bài và hệ thống phân tích lại kết quả.</p>

@@ -158,7 +158,12 @@ def replace_items(exam_id: int, body: ItemsIn, u: User = Depends(lecturer_only),
 
 
 @router.get("/exams/{exam_id}/grades")
-def get_grades(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
+def get_grades(exam_id: int, makeup: bool = False, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
+    if makeup and u.role == "lecturer":
+        e = get_exam_for(db, u, exam_id)
+        if e.exam_type == "online":
+            _not_rubric(db, exam_id)
+            return manual.gradebook(db, e)
     return manual.gradebook(db, _manual_exam(db, u, exam_id))
 
 
@@ -230,7 +235,16 @@ def set_process_grades(cs_id: int, body: ProcessWeightsIn, u: User = Depends(lec
 
 @router.put("/exams/{exam_id}/grades")
 def put_grades(exam_id: int, body: GradesIn, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
-    e = _manual_exam(db, u, exam_id)
+    e = get_exam_for(db, u, exam_id)
+    if e.exam_type == "online":
+        if len(body.rows) != 1 or not body.rows[0].is_makeup or body.rows[0].absent or not body.analyze:
+            raise HTTPException(422, "Bài trực tuyến chỉ cho nhập điểm làm bù từng sinh viên và phân tích lại")
+        scores = body.rows[0].scores
+        valid = {str(item["question_id"]) for item in manual.items_of(db, exam_id)}
+        if not scores.keys() <= valid or not any(v is not None for v in scores.values()):
+            raise HTTPException(422, "Cần nhập điểm cho ít nhất một câu của bài kiểm tra")
+    elif e.exam_type != "manual":
+        raise HTTPException(422, "Bài này không hỗ trợ nhập điểm trực tiếp")
     _not_rubric(db, exam_id)
     allowed = {r[0] for r in db.execute(text("""SELECT student_id FROM enrollments WHERE class_section_id=:cs
                                                  UNION SELECT student_id FROM exam_attempts WHERE exam_id=:e"""),
