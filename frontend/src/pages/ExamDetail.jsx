@@ -99,7 +99,8 @@ function ExamDetailContent({ id, sectionId }) {
   const [paperRevision, setPaperRevision] = useState(0)
   const toast = useToast()
   const [sending, setSending] = useState(false)
-  const [deleteDialog, setDeleteDialog] = useState(null)
+  const [deleteDialog, setDeleteDialog] = useState(() =>
+    sp.get('action') === 'delete' && !isAdmin() ? { busy: false } : null)
   const [helpOpen, setHelpOpen] = useState(false)
   const e = exam.data
   if (!e) return <Loading {...exam} />
@@ -108,7 +109,7 @@ function ExamDetailContent({ id, sectionId }) {
   const Heading = sectionId ? 'h2' : 'h1'
   const linked = Boolean(e.moodle_quiz_id || e.moodle_offlinequiz_id)
   const deleteBlocked = e.delete_block_reason || (
-    e.n_attempts || e.n_absent ? 'Bài kiểm tra đã có bài làm hoặc bản ghi vắng.' : null
+    e.n_attempts || (e.n_absent && (!e.moodle_missing || e.delete_block_reason !== null)) ? 'Bài kiểm tra đã có bài làm hoặc bản ghi vắng.' : null
   )
   const deleteExam = async () => {
     if (deleteBlocked || deleteDialog.busy) return
@@ -218,8 +219,10 @@ function ExamDetailContent({ id, sectionId }) {
         </div>
       </div>
       {deleteDialog && <Modal title="Xóa bài kiểm tra" size="sm" busy={deleteDialog.busy} onClose={() => setDeleteDialog(null)}>
-        <p>Xóa bài <b>“{e.exam_title}”</b> {linked ? 'trên hệ thống và Moodle?' : 'trên hệ thống?'}</p>
-        {linked && <p className="muted small">Moodle sẽ kiểm tra lượt làm trước khi xóa.</p>}
+        <p>Xóa bài <b>“{e.exam_title}”</b> {linked && !e.moodle_missing ? 'trên hệ thống và Moodle?' : 'trên hệ thống?'}</p>
+        {deleteBlocked ? <p className="alert amber" role="alert">{deleteBlocked}</p>
+          : e.moodle_missing ? <p>Quiz không còn trên Moodle. Thao tác này sẽ xóa bài và {e.n_absent} bản ghi vắng tự động của lớp {e.section_code}. Không thể hoàn tác.</p>
+          : linked && <p className="muted small">Moodle sẽ kiểm tra lượt làm trước khi xóa.</p>}
         {deleteDialog.error && <p className="alert red" role="alert">{deleteDialog.error}</p>}
         <div className="row gap wrap mt">
           <button type="button" className="btn" disabled={deleteDialog.busy} onClick={() => setDeleteDialog(null)}>Hủy</button>
