@@ -4,11 +4,14 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, auth } from '../api'
 import { ActionButton, Card, CourseSelect, Field, LecturerSelect, Loading, Modal } from '../components/ui'
 import { useApi } from '../hooks'
+import { SectionForm } from './Courses'
 import ExcelImport from '../components/ExcelImport'
 
 export default function Sections() {
   const { data, error, loading, reload } = useApi('/api/class-sections')
   const isAdmin = auth.user()?.role === 'admin'
+  const [assignment, setAssignment] = useState(null)
+  const [refresh, setRefresh] = useState(0)
   const [deleting, setDeleting] = useState(null)
   const [year, setYear] = useState('')
   const [sem, setSem] = useState('')
@@ -39,12 +42,21 @@ export default function Sections() {
     <>
       <div className="page-h"><div><h1>Lớp học phần</h1><p className="muted">Các lớp học phần được nhóm theo môn học. Chọn lớp để tạo bài kiểm tra và xem kết quả chuẩn đầu ra.</p></div>
         {isAdmin && <div className="row gap wrap">
+          <button type="button" className="btn primary" onClick={() => setAssignment('new')}>Nhập phân công</button>
           <ExcelImport scope="teaching" label="Nhập phân công Excel" onApplied={reload} />
           <ExcelImport scope="students" label="Nhập sinh viên Excel" onApplied={reload} />
+          <button type="button" className="btn" onClick={() => setRefresh(n => n + 1)}>Làm mới từ Moodle</button>
         </div>}</div>
-      <PageHelp id="sections"><p>Mỗi môn học có một bảng các lớp học phần của môn đó. Lọc theo năm học, học kỳ hoặc gõ mã/tên môn, mã lớp, giảng viên để tìm nhanh. Bấm vào lớp để tạo bài kiểm tra, xem điểm và kết quả chuẩn đầu ra của lớp.</p></PageHelp>
+      {isAdmin && assignment !== null && <Assignment key={assignment} selected={assignment} select={setAssignment}
+        sections={data || []} onClose={() => setAssignment(null)} onSaved={id => {
+          setAssignment(null)
+          setQ(''); setYear(''); setSem('')
+          setOpen(prev => ({ ...prev, [id]: true }))
+          reload(); setRefresh(n => n + 1)
+        }} />}
+      <PageHelp id="sections">{isAdmin && <p>Nhập phân công để tạo lớp hoặc đổi giảng viên cho một lớp. Nếu đã tạo khóa học bên Moodle, bấm Làm mới từ Moodle rồi chọn Đưa vào hệ thống để tránh tạo trùng.</p>}<p>Mỗi môn học có một bảng các lớp học phần của môn đó. Lọc theo năm học, học kỳ hoặc gõ mã/tên môn, mã lớp, giảng viên để tìm nhanh. Bấm vào lớp để tạo bài kiểm tra, xem điểm và kết quả chuẩn đầu ra của lớp.</p></PageHelp>
       <Loading error={error} loading={loading} />
-      <MoodleCourses onImported={reload} />
+      <MoodleCourses onImported={reload} refresh={refresh} />
       {data && data.length > 0 && <div className="row gap wrap mb">
         <input type="search" placeholder="Tìm môn, mã lớp, giảng viên…" value={q} onChange={e => setQ(e.target.value)} aria-label="Tìm lớp học phần" />
         <select value={year} onChange={e => { setYear(e.target.value); setSem('') }} aria-label="Lọc theo năm học"><option value="">Tất cả năm học</option>{years.map(y => <option key={y} value={y}>{y}</option>)}</select>
@@ -94,9 +106,29 @@ export default function Sections() {
   )
 }
 
-export function MoodleCourses({ onImported }) {
+function Assignment({ selected, select, sections, onClose, onSaved }) {
+  const existing = selected !== 'new'
+  const section = sections.find(x => String(x.id) === selected)
+  return <SectionForm s={section || {}} lecturerOnly={existing} onClose={onClose}
+    assignment onSaved={onSaved} header={<>
+      <div className="tabs">
+        <button className={existing ? '' : 'on'} onClick={() => select('new')}>Tạo lớp mới</button>
+        <button className={existing ? 'on' : ''} onClick={() => select('')}>Lớp có sẵn</button>
+      </div>
+      {existing && <Field label="Lớp học phần">
+        <select value={selected} onChange={e => select(e.target.value)}>
+          <option value="">{sections.length ? 'Chọn lớp học phần' : 'Chưa có lớp học phần'}</option>
+          {sections.map(x => <option key={x.id} value={x.id}>{x.section_code} · {x.course_name} · {x.semester}</option>)}
+        </select>
+      </Field>}
+      {section && <p className="muted small">Đang phụ trách · {section.lecturer || 'Chưa phân công'}</p>}
+      {!existing && <p className="muted small">Nếu khóa học đã có trên Moodle, hãy chọn “Đưa vào hệ thống” ở danh sách khóa học Moodle.</p>}
+    </>} />
+}
+
+export function MoodleCourses({ onImported, refresh = 0 }) {
   const isAdmin = auth.user()?.role === 'admin'
-  const mc = useApi('/api/moodle/my-courses')
+  const mc = useApi('/api/moodle/my-courses', [refresh])
   const [sp, setSp] = useSearchParams()
   const [dlg, setDlg] = useState(null)
   const focus = Number(sp.get('moodle')) || null
@@ -106,7 +138,8 @@ export function MoodleCourses({ onImported }) {
   }, [focus, mc.data])
   if (mc.error) return <div className="alert amber">Không đọc được danh sách khóa học trên Moodle: {mc.error}
     {/Không có chức năng API/.test(mc.error) && ' – hệ thống đang chạy bản cũ: đóng cửa sổ hệ thống rồi chạy lại scripts/chay.bat.'}</div>
-  if (!pending.length) return null
+  if (refresh && mc.loading) return <p role="status">Đang kiểm tra khóa học Moodle…</p>
+  if (!pending.length) return refresh ? <p className="muted small" role="status">Không có khóa học Moodle mới cần đưa vào hệ thống.</p> : null
   return <Card title={`Khóa học trên Moodle chưa có trong hệ thống (${pending.length})`} className="mb">
     <p className="muted small">{isAdmin ? 'Mọi khóa học trên Moodle chưa gắn lớp học phần.' : 'Các khóa học bạn là giảng viên trên Moodle nhưng chưa có lớp học phần tương ứng.'} Bấm "Đưa vào hệ thống" để tạo lớp học phần, gắn khóa học và lấy danh sách sinh viên đang ghi danh.</p>
     <table className="tbl compact"><thead><tr><th>Khóa học Moodle</th><th>Giảng viên</th><th className="num-c w-stt">SV</th><th className="act">Thao tác</th></tr></thead>

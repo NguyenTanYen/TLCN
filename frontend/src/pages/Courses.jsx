@@ -198,7 +198,7 @@ export function CourseForm({ onClose, onSaved }) {
   </Modal>
 }
 
-export function SectionForm({ s, onClose, onSaved, fixedCourse = false, lecturerOnly = false }) {
+export function SectionForm({ s, onClose, onSaved, fixedCourse = false, lecturerOnly = false, assignment = false, header }) {
   const sems = useApi('/api/semesters').data
   const lecs = useApi('/api/lecturers').data
   const courses = useApi(fixedCourse || lecturerOnly ? null : '/api/courses').data
@@ -208,7 +208,8 @@ export function SectionForm({ s, onClose, onSaved, fixedCourse = false, lecturer
     if (s.id && !f.lecturer_id && lecs) { const l = lecs.find(x => x.full_name === s.lecturer); if (l) setF(x => ({ ...x, lecturer_id: l.id })) }
   }, [lecs])
   const body = () => ({ ...f, course_id: Number(f.course_id), semester_id: Number(f.semester_id), lecturer_id: Number(f.lecturer_id) })
-  return <Modal title={lecturerOnly ? `Đổi giảng viên · ${s.section_code}` : s.id ? `Sửa lớp ${s.section_code}` : 'Thêm lớp và phân công giảng viên'} onClose={onClose}>
+  return <Modal title={assignment ? 'Nhập phân công' : lecturerOnly ? `Đổi giảng viên · ${s.section_code}` : s.id ? `Sửa lớp ${s.section_code}` : 'Thêm lớp và phân công giảng viên'} onClose={onClose}>
+    {header}
     {!fixedCourse && !lecturerOnly && <Field label="Môn học"><CourseSelect courses={courses} value={f.course_id} onChange={v => setF({ ...f, course_id: v })} /></Field>}
     {!lecturerOnly && <div className="row gap">
       <Field label="Học kỳ"><select value={f.semester_id} onChange={e => setF({ ...f, semester_id: e.target.value })}>{sems?.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
@@ -217,7 +218,15 @@ export function SectionForm({ s, onClose, onSaved, fixedCourse = false, lecturer
     <Field label="Giảng viên phụ trách"><LecturerSelect lecturers={lecs} value={f.lecturer_id} onChange={v => setF({ ...f, lecturer_id: v })} /></Field>
     <div className="row gap"><span className="grow" />
       {s.id && !lecturerOnly && <ActionButton className="btn danger" confirm={`Xóa lớp ${s.section_code}?`} okMsg="Đã xóa" onRun={async () => { await api.del(`/api/class-sections/${s.id}`); onSaved() }}>Xóa lớp</ActionButton>}
-      <ActionButton className="btn primary" disabled={!f.semester_id || !f.lecturer_id || f.section_code.trim().length < 2} okMsg="Đã lưu lớp học phần"
-        onRun={async () => { s.id ? await api.put(`/api/class-sections/${s.id}`, body()) : await api.post('/api/class-sections', body()); onSaved() }}>Lưu</ActionButton></div>
+      <ActionButton className="btn primary" disabled={!f.course_id || !f.semester_id || !f.lecturer_id || f.section_code.trim().length < 2 || (assignment && lecturerOnly && Number(f.lecturer_id) === s.lecturer_id)}
+        okMsg={r => r.moodle?.status === 'error' || r.moodle?.status === 'skipped'
+          ? `Đã lưu trên hệ thống. Chưa đồng bộ Moodle. ${r.moodle.message}`
+          : assignment ? 'Đã lưu phân công' : 'Đã lưu lớp học phần'}
+        onRun={async () => {
+          const result = s.id ? await api.put(`/api/class-sections/${s.id}`, body()) : await api.post('/api/class-sections', body())
+          if (assignment) onSaved(f.course_id)
+          else onSaved()
+          return result
+        }}>{assignment ? 'Lưu phân công' : 'Lưu'}</ActionButton></div>
   </Modal>
 }
