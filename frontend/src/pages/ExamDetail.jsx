@@ -673,7 +673,7 @@ function Students({ e, reload }) {
           {showVersion && <td className="c nowrap">{d.version_code || '—'}</td>}<td className="num-c">{d.status === 'absent' ? '—' : d.total_score}</td>
           {showNote && <td className="wrap-cell">{d.grading_note || '—'}</td>}
           {canEdit && <td className="grade-actions" onClick={ev => ev.stopPropagation()}><div className="row gap wrap">
-            {(d.status === 'absent' || d.is_makeup) && <button type="button" className="btn sm primary"
+            {(d.status === 'absent' || Boolean(d.is_makeup)) && <button type="button" className="btn sm primary"
               onClick={() => setMakeup(d)}>{d.is_makeup ? 'Sửa điểm làm bù' : 'Nhập điểm làm bù'}</button>}
             {d.status === 'absent' && e.exam_type === 'manual' && e.assessment_type === 'process' && <ActionButton className="btn sm ghost"
               confirm="Xác nhận sinh viên vắng không có lý do để ghi 0 điểm?"
