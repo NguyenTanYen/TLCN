@@ -28,15 +28,26 @@ class delete_course extends external_api {
 
         $course = $DB->get_record('course', ['id' => $p['courseid']]);
         if (!$course) {
+            self::clear_results($p['courseid']);
             return ['deleted' => false, 'reason' => 'missing'];
         }
         if ((int)$course->id === (int)SITEID || trim($p['idnumber']) === '' ||
                 \core_text::strtolower($course->idnumber) !== \core_text::strtolower(trim($p['idnumber']))) {
             return ['deleted' => false, 'reason' => 'idnumber'];
         }
-        delete_course($course, false);
+        if (!delete_course($course, false)) {
+            throw new \moodle_exception('cannotdeletecourse');
+        }
+        self::clear_results($p['courseid']);
         fix_course_sortorder();
         return ['deleted' => true, 'reason' => ''];
+    }
+
+    private static function clear_results(int $id): void {
+        global $DB;
+        $DB->delete_records_select('local_clo_result',
+            'cloexamid IN (SELECT id FROM {local_clo_exam} WHERE courseid = ?)', [$id]);
+        $DB->delete_records('local_clo_exam', ['courseid' => $id]);
     }
 
     public static function execute_returns(): external_single_structure {

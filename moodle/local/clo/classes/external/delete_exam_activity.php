@@ -16,20 +16,35 @@ class delete_exam_activity extends external_api {
             'courseid' => new external_value(PARAM_INT, 'Mã khóa học Moodle'),
             'quizid' => new external_value(PARAM_INT, 'Mã Quiz hoặc 0'),
             'offlinequizid' => new external_value(PARAM_INT, 'Mã Offline Quiz hoặc 0'),
+            'confirmed' => new external_value(PARAM_BOOL, 'Xác nhận xóa cả kết quả', VALUE_DEFAULT, false),
         ]);
     }
 
-    public static function execute($examref, $courseid, $quizid, $offlinequizid): array {
+    public static function execute($examref, $courseid, $quizid, $offlinequizid, $confirmed = false): array {
         global $CFG, $DB;
         require_once($CFG->dirroot . '/course/lib.php');
-        $p = self::validate_parameters(self::execute_parameters(), compact('examref', 'courseid', 'quizid', 'offlinequizid'));
+        $p = self::validate_parameters(self::execute_parameters(), compact('examref', 'courseid', 'quizid', 'offlinequizid', 'confirmed'));
         if ($p['examref'] <= 0 || $p['quizid'] < 0 || $p['offlinequizid'] < 0 ||
-                (bool)$p['quizid'] === (bool)$p['offlinequizid']) {
+                ($p['quizid'] && $p['offlinequizid']) || (!$p['confirmed'] && !$p['quizid'] && !$p['offlinequizid'])) {
             throw new \invalid_parameter_exception('Cần đúng một mã hoạt động Moodle');
         }
         $context = \context_course::instance($p['courseid'], IGNORE_MISSING);
         self::validate_context($context ?: \context_system::instance());
         require_capability('local/clo:manage', $context ?: \context_system::instance());
+        if (!$p['quizid'] && !$p['offlinequizid']) {
+            $exam = $DB->get_record('local_clo_exam', ['examref' => $p['examref']]);
+            if (!$exam) {
+                return ['status' => 'missing'];
+            }
+            if ((int)$exam->courseid !== $p['courseid'] || $exam->quizid || $exam->offlinequizid) {
+                return ['status' => 'mismatch'];
+            }
+            $transaction = $DB->start_delegated_transaction();
+            $DB->delete_records('local_clo_result', ['cloexamid' => $exam->id]);
+            $DB->delete_records('local_clo_exam', ['id' => $exam->id]);
+            $transaction->allow_commit();
+            return ['status' => 'deleted'];
+        }
         $kind = $p['quizid'] ? 'quiz' : 'offlinequiz';
         $field = $kind . 'id';
         $instanceid = $p[$field];
@@ -50,8 +65,8 @@ class delete_exam_activity extends external_api {
             }
             require_capability('moodle/course:manageactivities', $modulecontext);
         }
-        if (($exam && $DB->record_exists('local_clo_result', ['cloexamid' => $exam->id])) ||
-                ($cm && self::has_work($kind, $instanceid))) {
+        if (!$p['confirmed'] && (($exam && $DB->record_exists('local_clo_result', ['cloexamid' => $exam->id])) ||
+                ($cm && self::has_work($kind, $instanceid)))) {
             return ['status' => 'haswork'];
         }
         if (!$cm && $installed && $DB->record_exists($kind, ['id' => $instanceid])) {
@@ -62,6 +77,7 @@ class delete_exam_activity extends external_api {
             course_delete_module($cm->id, false);
         }
         if ($exam) {
+            $DB->delete_records('local_clo_result', ['cloexamid' => $exam->id]);
             $DB->delete_records('local_clo_exam', ['id' => $exam->id]);
         }
         $transaction->allow_commit();

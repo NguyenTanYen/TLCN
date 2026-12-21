@@ -100,7 +100,7 @@ function ExamDetailContent({ id, sectionId }) {
   const toast = useToast()
   const [sending, setSending] = useState(false)
   const [deleteDialog, setDeleteDialog] = useState(() =>
-    sp.get('action') === 'delete' && !isAdmin() ? { busy: false } : null)
+    sp.get('action') === 'delete' ? { busy: false } : null)
   const [helpOpen, setHelpOpen] = useState(false)
   const e = exam.data
   if (!e) return <Loading {...exam} />
@@ -108,14 +108,11 @@ function ExamDetailContent({ id, sectionId }) {
   if (e.is_template) return <ExamTemplate e={e} reload={exam.reload} />
   const Heading = sectionId ? 'h2' : 'h1'
   const linked = Boolean(e.moodle_quiz_id || e.moodle_offlinequiz_id)
-  const deleteBlocked = e.delete_block_reason || (
-    e.n_attempts || (e.n_absent && (!e.moodle_missing || e.delete_block_reason !== null)) ? 'Bài kiểm tra đã có bài làm hoặc bản ghi vắng.' : null
-  )
   const deleteExam = async () => {
-    if (deleteBlocked || deleteDialog.busy) return
+    if (deleteDialog.busy) return
     setDeleteDialog({ busy: true })
     try {
-      const result = await api.del(`/api/exams/${e.id}`)
+      const result = await api.del(`/api/exams/${e.id}?confirmed=true`)
       setDeleteDialog(null)
       sectionContext?.reloadExams()
       nav(`/sections/${e.class_section_id}`, { replace: true })
@@ -214,25 +211,25 @@ function ExamDetailContent({ id, sectionId }) {
             </PrintExam>}
           {!isAdmin() && !unassigned && <button className="btn" onClick={() => setCopy(true)}>Dùng đề cho lượt thi khác</button>}
           <button className={`btn ${cur === 'log' ? 'on' : 'ghost'}`} onClick={() => go('log')}>Nhật ký</button>
-          {!isAdmin() && <button type="button" className={deleteBlocked ? 'btn' : 'btn danger'}
-            title={deleteBlocked || undefined} disabled={Boolean(deleteBlocked)} onClick={() => setDeleteDialog({ busy: false })}>Xóa bài KT</button>}
+          <button type="button" className="btn danger" onClick={() => setDeleteDialog({ busy: false })}>Xóa bài KT</button>
         </div>
       </div>
       {deleteDialog && <Modal title="Xóa bài kiểm tra" size="sm" busy={deleteDialog.busy} onClose={() => setDeleteDialog(null)}>
-        <p>Xóa bài <b>“{e.exam_title}”</b> {linked && (!e.moodle_missing || e.moodle_pending_delete) ? 'trên hệ thống và Moodle?' : 'trên hệ thống?'}</p>
-        {deleteBlocked ? <p className="alert amber" role="alert">{deleteBlocked}</p>
-          : e.moodle_missing ? <p>{e.moodle_pending_delete ? 'Quiz đang chờ xóa trên Moodle. Xác nhận để hoàn tất xóa ở cả hai bên.' : 'Quiz không còn trên Moodle.'} Thao tác này sẽ xóa bài và {e.n_absent} bản ghi vắng tự động của lớp {e.section_code}. Không thể hoàn tác.</p>
-          : linked && <p className="muted small">Moodle sẽ kiểm tra lượt làm trước khi xóa.</p>}
+        <p>Xóa <b>“{e.exam_title}”</b> của lớp {e.section_code}?</p>
+        <p>{linked ? 'Hệ thống sẽ xóa cả hoạt động và kết quả tương ứng trên Moodle nếu còn.' : e.moodle_course_id ? 'Kết quả đã gửi lên Moodle cũng sẽ bị xóa.' : 'Bài này chỉ có trên hệ thống.'}</p>
+        <div className="alert amber">Xóa vĩnh viễn {e.n_attempts} bài làm, {e.n_absent} dòng vắng và điểm liên quan. Không thể hoàn tác.
+          {e.weighted && <p>Bài nằm trong điểm quá trình. Cấu hình tỷ trọng sẽ bị xóa và cần thiết lập lại.</p>}
+        </div>
         {deleteDialog.error && <p className="alert red" role="alert">{deleteDialog.error}</p>}
         <div className="row gap wrap mt">
           <button type="button" className="btn" disabled={deleteDialog.busy} onClick={() => setDeleteDialog(null)}>Hủy</button>
-          <button type="button" className="btn danger" disabled={deleteDialog.busy || Boolean(deleteBlocked)}
+          <button type="button" className="btn danger" disabled={deleteDialog.busy}
             onClick={deleteExam}>{deleteDialog.busy ? 'Đang xóa…' : 'Xác nhận xóa'}</button>
         </div>
       </Modal>}
       {helpOpen && <Modal title="Hướng dẫn bài kiểm tra" onClose={() => setHelpOpen(false)}><p>Dùng <b>In đề</b> để xem PDF gốc hoặc mở bản thi giấy. Với bản thi giấy trên hệ thống, tại đây bạn có thể sinh mã đề, chỉnh bố cục và tải phiếu trả lời. Để chấm phiếu, mở <b>Thi giấy</b>. Với bài trực tuyến, vào <b>Phát hành trên Moodle</b> để đưa bài lên Moodle và mở <b>Kết quả</b> để lấy bài làm, phân tích và công bố điểm.</p>
         <p>Trong Kết quả, mở Điểm sinh viên để lọc sinh viên vắng. Với Quiz hoặc bài nhập điểm không dùng rubric, giảng viên có thể nhập điểm làm bù theo câu.</p>
-        {!isAdmin() && deleteBlocked && <p>Không thể xóa. {deleteBlocked}</p>}
+
       </Modal>}
       {e.timing_alerts?.n_warning > 0 && view !== 'timing' && <div className="alert amber row gap wrap">
         <span><b>{e.timing_alerts.n_warning} lượt làm bài</b> có dấu hiệu thời gian cần xem lại.</span>

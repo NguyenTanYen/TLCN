@@ -119,7 +119,7 @@ def analyze_exam(db: Session, exam_id: int) -> dict:
         raise
 
 
-def recompute_class_section(db: Session, cs_id: int) -> None:
+def recompute_class_section(db: Session, cs_id: int, *, commit: bool = True) -> None:
     thr, tgt, ev = clo_thresholds(db, cs_id)
     rows = _df(db, """
         SELECT r.clo_id, e.assessment_type, COUNT(*) AS n_eval, SUM(r.is_achieved) AS n_ok
@@ -144,9 +144,10 @@ def recompute_class_section(db: Session, cs_id: int) -> None:
                            VALUES (:cs, :c, :n, :k, :p, :t, :ok, :a, :i)"""),
                    {"cs": cs_id, "c": clo_id, "n": agg.n_evaluated, "k": agg.n_achieved, "p": agg.achieved_pct,
                     "t": agg.target_pct, "ok": agg.is_achieved, "a": a, "i": i})
-    db.commit()
+    if commit:
+        db.commit()
     cs = db.execute(text("SELECT course_id, semester_id FROM class_sections WHERE id=:cs"), {"cs": cs_id}).one()
-    recompute_pi_plans(db, course_id=cs.course_id, semester_id=cs.semester_id)
+    recompute_pi_plans(db, course_id=cs.course_id, semester_id=cs.semester_id, commit=commit)
 
 
 def _pi_evidence(db: Session, course_id: int, semester_id: int) -> pd.DataFrame:

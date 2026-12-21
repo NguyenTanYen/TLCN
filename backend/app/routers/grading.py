@@ -339,6 +339,13 @@ async def import_grades(exam_id: int, dry_run: bool = True, enroll_missing: bool
     return {**preview, **res, "dry_run": False}
 
 
+@router.get("/class-sections/{cs_id}/manual-exams/template.xlsx")
+def manual_class_template(cs_id: int, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
+    cs = check_section_access(db, u, cs_id)
+    return Response(manual.class_template(db, cs), media_type=XLSX,
+                    headers={**attachment(f"Mau_nhap_diem_{cs.section_code}.xlsx"), "Cache-Control": "no-store"})
+
+
 @router.post("/class-sections/{cs_id}/manual-exams/import")
 async def create_from_excel(cs_id: int, dry_run: bool = True, enroll_missing: bool = False, file: UploadFile = File(...),
                             exam_title: str = Form(""), assessment_type: str = Form("process"), max_score: float = Form(10),

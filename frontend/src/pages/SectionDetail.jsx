@@ -194,7 +194,7 @@ export default function SectionDetail() {
                   onClick={event => rememberExam(event, e.id, '.section-exam-timing')}><Badge tone="red">{e.timing_alerts.n_warning} cảnh báo thời gian</Badge></Link>}</div></td>
               <td className="act section-exam-action"><Link className={cls} to={to}
                 onClick={event => rememberExam(event, e.id, '.section-exam-action a')}>{label}</Link>
-                {!isAdmin && e.moodle_missing && !e.n_attempts && <Link className="btn sm danger" style={{ marginLeft: 6 }}
+                {<Link className="btn sm danger" style={{ marginLeft: 6 }}
                   to={`${to}?action=delete`} aria-label={`Xóa bài ${e.exam_title}`}>Xóa bài</Link>}</td>
             </tr> })}
           </tbody>

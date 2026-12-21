@@ -37,6 +37,15 @@ export function ManualExamForm({ cs, courseId, sections, onClose }) {
         <option value="process">Quá trình</option><option value="final">Cuối kỳ</option></select></Field>
       <Field label="Thang điểm"><input className="num" type="number" value={f.max_score} onChange={e => setF({ ...f, max_score: e.target.value })} /></Field>
     </div>
+    {course && <details open className="mt">
+      <summary style={{ cursor: 'pointer', color: '#005a9c' }}>Chuẩn đầu ra của học phần ({course.clos.length} CLO)</summary>
+      <div style={{ maxHeight: 156, overflowY: 'auto', marginTop: 6 }}>
+        {course.clos.map(c => <div key={c.id} style={{ display: 'grid', gridTemplateColumns: '76px 1fr', padding: '5px 8px', borderBottom: '1px solid #e3ebf5' }}>
+          <strong>{c.clo_code}</strong><span>{c.description || 'Chưa có mô tả'}</span>
+        </div>)}
+        {!course.clos.length && <p>Học phần chưa có CLO. Hãy bổ sung trước khi tạo bài.</p>}
+      </div>
+    </details>}
     {mode === 'form' ? <>
       <table className="tbl compact"><thead><tr><th>#</th><th>Câu / ý chấm điểm</th><th>Điểm tối đa</th><th>Đo CLO</th><th /></tr></thead>
         <tbody>{items.map((it, i) => <tr key={i}><td>{i + 1}</td>
@@ -84,8 +93,11 @@ function ExcelCreate({ cs, f, clos }) {
   }
   const ready = pre && pre.items.every(i => (cmap[i.col] || []).length && Number(pmap[i.col]) > 0)
   return <>
-    <p className="muted small">File Excel (.xlsx) có một dòng tiêu đề chứa cột <b>MSSV</b> (hoặc "Mã SV"), cột họ tên và các cột điểm. Có thể ghi điểm tối đa và CLO ngay trong tiêu đề,
-      VD <code>Bài 1 (5đ) [CLO3]</code>, hoặc một dòng "Điểm tối đa" dưới tiêu đề; thiếu thông tin thì chọn ở bước xem trước. Cột STT, Tổng, Ghi chú được bỏ qua.</p>
+    <div className="row gap wrap mt">
+      <ActionButton className="btn" onRun={() => api.download(`/api/class-sections/${cs.id}/manual-exams/template.xlsx`, `Mau_nhap_diem_${cs.section_code}.xlsx`)}>Tải file Excel mẫu</ActionButton>
+      <span className="muted small">Có sẵn danh sách lớp và bảng tra CLO. Hai cột điểm là ví dụ.</span>
+    </div>
+    <p className="muted small">Nhập điểm ở trang đầu. Đổi tiêu đề theo đề thực tế, ví dụ <code>Câu 1 (5đ) {clos.length ? `[${clos[0].clo_code}]` : ''}</code>. Ghi X nếu vắng. Có thể dùng file .xlsx riêng gồm MSSV, họ tên và các cột điểm.</p>
     <FileButton className="btn" accept=".xlsx" label={file ? `Đổi file (${file.name})` : 'Chọn file Excel…'} onPick={pickFile} />
     {pre && <>
       <table className="tbl compact mt"><thead><tr><th>Cột trong file</th><th>Câu / ý</th><th>Điểm tối đa</th><th>Đo CLO</th></tr></thead>

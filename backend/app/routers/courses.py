@@ -347,13 +347,22 @@ def update_section(cs_id: int, body: SectionIn, db: Session = Depends(get_db), u
 
 
 @router.delete("/class-sections/{cs_id}")
-def delete_section(cs_id: int, db: Session = Depends(get_db), u: User = Depends(require("admin"))):
+def delete_section(cs_id: int, confirmed: bool = False, db: Session = Depends(get_db), u: User = Depends(require("admin"))):
     from ..services import lms
     cs = check_section_access(db, u, cs_id)
-    if db.execute(text("SELECT COUNT(*) FROM exams WHERE class_section_id=:c"), {"c": cs_id}).scalar():
+    db.refresh(cs, with_for_update=True)
+    if not confirmed and db.execute(text("SELECT COUNT(*) FROM exams WHERE class_section_id=:c"), {"c": cs_id}).scalar():
         raise HTTPException(409, "Lớp HP đã có bài kiểm tra – không xóa được")
     moodle = None
     mid = cs.moodle_course_id
+    if confirmed:
+        from ..services.results import recompute_pi_plans
+        db.execute(text("SELECT id FROM exams WHERE class_section_id=:c FOR UPDATE"), {"c": cs_id}).all()
+        db.execute(text("""DELETE a FROM exam_attempts a JOIN exams e ON e.id=a.exam_id
+                           WHERE e.class_section_id=:c"""), {"c": cs_id})
+        db.execute(text("DELETE FROM exams WHERE class_section_id=:c"), {"c": cs_id})
+        db.execute(text("DELETE FROM class_sections WHERE id=:c"), {"c": cs_id})
+        recompute_pi_plans(db, course_id=cs.course_id, semester_id=cs.semester_id, commit=False)
     if mid:
         if db.execute(text("SELECT COUNT(*) FROM class_sections WHERE moodle_course_id=:m AND id<>:c"), {"m": mid, "c": cs_id}).scalar():
             moodle = {"status": "kept", "message": "Khóa học Moodle còn gắn với lớp khác nên được giữ nguyên"}
@@ -370,8 +379,11 @@ def delete_section(cs_id: int, db: Session = Depends(get_db), u: User = Depends(
                 moodle = {"status": "ok", "message": "Khóa học không còn trên Moodle"}
             else:
                 moodle = {"status": "kept", "message": "Khóa học Moodle không do hệ thống tạo (mã khác mã lớp) nên được giữ nguyên"}
-    db.execute(text("DELETE FROM enrollments WHERE class_section_id=:c"), {"c": cs_id})
-    db.execute(text("DELETE FROM class_sections WHERE id=:c"), {"c": cs_id})
+    if confirmed and moodle and moodle["status"] != "ok":
+        raise HTTPException(409, moodle["message"] + ". Chưa xóa lớp trên hệ thống.")
+    if not confirmed:
+        db.execute(text("DELETE FROM enrollments WHERE class_section_id=:c"), {"c": cs_id})
+        db.execute(text("DELETE FROM class_sections WHERE id=:c"), {"c": cs_id})
     db.commit()
     return {"deleted": cs_id, "moodle": moodle}
 

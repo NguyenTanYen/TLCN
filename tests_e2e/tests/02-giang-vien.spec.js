@@ -402,6 +402,18 @@ test('GV9 – Bài nhập điểm: 2 câu gắn CLO, chặn điểm vượt tố
     await page.getByRole('button', { name: '+ Tạo bài kiểm tra' }).click()
     await modal(page).getByRole('button', { name: /Nhập điểm/ }).click()
   })
+  await test.step('Tải mẫu theo lớp và kiểm tra bảng tra CLO', async () => {
+    const m = modal(page)
+    await m.getByRole('button', { name: 'Tạo từ file Excel có sẵn' }).click()
+    await expect(m.locator('details[open] summary')).toContainText('Chuẩn đầu ra của học phần')
+    await expect(m.locator('details strong').first()).toBeVisible()
+    const download = page.waitForEvent('download')
+    await m.getByRole('button', { name: 'Tải file Excel mẫu' }).click()
+    const file = await download
+    expect(file.suggestedFilename()).toMatch(/\.xlsx$/)
+    expect(await file.failure()).toBeNull()
+    await m.getByRole('button', { name: 'Khai báo câu/ý chấm điểm' }).click()
+  })
   await test.step('Bước 2: tên bài; xóa dòng thứ 3; Câu 1: 4 điểm CLO1; Câu 2: 6 điểm CLO2 → "Tạo bài và nhập điểm"', async () => {
     const m = modal(page)
     await m.getByLabel('Tên bài').fill('Bài tập lớn (kiểm thử UI)')
@@ -521,9 +533,11 @@ test('GV11c – Chọn cho SV xem lại gì sau khi làm xong (Đầy đủ / Đ
   const manual = exams.find(e => e.exam_type === 'manual')
   expect(paper).toBeTruthy()
   expect(manual).toBeTruthy()
+  const openPublication = () => page.locator('.exam-result-tools button[aria-expanded="false"]').click()
   const sel = () => page.getByLabel('SV xem lại sau khi làm xong')
   await test.step('Bước 1: bài giấy → mục "SV xem lại sau khi làm xong" mặc định là Đầy đủ', async () => {
     await goto(page, `/exams/${paper.id}`)
+    await openPublication()
     await expect(sel()).toBeVisible()
     await expect(sel()).toHaveValue('full')
   })
@@ -531,6 +545,7 @@ test('GV11c – Chọn cho SV xem lại gì sau khi làm xong (Đầy đủ / Đ
     await sel().selectOption('score')
     await expect.poll(async () => (await api(page, `/api/exams/${paper.id}`)).review_mode).toBe('score')
     await page.reload()
+    await openPublication()
     await expect(sel()).toHaveValue('score')
   })
   await test.step('Bước 3: chọn "Điểm và đúng/sai" rồi trả về "Đầy đủ"', async () => {
@@ -541,6 +556,7 @@ test('GV11c – Chọn cho SV xem lại gì sau khi làm xong (Đầy đủ / Đ
   })
   await test.step('Bước 4: bài nhập điểm không có mục này', async () => {
     await goto(page, `/exams/${manual.id}`)
+    await openPublication()
     await expect(sel()).toHaveCount(0)
   })
 })

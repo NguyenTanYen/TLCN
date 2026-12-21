@@ -148,6 +148,51 @@ BOX = Border(left=THIN, right=THIN, top=THIN, bottom=THIN)
 HEAD = PatternFill("solid", fgColor="DCE6F1")
 
 
+def class_template(db: Session, cs) -> bytes:
+    students = db.execute(text("""SELECT s.student_code,s.full_name FROM students s
+        JOIN enrollments en ON en.student_id=s.id WHERE en.class_section_id=:id
+        AND en.status='active' ORDER BY s.student_code"""), {"id": cs.id}).all()
+    clos = db.execute(text("""SELECT clo_code, description FROM clos
+        WHERE course_id=:id ORDER BY clo_code"""), {"id": cs.course_id}).all()
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Nhập điểm"
+    ref = wb.create_sheet("Chuẩn đầu ra")
+    ref.append(["Mã CLO", "Nội dung chuẩn đầu ra", "Lớp " + cs.section_code])
+    for code, description in clos:
+        ref.append([code, description or "Chưa có mô tả"])
+        ref.row_dimensions[ref.max_row].height = 48
+    for i, line in enumerate([
+        "Hai cột điểm chỉ là ví dụ. Đổi tên, điểm tối đa và mã CLO theo đề thực tế.",
+        "Thêm hoặc bớt cột tùy số câu. Ghi nhiều mã trong ngoặc vuông, phân cách bằng dấu phẩy.",
+        "Nhập X ở cột Vắng nếu sinh viên vắng. Không sửa MSSV. Kiểm tra ánh xạ trước khi tạo bài."
+    ], 2):
+        ref.cell(i, 3, line)
+        ref.row_dimensions[i].height = 60
+    def example(i):
+        suffix = f" [{clos[i % len(clos)][0]}]" if clos else ""
+        return f"Câu {i + 1} (5đ)" + suffix
+    ws.append(["MSSV", "Họ tên", "Vắng", example(0), example(1)])
+    for code, name in students:
+        ws.append([str(code), name])
+    for sheet, widths in [(ws, [18, 35, 12, 28, 28]), (ref, [16, 70, 48])]:
+        sheet.freeze_panes = "B2"
+        for i, width in enumerate(widths, 1):
+            sheet.column_dimensions[get_column_letter(i)].width = width
+        for row in sheet:
+            for cell in row:
+                if cell.value is not None:
+                    cell.data_type = "s"
+                cell.alignment = Alignment(vertical="center", wrap_text=True)
+        for cell in sheet[1]:
+            cell.font = Font(bold=True, color="FFFFFF")
+            cell.fill = PatternFill("solid", fgColor="005A9C")
+        sheet.row_dimensions[1].height = 30
+    output = io.BytesIO()
+    wb.save(output)
+    return output.getvalue()
+
+
 def template_xlsx(db: Session, exam: Exam) -> bytes:
     gb = gradebook(db, exam)
     wb = Workbook()

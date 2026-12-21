@@ -9,6 +9,7 @@ import ExcelImport from '../components/ExcelImport'
 export default function Sections() {
   const { data, error, loading, reload } = useApi('/api/class-sections')
   const isAdmin = auth.user()?.role === 'admin'
+  const [deleting, setDeleting] = useState(null)
   const [year, setYear] = useState('')
   const [sem, setSem] = useState('')
   const [q, setQ] = useState('')
@@ -67,11 +68,26 @@ export default function Sections() {
               <td><div className="row gap wrap table-actions">
                 <Link className="btn sm primary" to={`/sections/${cs.id}`}>Bài kiểm tra</Link>
                 <Link className="btn sm" to={`/sections/${cs.id}/clo`}>Kết quả CĐR</Link>
-                {isAdmin && !cs.n_exams && <ActionButton className="btn sm ghost" confirm={`Xóa lớp ${cs.section_code}? Danh sách sinh viên của lớp bị xóa${cs.moodle_course_id ? ', khóa học tương ứng trên Moodle cũng bị xóa (nếu do hệ thống tạo)' : ''}. Không hoàn tác được.`}
-                  okMsg={r => r.moodle?.message || 'Đã xóa lớp'} onRun={async () => { const r = await api.del(`/api/class-sections/${cs.id}`); reload(); return r }}>Xóa lớp</ActionButton>}
+                {isAdmin && <button type="button" className="btn sm danger" onClick={() => setDeleting(cs)}>Xóa lớp</button>}
               </div></td></tr>)}</tbody></table></div>}
         </Card>
       ))}
+      {isAdmin && deleting && <Modal title="Xóa lớp học phần" size="sm" busy={deleting.busy} onClose={() => setDeleting(null)}>
+        <p>Xóa lớp <b>{deleting.section_code}</b>{deleting.moodle_course_id ? ` và khóa học Moodle #${deleting.moodle_course_id} nếu còn` : ''}?</p>
+        <p className="alert amber">Xóa vĩnh viễn {deleting.n_exams} bài kiểm tra, điểm, học liệu của lớp và danh sách {deleting.n_students} sinh viên. Không xóa tài khoản sinh viên. Không thể hoàn tác.</p>
+        {deleting.error && <p className="alert red" role="alert">{deleting.error}</p>}
+        <div className="row gap mt">
+          <button className="btn" disabled={deleting.busy} onClick={() => setDeleting(null)}>Hủy</button>
+          <button className="btn danger" disabled={deleting.busy} onClick={async () => {
+            setDeleting({ ...deleting, busy: true })
+            try {
+              await api.del(`/api/class-sections/${deleting.id}?confirmed=true`)
+              setDeleting(null)
+              reload()
+            } catch (err) { setDeleting({ ...deleting, busy: false, error: err.message }) }
+          }}>{deleting.busy ? 'Đang xóa…' : 'Xác nhận xóa'}</button>
+        </div>
+      </Modal>}
       {data?.length === 0 && <div className="alert">Chưa có lớp học phần nào được phân công.</div>}
       {data?.length > 0 && !groups.length && <div className="alert amber">Không có lớp nào khớp bộ lọc.</div>}
     </>

@@ -285,13 +285,14 @@ def get_exam(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: 
         e.exam_title = st["name"][:255]
         db.commit()
     return {**exam_dict(db, e), "timing_alerts": alerts_for_exams(db, [e.id]).get(e.id) if e.exam_type == "online" else None,
+            "weighted": bool(e.class_section and any(row["exam_id"] == e.id for row in e.class_section.process_grade_weights or [])),
             "moodle_pending_delete": bool(st and st.get("pending_delete")),
             "moodle_missing": bool(st and not st["exists"]),
             "delete_block_reason": _exam_delete_block(db, e, missing=bool(st and not st["exists"])) if u.role == "lecturer" and e.class_section_id else None}
 
 
 @router.delete("/exams/{exam_id}")
-def delete_exam(exam_id: int, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
+def delete_exam(exam_id: int, confirmed: bool = False, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
     with exam_moodle_lock(exam_id):
         db.rollback()
         e = get_exam_for(db, u, exam_id, allow_template=True)
@@ -300,12 +301,30 @@ def delete_exam(exam_id: int, u: User = Depends(lecturer_only), db: Session = De
         db.refresh(e, with_for_update=True)
         missing = bool(st and not st["exists"] and quiz_id == e.moodle_quiz_id)
         # quiz_state can roll back on connection errors, so never call it after acquiring row locks.
-        if reason := _exam_delete_block(db, e, missing=missing, lock=True):
+        if u.role == "admin" and (not confirmed or not e.class_section_id):
+            raise HTTPException(403, "Quản trị viên cần xác nhận xóa bài của lớp.")
+        if not confirmed and (reason := _exam_delete_block(db, e, missing=missing, lock=True)):
             raise HTTPException(409, reason)
         moodle_status = None
-        if e.moodle_quiz_id or e.moodle_offlinequiz_id:
+        section = e.class_section
+        mid = section.moodle_course_id if section else None
+        if confirmed and section:
+            db.refresh(section, with_for_update=True)
+            mid = section.moodle_course_id
+            # Stage the local changes first. Roll back if Moodle refuses deletion.
+            db.execute(text("DELETE FROM exam_attempts WHERE exam_id=:e"), {"e": exam_id})
+            if any(row["exam_id"] == exam_id for row in section.process_grade_weights or []):
+                section.process_grade_weights = None
+            db.execute(text("DELETE FROM exams WHERE id=:e"), {"e": exam_id})
+            db.flush()
+            from ..services.results import recompute_class_section
+            recompute_class_section(db, section.id, commit=False)
+        if e.moodle_quiz_id or e.moodle_offlinequiz_id or (confirmed and mid):
+            if not mid:
+                raise HTTPException(409, "Chưa xác định được khóa học Moodle.")
             try:
-                moodle_status = lms.delete_exam_activity(e, e.class_section.moodle_course_id).get("status")
+                opts = {"confirmed": True} if confirmed else {}
+                moodle_status = lms.delete_exam_activity(e, mid, **opts).get("status")
             except lms.MoodleWSError:
                 raise HTTPException(502, "Chưa xác nhận được việc xóa bài trên Moodle. Bài vẫn được giữ trên hệ thống, hãy thử lại.")
             if moodle_status == "haswork":
@@ -317,7 +336,8 @@ def delete_exam(exam_id: int, u: User = Depends(lecturer_only), db: Session = De
         if missing and moodle_status in ("missing", "deleted"):
             db.execute(text("""DELETE FROM exam_attempts WHERE exam_id=:e AND source='moodle'
                                AND status='absent' AND is_makeup=0"""), {"e": exam_id})
-        db.delete(e)
+        if not (confirmed and section):
+            db.delete(e)
         db.commit()
         return {"deleted": exam_id, "moodle_status": moodle_status}
 
