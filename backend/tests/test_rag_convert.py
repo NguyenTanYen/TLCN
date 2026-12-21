@@ -90,14 +90,14 @@ def test_docx_text_keeps_every_vietnamese_letter_and_lines_are_not_shredded():
 
 
 @needs_office
-def test_unreadable_and_slow_conversions_fail_cleanly(monkeypatch):
+def test_unreadable_and_slow_conversions_fail_cleanly(monkeypatch, tmp_path):
+    monkeypatch.setattr(convert.tempfile, "tempdir", str(tmp_path))
     junk = b"PK\x03\x04" + b"\x00" * 200
     with pytest.raises(convert.ConvertError):
         convert.to_pdf(junk, "x.pptx")
     with pytest.raises(convert.ConvertError, match="quá"):
         convert.to_pdf(_docx(LINE), "x.docx", timeout=0.01)
-    import glob, tempfile, os
-    assert not glob.glob(os.path.join(tempfile.gettempdir(), "doi_pdf_*"))
+    assert not list(tmp_path.glob("doi_pdf_*"))
 
 
 DEJAVU = Path(__file__).resolve().parents[1] / "app" / "assets" / "fonts" / "DejaVuSans.ttf"

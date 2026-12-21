@@ -8,7 +8,9 @@ from app.security import create_token, hash_password
 def test_upgrade_disables_legacy_department_accounts(client):
     password = "Retired-test@1"
     with engine.begin() as conn:
-        conn.execute(text("ALTER TABLE users DROP CHECK ck_users_role"))
+        drop = text("ALTER TABLE users DROP CONSTRAINT ck_users_role" if conn.dialect.is_mariadb
+                    else "ALTER TABLE users DROP CHECK ck_users_role")
+        conn.execute(drop)
         conn.execute(text("ALTER TABLE users ADD CONSTRAINT ck_users_role CHECK (role IN ('admin','department_head','lecturer','student'))"))
         user_id = conn.execute(text("""INSERT INTO users(username, password_hash, full_name, role, is_active)
             VALUES ('retired-role-test', :pw, 'Tài khoản cũ', 'department_head', 1)"""),
@@ -24,5 +26,5 @@ def test_upgrade_disables_legacy_department_accounts(client):
     finally:
         with engine.begin() as conn:
             conn.execute(text("DELETE FROM users WHERE id=:id"), {"id": user_id})
-            conn.execute(text("ALTER TABLE users DROP CHECK ck_users_role"))
+            conn.execute(drop)
             conn.execute(text("ALTER TABLE users ADD CONSTRAINT ck_users_role CHECK (role IN ('admin','lecturer','student'))"))

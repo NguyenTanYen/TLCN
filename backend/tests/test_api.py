@@ -115,6 +115,39 @@ def test_absent_students_recorded():
                 WHERE a.status='absent' AND r.response_status<>'absent'""")[0][0] == 0
 
 
+def test_moodle_reverse_shuffle_does_not_guess_invalid_answers():
+    with engine.connect() as c:
+        attempt, slot, qid, shuffled = c.execute(text("""
+            SELECT r.moodle_attempt_id, r.slot, m.question_id, r.shuffled_order
+            FROM v_mdl_responses r JOIN v_mdl_question_map m ON m.mdl_question_id = r.mdl_question_id
+            WHERE r.exam_id = 2 AND r.answer_index >= 0 AND r.shuffled_order IS NOT NULL LIMIT 1
+        """)).one()
+        usage = c.execute(text("SELECT usage_id FROM v_mdl_attempts WHERE exam_id=2 AND moodle_attempt_id=:a"),
+                          {"a": attempt}).scalar_one()
+        answer_id = c.execute(text(f"""SELECT d.id FROM {M}.mdl_question_attempt_step_data d
+            JOIN {M}.mdl_question_attempt_steps s ON s.id=d.attemptstepid
+            JOIN {M}.mdl_question_attempts qat ON qat.id=s.questionattemptid
+            WHERE qat.questionusageid=:u AND qat.slot=:s AND d.name='answer'
+            ORDER BY s.sequencenumber DESC LIMIT 1"""), {"u": usage, "s": slot}).scalar_one()
+        order_id = c.execute(text(f"""SELECT d.id FROM {M}.mdl_question_attempt_step_data d
+            JOIN {M}.mdl_question_attempt_steps s ON s.id=d.attemptstepid
+            JOIN {M}.mdl_question_attempts qat ON qat.id=s.questionattemptid
+            WHERE qat.questionusageid=:u AND qat.slot=:s AND s.sequencenumber=0 AND d.name='_order'"""),
+                             {"u": usage, "s": slot}).scalar_one()
+        status = text("""SELECT response_status, selected_option_id FROM v_mdl_item_results
+                          WHERE exam_id=2 AND moodle_attempt_id=:a AND question_id=:q""")
+        params = {"a": attempt, "q": qid}
+        assert c.execute(status, params).one()[0] == "answered"
+        update = text(f"UPDATE {M}.mdl_question_attempt_step_data SET value=:v WHERE id=:i")
+        for invalid in ("-1", "text", str(len(shuffled.split(",")))):
+            c.execute(update, {"v": invalid, "i": answer_id})
+            assert tuple(c.execute(status, params).one()) == ("blank", None)
+        c.execute(update, {"v": "", "i": order_id})
+        c.execute(update, {"v": "0", "i": answer_id})
+        assert tuple(c.execute(status, params).one()) == ("blank", None)
+        c.rollback()
+
+
 def test_resync_is_idempotent(client, gv):
     before = q("SELECT COUNT(*), SUM(total_score) FROM exam_attempts WHERE exam_id=2")[0]
     r = client.post("/api/exams/2/sync", headers=gv)

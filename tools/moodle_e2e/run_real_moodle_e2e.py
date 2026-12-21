@@ -116,6 +116,7 @@ def materials_on_moodle(db, exam, info):
     print("\n== Học liệu: tải bài giảng mẫu lên khóa học, hệ thống đồng bộ và nạp (VLM mô tả hình nếu Ollama chạy)")
     r = lms.call("local_clo_add_resource", {"courseid": info["course_id"], "name": TITLE, "filename": FILENAME,
                                             "content": base64.b64encode(build_pdf()).decode()})
+    db.commit()
     cs = db.get(ClassSection, exam.class_section_id)
     out = sync.sync_section(db, cs); db.commit()
     index.run_section(cs.id)

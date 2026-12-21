@@ -62,7 +62,7 @@ SELECT a.exam_id, a.moodle_attempt_id, a.mdl_user_id,
           JOIN moodle.mdl_question_attempt_step_data d ON d.attemptstepid = s.id AND d.name = '_order'
          WHERE s.questionattemptid = qat.id AND s.sequencenumber = 0
          LIMIT 1) AS shuffled_order,
-       (SELECT CAST(d.value AS SIGNED)
+       (SELECT CASE WHEN TRIM(d.value) REGEXP '^-?[0-9]{1,9}$' THEN CAST(TRIM(d.value) AS SIGNED) END
           FROM moodle.mdl_question_attempt_steps s
           JOIN moodle.mdl_question_attempt_step_data d ON d.attemptstepid = s.id AND d.name = 'answer'
          WHERE s.questionattemptid = qat.id
@@ -98,8 +98,9 @@ FROM (
          END AS orig_position
   FROM (
     SELECT r.*, m.question_id,
-           CASE WHEN r.answer_index IS NULL OR r.answer_index < 0 OR r.shuffled_order IS NULL THEN NULL
-                ELSE CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(r.shuffled_order, ',', r.answer_index + 1), ',', -1) AS UNSIGNED)
+           CASE WHEN r.answer_index IS NULL OR r.answer_index < 0 OR r.shuffled_order IS NULL
+                     OR r.answer_index > LENGTH(r.shuffled_order) - LENGTH(REPLACE(r.shuffled_order, ',', '')) THEN NULL
+                ELSE NULLIF(CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(r.shuffled_order, ',', r.answer_index + 1), ',', -1) AS UNSIGNED), 0)
            END AS selected_mdl_answer_id
     FROM v_mdl_responses r
     LEFT JOIN v_mdl_question_map m ON m.mdl_question_id = r.mdl_question_id
