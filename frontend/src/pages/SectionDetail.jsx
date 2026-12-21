@@ -130,7 +130,7 @@ export default function SectionDetail() {
     <>
       <Crumbs items={[['/courses', coursesLabel()], cs && [`/courses/${cs.course_id}`, `${cs.course_code} – ${cs.course_name}`], cs && [null, cs.section_code]]} />
       <header className={`section-header${examDetail ? ' is-exam-detail' : ''}`}>
-        <div className="section-header-main">
+        {!examDetail && <div className="section-header-main">
           <div>
             <h1>{cs ? `Lớp ${cs.section_code}` : 'Lớp học phần'}</h1>
             {cs && <ul className="section-meta muted">
@@ -154,7 +154,7 @@ export default function SectionDetail() {
                 onRun={async () => { const r = await api.post(`/api/class-sections/${id}/moodle-autolink`); secs.reload(); return r }}>Gắn Moodle theo mã lớp</ActionButton>
             </>}
           </div>}
-        </div>
+        </div>}
         <nav className="tabs section-tabs" aria-label="Các mục của lớp học phần" ref={tabs}>
           {[
             ['exams', sectionUrl, `Bài kiểm tra (${ex.length})`],

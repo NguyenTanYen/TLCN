@@ -125,8 +125,9 @@ test('SV4 + SV5 – Trang "Learning outcome results": công bố / vắng thi / 
   const result = sv.locator('.card.mb-4').filter({ has: sv.getByRole('heading', { name: title, exact: true }) })
   const gvToggle = async published => {
     await goto(page, `/exams/${eid}`)
+    await page.locator('.exam-result-tools button[aria-expanded]').click()
     const name = published ? 'Công bố kết quả lên Moodle' : 'Thu hồi công bố'
-    const status = page.locator('.pub [role=status]')
+    const status = page.locator('.exam-result-tools [role=status]')
     await expect(status).toBeVisible()
     if (await page.getByRole('button', { name }).count()) {
       await page.getByRole('button', { name }).first().click()

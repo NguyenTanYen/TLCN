@@ -642,20 +642,21 @@ test('GV15 – Bài thi cuối kỳ demo: thu hồi công bố rồi công bố 
     const { cs } = await demoIds(page)
     const exam = await H.demoFinalExam(page, cs)
     await goto(page, `/exams/${exam.id}`)
+    await page.locator('.exam-result-tools button[aria-expanded]').click()
     await expect(page.getByRole('button', { name: /Thu hồi công bố|Công bố kết quả lên Moodle/ }).first()).toBeVisible()
   })
   await test.step('Bước 2: công bố nếu cần, rồi thu hồi và đợi xác nhận từ Moodle', async () => {
     const publish = page.getByRole('button', { name: 'Công bố kết quả lên Moodle', exact: true })
     if (await publish.count()) {
       await publish.click()
-      await expect(page.locator('.pub [role=status]')).toHaveText('Moodle đã nhận công bố', { timeout: 60000 })
+      await expect(page.locator('.exam-result-tools [role=status]')).toHaveText('Moodle đã nhận công bố', { timeout: 60000 })
     }
     await page.getByRole('button', { name: 'Thu hồi công bố', exact: true }).click()
-    await expect(page.locator('.pub [role=status]')).toHaveText('Moodle đã nhận thu hồi', { timeout: 60000 })
+    await expect(page.locator('.exam-result-tools [role=status]')).toHaveText('Moodle đã nhận thu hồi', { timeout: 60000 })
   })
   await test.step('Bước 3: công bố lại và đợi xác nhận từ Moodle', async () => {
     await page.getByRole('button', { name: 'Công bố kết quả lên Moodle' }).first().click()
-    await expect(page.locator('.pub [role=status]')).toHaveText('Moodle đã nhận công bố', { timeout: 60000 })
+    await expect(page.locator('.exam-result-tools [role=status]')).toHaveText('Moodle đã nhận công bố', { timeout: 60000 })
   })
 })
 

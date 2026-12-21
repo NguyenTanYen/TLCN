@@ -1,5 +1,4 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { PageHelp } from '../components/Help'
 import { Histogram, ItemScatter } from '../components/ChartKit'
 import { Link, Navigate, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { api, auth, coursesLabel, fmtNum, fmtPct } from '../api'
@@ -101,6 +100,7 @@ function ExamDetailContent({ id, sectionId }) {
   const toast = useToast()
   const [sending, setSending] = useState(false)
   const [deleteDialog, setDeleteDialog] = useState(null)
+  const [helpOpen, setHelpOpen] = useState(false)
   const e = exam.data
   if (!e) return <Loading {...exam} />
   if (sectionId && String(e.class_section_id) !== sectionId) return <Navigate to={`/exams/${id}`} replace />
@@ -176,8 +176,6 @@ function ExamDetailContent({ id, sectionId }) {
     } finally { setSending(false) }
   }
   const publish = <div className="pub">
-    <span className="small muted">Công bố cho SV</span>
-    <span role="status"><Badge tone={publishTone}>{publishLabel}</Badge></span>
     {!manual && <ReviewMode e={e} onDone={exam.reload} />}
     {(needsRetry || e.publish_flag) && <button type="button" className={needsRetry ? 'btn sm primary' : 'btn sm'} disabled={!analyzed || sending}
       onClick={() => setPublication(e.publish_flag)}>Gửi lại lên Moodle</button>}
@@ -198,9 +196,10 @@ function ExamDetailContent({ id, sectionId }) {
           <p className="muted">{!sectionId && `${e.course_code} – ${e.course_name} · ${e.semester} · `}{TYPE_VI[e.exam_type]} ·
             {e.assessment_type === 'final' ? 'Cuối kỳ' : 'Quá trình'} · {e.questions.length} {manual ? 'câu/ý' : 'câu'} · thang điểm {e.max_score}
             {e.target_students ? ` · dành cho ${e.target_students.split(',').length} SV` : ''}</p>
-          {!isAdmin() && deleteBlocked && <div className="exam-delete-note muted small">Không thể xóa. {deleteBlocked}</div>}
         </div>
+        <Flow steps={steps.filter(Boolean).map(s => ({ tab: true, label: s.label, sub: sectionId ? undefined : s.sub, done: s.done, on: cur === s.k, onClick: () => go(s.k) }))} />
         <div className="row gap wrap section-exam-actions">
+          <button type="button" className="btn ghost" onClick={() => setHelpOpen(true)}>Hướng dẫn</button>
           {canManagePrint ? <button className="btn" disabled={!e.questions.some(q => !q.is_cancelled)} onClick={() => setPrint(true)}>In đề</button>
             : <PrintExam key={e.id} exam={e}>
               {close => !isAdmin() && !manual && <div className="row gap wrap mb">
@@ -215,7 +214,7 @@ function ExamDetailContent({ id, sectionId }) {
           {!isAdmin() && !unassigned && <button className="btn" onClick={() => setCopy(true)}>Dùng đề cho lượt thi khác</button>}
           <button className={`btn ${cur === 'log' ? 'on' : 'ghost'}`} onClick={() => go('log')}>Nhật ký</button>
           {!isAdmin() && <button type="button" className={deleteBlocked ? 'btn' : 'btn danger'}
-            disabled={Boolean(deleteBlocked)} onClick={() => setDeleteDialog({ busy: false })}>Xóa bài KT</button>}
+            title={deleteBlocked || undefined} disabled={Boolean(deleteBlocked)} onClick={() => setDeleteDialog({ busy: false })}>Xóa bài KT</button>}
         </div>
       </div>
       {deleteDialog && <Modal title="Xóa bài kiểm tra" size="sm" busy={deleteDialog.busy} onClose={() => setDeleteDialog(null)}>
@@ -228,11 +227,13 @@ function ExamDetailContent({ id, sectionId }) {
             onClick={deleteExam}>{deleteDialog.busy ? 'Đang xóa…' : 'Xác nhận xóa'}</button>
         </div>
       </Modal>}
-      <PageHelp id="exam"><p>Dùng <b>In đề</b> để xem PDF gốc hoặc mở bản thi giấy. Với bản thi giấy trên hệ thống, tại đây bạn có thể sinh mã đề, chỉnh bố cục và tải phiếu trả lời. Để chấm phiếu, mở <b>Thi giấy</b>. Với bài trực tuyến, vào <b>Phát hành trên Moodle</b> để đưa bài lên Moodle và mở <b>Kết quả</b> để lấy bài làm, phân tích và công bố điểm.</p></PageHelp>
+      {helpOpen && <Modal title="Hướng dẫn bài kiểm tra" onClose={() => setHelpOpen(false)}><p>Dùng <b>In đề</b> để xem PDF gốc hoặc mở bản thi giấy. Với bản thi giấy trên hệ thống, tại đây bạn có thể sinh mã đề, chỉnh bố cục và tải phiếu trả lời. Để chấm phiếu, mở <b>Thi giấy</b>. Với bài trực tuyến, vào <b>Phát hành trên Moodle</b> để đưa bài lên Moodle và mở <b>Kết quả</b> để lấy bài làm, phân tích và công bố điểm.</p>
+        <p>Trong Kết quả, mở Điểm sinh viên để lọc sinh viên vắng. Với Quiz hoặc bài nhập điểm không dùng rubric, giảng viên có thể nhập điểm làm bù theo câu.</p>
+        {!isAdmin() && deleteBlocked && <p>Không thể xóa. {deleteBlocked}</p>}
+      </Modal>}
       {e.timing_alerts?.n_warning > 0 && view !== 'timing' && <div className="alert amber row gap wrap">
         <span><b>{e.timing_alerts.n_warning} lượt làm bài</b> có dấu hiệu thời gian cần xem lại.</span>
         <span className="grow" /><button className="btn sm" onClick={() => go('results', 'timing')}>Xem thời gian làm bài</button></div>}
-      <Flow steps={steps.filter(Boolean).map(s => ({ tab: true, label: s.label, sub: s.sub, done: s.done, on: cur === s.k, onClick: () => go(s.k) }))} />
       {cur === 'exam' && (manual ? (isAdmin() ? <AdminNote e={e} />
         : e.rubric_id ? <RubricGrades e={e} reload={exam.reload} /> : <ManualGrades e={e} reload={exam.reload} />)
         : <ExamStep e={e} reload={exam.reload} />)}
@@ -240,7 +241,7 @@ function ExamDetailContent({ id, sectionId }) {
         : unassigned ? <FormatPicker e={e} reload={exam.reload} />
           : paper ? <PaperFlow e={e} reload={exam.reload} revision={paperRevision} onResults={() => go('results')} /> : <Release e={e} reload={exam.reload} onNext={() => go('results')} />)}
       {cur === 'results' && <Results e={e} view={view} setView={v => go('results', v)} reload={exam.reload}
-        publication={publish} onRelease={() => go('release')} />}
+        publication={{ controls: publish, status: <Badge tone={publishTone}>{publishLabel}</Badge> }} onRelease={() => go('release')} />}
       {cur === 'log' && <Log id={id} />}
       {canManagePrint && sp.get('print') === '1' && <PaperPrint key={e.id} e={e}
         reload={() => { setPaperRevision(r => r + 1); return exam.reload() }} onClose={() => setPrint(false)} />}
@@ -346,9 +347,10 @@ function Release({ e, reload, onNext }) {
 function ResultActions({ e, reload, publication, onRelease }) {
   const online = e.exam_type === 'online'
   const canSync = online ? e.moodle_quiz_id : e.exam_type === 'paper' && !isAdmin() && e.moodle_offlinequiz_id
-  return <Card title="Bài làm và công bố">
+  const [showPublish, setShowPublish] = useState(false)
+  return <section className="exam-result-tools" aria-label="Bài làm và công bố">
     <div className="row gap wrap">
-      {!!canSync && <ActionButton className="btn primary" disabled={e.moodle_missing}
+      {!!canSync && <ActionButton className="btn sm primary" disabled={e.moodle_missing}
         okMsg={r => (r.analysis ? `Đồng bộ ${r.sync.n_attempts} bài làm · Đã phân tích` : r.analysis_skipped || 'Đã đồng bộ')
           + (r.warnings?.length ? ' · ' + r.warnings.join(' · ') : '')
           + (r.scans_error ? ` · Moodle chưa xử lý phiếu chờ: ${r.scans_error}` : '')}
@@ -358,11 +360,17 @@ function ResultActions({ e, reload, publication, onRelease }) {
       {online && !e.moodle_quiz_id && !isAdmin() && <button className="btn" onClick={onRelease}>Thiết lập Quiz trên Moodle</button>}
       {e.n_attempts > 0 && <ActionButton className="btn sm" okMsg="Đã phân tích lại"
         onRun={async () => { await api.post('/api/exams/' + e.id + '/analyze'); await reload() }}>Phân tích lại</ActionButton>}
-      <span className="small muted">{e.n_attempts} bài làm · {e.n_absent} vắng
-        {e.last_synced_at && ' · Đồng bộ ' + e.last_synced_at.replace('T', ' ')}</span>
+      <span className="small muted grow" title={e.last_synced_at ? 'Đồng bộ ' + e.last_synced_at.replace('T', ' ') : undefined}>
+        {e.n_attempts} bài làm · {e.n_absent} vắng
+      </span>
+      {e.status === 'Analyzed' && <>
+        <span role="status">{publication.status}</span>
+        <button type="button" className="btn sm" aria-expanded={showPublish}
+          onClick={() => setShowPublish(v => !v)}>{showPublish ? 'Thu gọn' : 'Công bố'} {showPublish ? '▴' : '▾'}</button>
+      </>}
     </div>
-    {e.status === 'Analyzed' && <div className="mt">{publication}</div>}
-  </Card>
+    {e.status === 'Analyzed' && showPublish && publication.controls}
+  </section>
 }
 
 function Results({ e, view, setView, reload, publication, onRelease }) {
