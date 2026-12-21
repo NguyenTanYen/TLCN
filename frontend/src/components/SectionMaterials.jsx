@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { ActionButton, Badge, Card, Loading, Modal, useToast } from './ui'
 import { useApi } from '../hooks'
@@ -69,7 +70,8 @@ export default function SectionMaterials({ cs, canEdit }) {
   }
 
   return <>
-    <Card title="Học liệu của lớp" actions={canEdit && <div className="row gap">
+    <Card title="Học liệu của lớp" actions={canEdit && <div className="row gap wrap">
+      <Link className="btn sm" to={`/courses/${cs.course_id}?tab=synonyms`}>Từ điển đồng nghĩa</Link>
       <button className="btn sm primary" title="Tải PDF học liệu lên, chọn các lớp cùng môn sẽ nhận; hệ thống tự đăng lên Moodle" onClick={() => setDlg({ kind: 'upload' })}>+ Tải học liệu lên</button>
       <button className="btn sm" title="Lấy học liệu đã có của một lớp cùng môn (ví dụ học kỳ trước)" onClick={() => setDlg({ kind: 'copyfrom' })}>Sao chép từ lớp khác</button>
       <ActionButton className="btn sm" disabled={syncing}

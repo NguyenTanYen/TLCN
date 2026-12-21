@@ -9,6 +9,7 @@ from ..database import get_db
 from ..deps import check_course_access, check_moodle_identity, check_section_access, require
 from ..models import CLO, CLOPLOMapping, ClassSection, Course, CourseOutline, Lecturer, PLO, Semester, User
 from ..services import outcomes
+from ..services.rag import synonyms
 from ..services.semesters import TERM_VI, ensure_semester
 from ..services.units import FACULTY_UNIT
 
@@ -39,6 +40,11 @@ class CourseUpd(BaseModel):
     prerequisites: Optional[str] = Field(default=None, max_length=255)
     description: Optional[str] = None
     managing_unit: Optional[str] = Field(default=None, min_length=2, max_length=150)
+
+
+class CourseSynonymsIn(BaseModel):
+    content: str = Field(max_length=synonyms.MAX_BYTES)
+    previous: str | None = Field(max_length=synonyms.MAX_BYTES)
 
 
 class OutlineIn(BaseModel):
@@ -128,6 +134,33 @@ def update_course(cid: int, body: CourseUpd, db: Session = Depends(get_db), _=De
         setattr(c, k, v)
     db.commit()
     return {"ok": True}
+
+
+@router.get("/courses/{cid}/synonyms")
+def course_synonyms(cid: int, db: Session = Depends(get_db), u: User = Depends(require("admin", "lecturer"))):
+    check_course_access(db, u, cid)
+    c = _course(db, cid)
+    if c.rag_synonyms is not None:
+        return {"content": c.rag_synonyms, "source": "custom"}
+    content = synonyms.default_text(c.course_code)
+    return {"content": content, "source": "default" if content is not None else "none"}
+
+
+@router.put("/courses/{cid}/synonyms")
+def save_course_synonyms(cid: int, body: CourseSynonymsIn, db: Session = Depends(get_db), _=Depends(require("admin"))):
+    c = db.query(Course).filter_by(id=cid).with_for_update().one_or_none()
+    if c is None:
+        raise HTTPException(404, "Không tìm thấy môn học")
+    current = c.rag_synonyms if c.rag_synonyms is not None else synonyms.default_text(c.course_code)
+    try:
+        content = synonyms.validate(body.content, previous=current)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if current != body.previous and current != content:
+        raise HTTPException(409, "Từ điển đã thay đổi. Hãy đóng trình sửa, tải lại từ điển và thử lại.")
+    c.rag_synonyms = content
+    db.commit()
+    return {"content": content, "source": "custom"}
 
 
 @router.get("/courses/{cid}/setup")

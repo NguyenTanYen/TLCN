@@ -91,7 +91,8 @@ def test_for_course_reads_file_and_reloads_on_change(tmp_path, monkeypatch):
 
 def test_course_dictionary_files_parse():
     for f in synonyms.DIR.glob("*.txt"):
-        s = synonyms.parse(f.read_text(encoding="utf-8"))
+        content = f.read_text(encoding="utf-8")
+        s = synonyms.parse(synonyms.validate(content, previous=content))
         assert s.groups, f.name
 
 

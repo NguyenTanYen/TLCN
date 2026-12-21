@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 
 from sqlalchemy.orm import Session, undefer
 
-from ...models import ClassSection, Course, MaterialPage, MaterialPageReview, MaterialPassage, Question, SectionMaterial
+from ...models import MaterialPage, MaterialPageReview, MaterialPassage, Question, SectionMaterial
 
 RRF_K = 60
 DEPTH = 30
@@ -107,9 +107,7 @@ def scan(db: Session, cs_id: int, question: Question, k: int = PAGES) -> tuple[l
     correct = [o.content for o in question.options if o.is_correct]
     if not correct:
         return [], None
-    code = (db.query(Course.course_code).join(ClassSection, ClassSection.course_id == Course.id)
-            .filter(ClassSection.id == cs_id).scalar())
-    ix, syn = search.section_index(db, cs_id), synonyms.for_course(code)
+    ix, syn = search.section_index(db, cs_id), synonyms.for_section(db, cs_id)
     ranked = rank_passages(ix, question.content, correct, synonyms=syn)
     lexical = set(ranked)
     try:
@@ -192,9 +190,7 @@ def diagnose(db: Session, cs_id: int, question: Question, limit: int = CHECK_PAG
     if not correct:
         return out
     query = query_text(question.content, correct)
-    code = (db.query(Course.course_code).join(ClassSection, ClassSection.course_id == Course.id)
-            .filter(ClassSection.id == cs_id).scalar())
-    ix, syn = search.section_index(db, cs_id), synonyms.for_course(code)
+    ix, syn = search.section_index(db, cs_id), synonyms.for_section(db, cs_id)
     scored = ix.score(query, DEPTH, syn)
     ranked = [pid for pid, _, _ in scored]
     lexical = set(ranked)

@@ -145,6 +145,7 @@ CREATE TABLE courses (
   credits_theory   TINYINT    NULL COMMENT 'Số tín chỉ lý thuyết',
   credits_practice TINYINT    NULL COMMENT 'Số tín chỉ thí nghiệm/thực hành/thực tập',
   course_structure VARCHAR(30) NULL COMMENT 'Cấu trúc học phần, VD 3(2:1:6)',
+  rag_synonyms TEXT NULL,
   prerequisites  VARCHAR(255) NULL COMMENT 'Mã học phần trước, tiên quyết',
   description    TEXT         NULL COMMENT 'Mô tả vắn tắt học phần (đề cương)',
   managing_unit  VARCHAR(150) NOT NULL DEFAULT 'Khoa Công nghệ Thông tin' COMMENT 'Đơn vị quản lý học phần (khác Khoa CNTT = học phần do đơn vị khác phụ trách)',

@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 import threading
+from functools import lru_cache
 from pathlib import Path
+
+from sqlalchemy.orm import Session
 
 from .search import fold, syllables
 
 DIR = Path(__file__).with_name("synonyms")
 _END = ""
+MAX_BYTES = 48 * 1024
 
 
 class Synonyms:
@@ -54,14 +58,60 @@ def parse(text: str) -> Synonyms:
     return Synonyms(groups)
 
 
+def validate(text: str, previous: str | None = None) -> str:
+    content = "\n".join(text.removeprefix("\ufeff").splitlines()).strip()
+    try:
+        size = len(content.encode("utf-8"))
+    except UnicodeEncodeError as exc:
+        raise ValueError("Từ điển phải dùng mã hóa UTF-8.") from exc
+    if size > MAX_BYTES or any(ord(c) < 32 and c not in "\n\t" for c in content):
+        raise ValueError("Từ điển phải là văn bản UTF-8, tối đa 48 KB.")
+    existing = {line.strip() for line in (previous or "").splitlines()}
+    count = 0
+    for i, line in enumerate(content.splitlines(), 1):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        phrases = [syllables(item.strip()) for item in line.split("|")]
+        usable = {tuple(parts[0]) for parts in phrases if len(parts) == 1 and parts[0]}
+        if line.strip() not in existing:
+            if any(len(parts) != 1 or not parts[0] for parts in phrases):
+                raise ValueError(f"Dòng {i} có cụm trống hoặc chứa dấu phân cách trong cụm.")
+            if len(usable) < 2:
+                raise ValueError(f"Dòng {i} cần ít nhất hai cụm khác nhau, cách nhau bằng dấu |.")
+        if len(usable) >= 2:
+            count += 1
+    if not count:
+        raise ValueError("Từ điển cần ít nhất một nhóm thuật ngữ.")
+    return content
+
+
 _cache: dict[str, tuple[float, Synonyms]] = {}
 _lock = threading.Lock()
+_custom = lru_cache(maxsize=32)(parse)
 
 
-def for_course(course_code: str | None) -> Synonyms | None:
-    if not course_code:
+def _path(course_code: str | None) -> Path | None:
+    if not course_code or any(ch in course_code for ch in "/\\:"):
         return None
-    path = DIR / f"{course_code}.txt"
+    return DIR / f"{course_code}.txt"
+
+
+def default_text(course_code: str) -> str | None:
+    path = _path(course_code)
+    if path is None:
+        return None
+    try:
+        return path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None
+
+
+def for_course(course_code: str | None, override: str | None = None) -> Synonyms | None:
+    if override is not None:
+        return _custom(override)
+    path = _path(course_code)
+    if path is None:
+        return None
     try:
         mtime = path.stat().st_mtime
     except OSError:
@@ -74,3 +124,11 @@ def for_course(course_code: str | None) -> Synonyms | None:
     with _lock:
         _cache[course_code] = (mtime, syn)
     return syn
+
+
+def for_section(db: Session, cs_id: int) -> Synonyms | None:
+    from ...models import ClassSection, Course
+
+    row = (db.query(Course.course_code, Course.rag_synonyms)
+           .join(ClassSection, ClassSection.course_id == Course.id).filter(ClassSection.id == cs_id).one_or_none())
+    return for_course(*row) if row else None

@@ -9,6 +9,7 @@ import { useApi } from '../hooks'
 import { openMoodle, useMoodleBase } from '../moodle'
 import Combine from '../components/Combine'
 import { RubricsTab } from '../components/Rubric'
+import CourseSynonyms from '../components/CourseSynonyms'
 import { Clos, CloForm, CourseInfo, Outlines, SectionForm } from './Courses'
 import { CloSourceDetails, PIMappingCell } from '../components/CloSources'
 import { AssessmentsForm, GeneralForm, OutlineForm, ReferencesForm, SYL_TEXT, TextForm } from '../components/SyllabusForms'
@@ -42,6 +43,7 @@ export default function CourseHome() {
         ['sections', isAdmin ? 'Lớp & giảng viên' : 'Lớp học phần'],
         !isAdmin && ['exams', 'Đề dùng cho nhiều lớp'],
         ['rubrics', 'Bảng tiêu chí chấm điểm'],
+        ['synonyms', 'Từ điển đồng nghĩa'],
         ['results', 'Mức đạt chuẩn đầu ra'],
         ['combine', 'Tổng hợp nhiều bài kiểm tra'],
         isAdmin && ['setup', 'Thiết lập học phần'],
@@ -56,6 +58,7 @@ export default function CourseHome() {
     {s && tab === 'results' && <ResultsTab s={s} isAdmin={isAdmin} />}
     {creating && s && cex.data && <NewExamFlow course={{ id: Number(id), code: s.course_code }} sections={s.sections.map(x => cex.data.sections.find(y => y.id === x.id)).filter(Boolean)} onClose={closeNew} />}
     {s && tab === 'rubrics' && <RubricsTab courseId={Number(id)} readOnly={isAdmin} />}
+    {s && tab === 'synonyms' && <CourseSynonyms key={id} courseId={Number(id)} canEdit={isAdmin} />}
     {s && tab === 'combine' && <Combine courseId={Number(id)} />}
     {s && tab === 'setup' && isAdmin && <Setup courseId={Number(id)} s={s} reload={syl.reload} />}
   </>

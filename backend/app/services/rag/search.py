@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 
 from sqlalchemy.orm import Session
 
-from ...models import ClassSection, Course, MaterialPage, MaterialPassage, SectionMaterial
+from ...models import MaterialPage, MaterialPassage, SectionMaterial
 
 log = logging.getLogger(__name__)
 
@@ -304,9 +304,7 @@ def warm(db: Session, cs_id: int) -> None:
 
 def search(db: Session, cs_id: int, query: str, k: int = 10, msm: str | None = None, floor: float | None = None) -> list[Hit]:
     from . import synonyms
-    code = (db.query(Course.course_code).join(ClassSection, ClassSection.course_id == Course.id)
-            .filter(ClassSection.id == cs_id).scalar())
-    scored = section_index(db, cs_id).score(query, k, synonyms.for_course(code), msm)
+    scored = section_index(db, cs_id).score(query, k, synonyms.for_section(db, cs_id), msm)
     from . import semantic
     from .suggest import fuse
     try:

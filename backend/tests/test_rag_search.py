@@ -8,8 +8,8 @@ import pytest
 from sqlalchemy import text
 
 from app.database import SessionLocal
-from app.models import MaterialPage, MaterialPassage, SectionMaterial
-from app.services.rag import search
+from app.models import ClassSection, Course, MaterialPage, MaterialPassage, SectionMaterial
+from app.services.rag import search, semantic, synonyms
 from app.services.rag.search import Index, query_terms, tokens
 
 
@@ -117,6 +117,49 @@ def _search(cs, q, k=10):
         return [h for h in search.search(db, cs, q, k) if h.file_name.startswith("test_search_")]
     finally:
         db.close()
+
+
+@pytest.mark.parametrize("has_default", [False, True])
+def test_course_synonym_editor_updates_bm25(client, admin, gv, gv_other, sections, tmp_path, monkeypatch, has_default):
+    cs, _ = sections
+    with SessionLocal() as db:
+        course = db.get(Course, db.get(ClassSection, cs).course_id)
+        cid, code = course.id, course.course_code
+        original = course.rag_synonyms
+
+    monkeypatch.setattr(synonyms, "DIR", tmp_path)
+    monkeypatch.setattr(semantic, "dense_top", lambda *args, **kwargs: [])
+    before = "từ cũ | partitionexample\n" if has_default else None
+    if before:
+        (tmp_path / f"{code}.txt").write_text(before, encoding="utf-8")
+    path = f"/api/courses/{cid}/synonyms"
+    new = "phân vùng thử nghiệm | partitionexample"
+
+    try:
+        material = _material(cs, "synonym_override", [("Ví dụ", "partitionexample")])
+        assert _search(cs, "phân vùng thử nghiệm") == []
+        assert client.get(path, headers=gv).json() == {
+            "content": before, "source": "default" if has_default else "none",
+        }
+        assert client.get(path, headers=gv_other).status_code == 403
+        assert client.put(path, headers=gv, json={"content": new, "previous": before}).status_code == 403
+        assert client.put(path, headers=admin, json={"content": "thiếu cụm", "previous": before}).status_code == 422
+        saved = client.put(path, headers=admin, json={"content": "\ufeff" + new + "\r\n", "previous": before})
+        assert saved.status_code == 200, saved.text
+        assert saved.json() == {"content": new, "source": "custom"}
+        assert client.get(path, headers=gv).json() == saved.json()
+        assert [h.material_id for h in _search(cs, "phân vùng thử nghiệm")] == [material]
+        assert not _search(cs, "từ cũ")
+
+        edit = "kho dữ liệu minh họa | partitionexample"
+        assert client.put(path, headers=admin, json={"content": edit, "previous": before}).status_code == 409
+        assert client.put(path, headers=admin, json={"content": edit, "previous": new}).status_code == 200
+        assert not _search(cs, "phân vùng thử nghiệm")
+        assert [h.material_id for h in _search(cs, "kho dữ liệu minh họa")] == [material]
+    finally:
+        with SessionLocal() as db:
+            db.get(Course, cid).rag_synonyms = original
+            db.commit()
 
 
 def test_search_only_ready_materials_of_the_section(sections):

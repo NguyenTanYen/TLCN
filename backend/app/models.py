@@ -142,6 +142,7 @@ class Course(Base):
     credits_theory: Mapped[Optional[int]] = mapped_column(SmallInteger)
     credits_practice: Mapped[Optional[int]] = mapped_column(SmallInteger)
     course_structure: Mapped[Optional[str]] = mapped_column(String(30))
+    rag_synonyms: Mapped[Optional[str]] = mapped_column(Text)
     prerequisites: Mapped[Optional[str]] = mapped_column(String(255))
     description: Mapped[Optional[str]] = mapped_column(Text)
     managing_unit: Mapped[str] = mapped_column(String(150), default="Khoa Công nghệ Thông tin", server_default="Khoa Công nghệ Thông tin")
