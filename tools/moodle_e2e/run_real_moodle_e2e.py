@@ -89,13 +89,20 @@ def main():
     print("\nĐẠT: với cả 3 cách tính điểm, dữ liệu đồng bộ khớp hoàn toàn với kết quả chấm của Moodle.")
     if reports.get("day_ket_qua_len_moodle"):
         print("ĐẠT: kết quả phân tích đã được đẩy lên Moodle – SV xem tại khóa học > Kết quả phân tích CĐR.")
-    if reports.get("bai_thi_giay"):
-        print("ĐẠT: bài thi giấy – hệ thống sinh 2 mã đề, nhận diện & chấm 38 phiếu quét, lưu ảnh phiếu và đẩy kết quả cho sinh viên xem lại.")
+    paper = reports.get("bai_thi_giay")
+    if paper:
+        print(
+            f"ĐẠT: bài thi giấy – đã sinh {len(paper['ma_de'])} mã đề, "
+            f"chấm {paper['phieu_da_cham']}/{paper['phieu_quet']} phiếu quét "
+            f"và phân tích kết quả của {paper['phan_tich']['n_students']} sinh viên."
+        )
+        if "day_ket_qua_len_moodle" in paper:
+            print(f"Moodle đã lưu {paper['day_ket_qua_len_moodle']} bản ghi kết quả bài thi giấy.")
 
 
 def paper_on_system(db):
     exam = db.query(Exam).filter_by(exam_type="paper").order_by(Exam.id).first()
-    print(f"\n== Bài thi giấy #{exam.id}: sinh 2 mã đề, quét 39 phiếu và chấm ngay trên hệ thống (bộ nhận diện phiếu riêng)")
+    print(f"\n== Bài thi giấy #{exam.id}: sinh mã đề, quét và chấm phiếu trên hệ thống")
     report = cli.cham_bai_giay_tren_he_thong(exam.id, picks=json.loads((HERE / "lua_chon_bai_giay.json").read_text(encoding="utf-8")))
     print(json.dumps(report, ensure_ascii=False, indent=1))
     exam = db.get(Exam, exam.id)
