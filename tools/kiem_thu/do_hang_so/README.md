@@ -28,7 +28,7 @@ Script tìm PDF theo một đoạn tên tệp, nên giữ nguyên các tên sau 
 | `e7_blueprint.py` | điểm chất lượng blueprint (DI/p giả lập) | `e7_blueprint.json` |
 | `e8_goi_y_trang.py` | MIN_TERMS, LEX_RATIO, DEPTH, PAGES của cổng từ khoá | `e8_goi_y_trang.json` |
 
-Không đo được ở đây: ngưỡng cosine MiniLM (cần mô hình) và OMR trên ảnh chụp thật. Xem `docs/HANG_SO_VA_BANG_CHUNG.md`.
+Đo ngưỡng cosine MiniLM cần mô hình phù hợp. Đo OMR trên ảnh chụp thật cần bộ ảnh kiểm thử tương ứng. Nhật ký và tệp kết quả sinh ra được lưu ngoài Git.
 
 ## Chạy nhanh trên tài liệu môn Kho dữ liệu
 

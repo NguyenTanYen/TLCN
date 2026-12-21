@@ -84,13 +84,15 @@ Phát triển giao diện: chạy `npm.cmd run dev` trong `frontend` (cổng 517
 ## Kiểm thử
 
 ```bash
-python tools/kiem_thu/chay_kiem_thu_toan_bo.py --omr   # kiểm thử TOÀN BỘ: 312 ca + độ phủ 148/148 API + bảng kết quả docs/kiem_thu/KET_QUA_KIEM_THU.xlsx
-cd backend && python -m pytest tests -q        # 411 ca: Analysis Engine, BM6c/6d, xuất biểu mẫu BM2/BM3/BM6 (Excel + Word) và phân công, API, phân quyền môn học & khóa học Moodle, sinh đề theo ma trận, SSO, nhập câu hỏi/gán CLO từ file, bài giấy từ Offline Quiz, CTĐT 2026 & đề cương, phân quyền GV chỉ xem CLO, nhập điểm/Excel, gộp bài, phụ đạo, đề giấy + chấm phiếu ảnh (OMR, cả phiếu gạch chéo và nét bút đè ô định vị), thời gian làm bài & cảnh báo, nhập môn học / lớp / phân công từ Excel, nâng cấp CSDL
+python tools/kiem_thu/chay_kiem_thu_toan_bo.py --omr   # ghi bảng kết quả vào docs/kiem_thu/KET_QUA_KIEM_THU.xlsx
+cd backend && python -m pytest tests -q        # kiểm thử API, phân quyền, tính điểm, Moodle và xuất biểu mẫu
 python ../tools/omr/kiem_tra_omr.py          # độ bền bộ chấm phiếu: 6 điều kiện ảnh × 30 phiếu, 7 kiểu tô
 python tests/ui_screens.py                     # Playwright: chụp 47 màn hình, bắt lỗi console
 python ../tools/moodle_e2e/run_real_moodle_e2e.py /duong/dan/moodle   # E2E với Moodle 4.5 thật
 python ../tools/moodle_e2e/kiem_tra_dong_bo_cau_hoi.py http://localhost:8000 gv.son Gv@123456 <id môn> <id khóa học Moodle>   # đồng bộ câu hỏi 2 chiều
 ```
+
+Kết quả đo trong docs/kiem_thu được tạo trên máy chạy và lưu ngoài Git. Các ca đối chiếu thực nghiệm bỏ qua khi chưa có kết quả đo tương ứng. Mẫu nhập và dữ liệu đầu vào của ca kiểm thử được giữ cùng mã.
 
 Kiểm thử tự động dùng CSDL Moodle **mô phỏng** riêng (`moodle_sim`) và từ chối xóa một CSDL Moodle thật.
 Kịch bản E2E dùng chính API của Moodle 4.5.14 để nhập tệp XML do hệ thống xuất, tạo Quiz xáo trộn phương án và cho 38 SV làm bài;
