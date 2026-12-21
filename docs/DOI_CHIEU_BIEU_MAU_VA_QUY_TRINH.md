@@ -38,7 +38,7 @@ Khi một PI có nhiều CLO trong cùng một môn, biểu mẫu chỉ có mộ
 
 ## 4. Kiểm chứng bằng số liệu thật của biểu mẫu
 
-Tệp `backend/tests/test_pi_per_student.py` và `backend/tests/data/bieu_mau_goc.json` nạp điểm từng sinh viên trong các sheet của thầy cô và đếm bằng hàm của hệ thống:
+Bảng dưới đây đối chiếu số sinh viên đạt trong từng biểu mẫu với kết quả tính của hệ thống.
 
 | Sheet | Ngưỡng | Biểu mẫu ghi | Hệ thống tính |
 |---|---|---|---|

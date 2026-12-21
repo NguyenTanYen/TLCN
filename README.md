@@ -44,7 +44,7 @@ Hệ thống dành cho **giảng viên và quản trị viên**; sinh viên làm
 | `database/00_moodle_subset_for_test.sql` | 22 bảng Moodle 4.4 (từ install.xml) – chỉ dùng cho kiểm thử tự động |
 | `backend/` | FastAPI + SQLAlchemy 2 + Pandas (Analysis Engine), xuất Excel/Word |
 | `frontend/` | React 19 + Vite + Chart.js |
-| `tools/moodle_e2e/` | Kiểm thử đầu-cuối với **Moodle 4.5 thật** |
+| `tools/moodle_e2e/` | Công cụ chuẩn bị dữ liệu minh họa và chạy luồng tích hợp Moodle 4.5 |
 | `docker-compose.yml`, `docker/` | MySQL 8.0 + Moodle 4.5 + hệ thống |
 | `moodle/theme/ute/` | Giao diện Moodle "UTE – Khảo thí & CĐR" (kế thừa Boost) |
 
@@ -60,7 +60,7 @@ docker compose up -d --build
 - Tài khoản MySQL `tlcn` của hệ thống chỉ có quyền **SELECT** trên schema `moodle`.
 
 > Ghi chú trung thực: môi trường phát triển của nhóm không kéo được image từ Docker Hub nên `docker compose` chưa được chạy thử
-> trọn vẹn; từng thành phần đã được kiểm chứng riêng (xem mục Kiểm thử), gồm cả quá trình khởi động với đúng bộ quyền MySQL trong `docker/mysql/init.sql`.
+> trọn vẹn; từng thành phần đã được kiểm chứng riêng, gồm cả quá trình khởi động với đúng bộ quyền MySQL trong `docker/mysql/init.sql`.
 
 ## Chạy thủ công (không Docker)
 
@@ -81,23 +81,9 @@ Phát triển giao diện: chạy `npm.cmd run dev` trong `frontend` (cổng 517
 0. Khóa học mới tạo trên Moodle (GV là Teacher) hiện ở trang *Lớp học phần* → **Đưa vào hệ thống**.
 7. **Quản trị viên** `admin`: mở *Học phần → Lớp & giảng viên* để thêm lớp và phân công giảng viên hoặc đổi giảng viên của lớp đang có. Trang *Kế hoạch đo chỉ báo* có nút **Xuất BM 3B** và bảng phân công đánh giá PI theo học kỳ. Trang *Kết quả chương trình → Xuất biểu mẫu* cho tải riêng **BM 3B** và **BM 3C**, tệp Excel tổng hợp BM 2 và BM 3 hoặc BM 2 dạng Word.
 
-## Kiểm thử
+## Kiểm tra sau khi cài đặt
 
-```bash
-python tools/kiem_thu/chay_kiem_thu_toan_bo.py --omr   # ghi bảng kết quả vào docs/kiem_thu/KET_QUA_KIEM_THU.xlsx
-cd backend && python -m pytest tests -q        # kiểm thử API, phân quyền, tính điểm, Moodle và xuất biểu mẫu
-python ../tools/omr/kiem_tra_omr.py          # độ bền bộ chấm phiếu: 6 điều kiện ảnh × 30 phiếu, 7 kiểu tô
-python tests/ui_screens.py                     # Playwright: chụp 47 màn hình, bắt lỗi console
-python ../tools/moodle_e2e/run_real_moodle_e2e.py /duong/dan/moodle   # E2E với Moodle 4.5 thật
-python ../tools/moodle_e2e/kiem_tra_dong_bo_cau_hoi.py http://localhost:8000 gv.son Gv@123456 <id môn> <id khóa học Moodle>   # đồng bộ câu hỏi 2 chiều
-```
-
-Kết quả đo trong docs/kiem_thu được tạo trên máy chạy và lưu ngoài Git. Các ca đối chiếu thực nghiệm bỏ qua khi chưa có kết quả đo tương ứng. Mẫu nhập và dữ liệu đầu vào của ca kiểm thử được giữ cùng mã.
-
-Kiểm thử tự động dùng CSDL Moodle **mô phỏng** riêng (`moodle_sim`) và từ chối xóa một CSDL Moodle thật.
-Kịch bản E2E dùng chính API của Moodle 4.5.14 để nhập tệp XML do hệ thống xuất, tạo Quiz xáo trộn phương án và cho 38 SV làm bài;
-kết quả đồng bộ khớp 100% với điểm Moodle tự chấm (760/760 câu trả lời, 38/38 tổng điểm) ở cả 3 cách tính điểm của quiz
-(điểm cao nhất, lượt đầu, lượt cuối).
+Mở /api/health trên máy chủ ứng dụng, sau đó vào trang chủ và đăng nhập bằng tài khoản quản trị đã cấu hình. Nếu bật dữ liệu minh họa, mở danh sách lớp để kiểm tra dữ liệu đã nạp.
 
 ## Cách tính CLO, PI, PLO
 
@@ -144,10 +130,6 @@ lên 256 MB (cần dựng lại ảnh Moodle). Từ điển thuật ngữ Việt
 ### Xử lý học liệu
 
 Giảng viên chọn học liệu cho lớp. Hệ thống chuyển đổi định dạng, nạp nội dung để tìm kiếm và giữ cảnh báo trùng nội dung. Độ phù hợp khi gợi ý trang được xét theo từng câu hỏi.
-
-### Đo chất lượng chuỗi RAG
-
-`tools/kiem_thu/do_tung_giai_doan_rag.py` dùng để đo từng giai đoạn trên bài giảng mẫu (dựng bởi `tools/moodle_e2e/hoc_lieu_mau.py`) trộn với các PDF trong thư mục `nguon_tham_khao`: đổi định dạng, đọc PDF, chia đoạn, BM25 và cổng từ khóa; khi máy có `sentence-transformers` thì đo thêm vectơ MiniLM và kiểm định thống kê trên `backend/eval/rag_gold_mau.json`. Đặt biến `RAG_PDF_DIR` để đo tiếp bộ `eval/rag_gold.json` của môn Kho dữ liệu lớn. Kết quả ghi ở `docs/kiem_thu/rag`.
 
 ### Lọc trùng học liệu
 
