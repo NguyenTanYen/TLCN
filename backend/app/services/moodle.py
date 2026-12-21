@@ -64,7 +64,7 @@ def quiz_state(db: Session, quiz_id: int | None) -> dict | None:
             n_cm, n_del = int(r[0]), int(r[1])
         except Exception:
             db.rollback()
-        return {"exists": not (n_cm > 0 and n_del >= n_cm), "name": (row[0] or "").strip()}
+        return {"exists": not (n_cm > 0 and n_del >= n_cm), "pending_delete": bool(n_cm and n_del >= n_cm), "name": (row[0] or "").strip()}
     except Exception:
         db.rollback()
         return None

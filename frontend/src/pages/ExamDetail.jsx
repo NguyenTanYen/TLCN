@@ -219,9 +219,9 @@ function ExamDetailContent({ id, sectionId }) {
         </div>
       </div>
       {deleteDialog && <Modal title="Xóa bài kiểm tra" size="sm" busy={deleteDialog.busy} onClose={() => setDeleteDialog(null)}>
-        <p>Xóa bài <b>“{e.exam_title}”</b> {linked && !e.moodle_missing ? 'trên hệ thống và Moodle?' : 'trên hệ thống?'}</p>
+        <p>Xóa bài <b>“{e.exam_title}”</b> {linked && (!e.moodle_missing || e.moodle_pending_delete) ? 'trên hệ thống và Moodle?' : 'trên hệ thống?'}</p>
         {deleteBlocked ? <p className="alert amber" role="alert">{deleteBlocked}</p>
-          : e.moodle_missing ? <p>Quiz không còn trên Moodle. Thao tác này sẽ xóa bài và {e.n_absent} bản ghi vắng tự động của lớp {e.section_code}. Không thể hoàn tác.</p>
+          : e.moodle_missing ? <p>{e.moodle_pending_delete ? 'Quiz đang chờ xóa trên Moodle. Xác nhận để hoàn tất xóa ở cả hai bên.' : 'Quiz không còn trên Moodle.'} Thao tác này sẽ xóa bài và {e.n_absent} bản ghi vắng tự động của lớp {e.section_code}. Không thể hoàn tác.</p>
           : linked && <p className="muted small">Moodle sẽ kiểm tra lượt làm trước khi xóa.</p>}
         {deleteDialog.error && <p className="alert red" role="alert">{deleteDialog.error}</p>}
         <div className="row gap wrap mt">
@@ -304,7 +304,7 @@ function Release({ e, reload, onNext }) {
     {e.moodle_quiz_id ?
       <div className="quiz-release">
         <div className={`quiz-linked-summary ${e.moodle_missing ? 'alert amber' : ''}`}>
-          <h4>{e.moodle_missing ? 'Không tìm thấy' : 'Đã liên kết với'} Quiz #{e.moodle_quiz_id}</h4>
+          <h4>{e.moodle_pending_delete ? 'Moodle đang chờ xóa' : e.moodle_missing ? 'Không tìm thấy' : 'Đã liên kết với'} Quiz #{e.moodle_quiz_id}</h4>
           {e.moodle_course_id && <p className="small">Khóa học Moodle #{e.moodle_course_id}</p>}
         </div>
         <QuizTimes e={e} onDone={reload} />

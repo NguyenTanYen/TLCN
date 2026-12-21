@@ -86,6 +86,7 @@ def list_exams(cs_id: int, u: User = Depends(require("admin", "lecturer")), db: 
     if changed:
         db.commit()
     return [{**exam_dict(db, e), "timing_alerts": alerts.get(e.id),
+             "moodle_pending_delete": bool(states[e.id] and states[e.id].get("pending_delete")),
              "moodle_missing": bool(states[e.id] and not states[e.id]["exists"])} for e in exams]
 
 
@@ -244,6 +245,11 @@ def _exam_delete_block(db: Session, exam: Exam, *, missing: bool = False, lock: 
     attempts = db.execute(text("""SELECT id, source, status, is_makeup, moodle_attempt_id, version_id,
         started_at, finished_at, last_answer_at, total_score, grading_note
         FROM exam_attempts WHERE exam_id=:e""" + locking), params).all()
+    if missing:
+        if exam.publish_flag:
+            return "Hãy thu hồi công bố trước khi xóa."
+        if exam.class_section and any(row["exam_id"] == exam.id for row in exam.class_section.process_grade_weights or []):
+            return "Hãy bỏ bài khỏi cấu hình điểm quá trình trước khi xóa."
     if attempts:
         if any(a.status != "absent" or a.source != "moodle" or a.is_makeup or a.moodle_attempt_id is not None
                or a.version_id is not None or a.started_at or a.finished_at or a.last_answer_at
@@ -251,10 +257,6 @@ def _exam_delete_block(db: Session, exam: Exam, *, missing: bool = False, lock: 
             return "Bài kiểm tra đã có bài làm, điểm hoặc dữ liệu nhập tay."
         if not (missing and exam.exam_type == "online" and exam.moodle_quiz_id and not exam.moodle_offlinequiz_id):
             return "Chỉ có thể dọn bản ghi vắng tự động sau khi Quiz đã bị xóa trên Moodle."
-        if exam.publish_flag:
-            return "Hãy thu hồi công bố trước khi xóa."
-        if exam.class_section and any(row["exam_id"] == exam.id for row in exam.class_section.process_grade_weights or []):
-            return "Hãy bỏ bài khỏi cấu hình điểm quá trình trước khi xóa."
         if db.execute(text("""SELECT r.id FROM item_level_results r JOIN exam_attempts a ON a.id=r.attempt_id
                               WHERE a.exam_id=:e AND (r.response_status <> 'absent' OR r.first_answer_at IS NOT NULL
                               OR r.last_answer_at IS NOT NULL OR r.n_answer_saves > 0) LIMIT 1""" + locking), params).first():
@@ -283,6 +285,7 @@ def get_exam(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: 
         e.exam_title = st["name"][:255]
         db.commit()
     return {**exam_dict(db, e), "timing_alerts": alerts_for_exams(db, [e.id]).get(e.id) if e.exam_type == "online" else None,
+            "moodle_pending_delete": bool(st and st.get("pending_delete")),
             "moodle_missing": bool(st and not st["exists"]),
             "delete_block_reason": _exam_delete_block(db, e, missing=bool(st and not st["exists"])) if u.role == "lecturer" and e.class_section_id else None}
 
@@ -311,7 +314,7 @@ def delete_exam(exam_id: int, u: User = Depends(lecturer_only), db: Session = De
                 raise HTTPException(409, "Liên kết bài kiểm tra không khớp với Moodle, không thể xóa.")
             if moodle_status not in ("deleted", "missing"):
                 raise HTTPException(502, "Moodle chưa xác nhận xóa bài. Bài vẫn được giữ trên hệ thống.")
-        if missing and moodle_status == "missing":
+        if missing and moodle_status in ("missing", "deleted"):
             db.execute(text("""DELETE FROM exam_attempts WHERE exam_id=:e AND source='moodle'
                                AND status='absent' AND is_makeup=0"""), {"e": exam_id})
         db.delete(e)

@@ -43,7 +43,11 @@ class delete_exam_activity extends external_api {
         }
         if ($cm) {
             $modulecontext = \context_module::instance($cm->id);
-            self::validate_context($modulecontext);
+            // Moodle rejects module context validation for queued deletions.
+            // Keep course validation, module permissions and all work checks.
+            if (empty($cm->deletioninprogress)) {
+                self::validate_context($modulecontext);
+            }
             require_capability('moodle/course:manageactivities', $modulecontext);
         }
         if (($exam && $DB->record_exists('local_clo_result', ['cloexamid' => $exam->id])) ||

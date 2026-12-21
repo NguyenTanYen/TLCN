@@ -187,7 +187,7 @@ export default function SectionDetail() {
               <td className="num-c section-exam-count">{e.questions.length}<span className="section-exam-mobile-label"> câu</span></td>
               <td className="num-c section-exam-attempts">{e.n_attempts} dự thi · {e.n_absent} vắng</td>
               <td className="section-exam-state"><div className="section-exam-badges"><Badge tone={e.status === 'Analyzed' ? 'green' : e.status === 'Draft' ? 'gray' : 'blue'}>{STATUS_VI[e.status]}</Badge>
-                {e.moodle_missing && <span title="Quiz của bài này đã bị xóa trên Moodle: không đồng bộ được. Bài chưa có kết quả có thể xóa; bài đã có kết quả được giữ lại."><Badge tone="red">Quiz đã bị xóa trên Moodle</Badge></span>}
+                {e.moodle_missing && <span title="Quiz đã xóa hoặc đang chờ xóa trên Moodle. Bài chưa có kết quả có thể xóa; bài đã có kết quả được giữ lại."><Badge tone="red">{e.moodle_pending_delete ? 'Moodle đang chờ xóa Quiz' : 'Quiz đã bị xóa trên Moodle'}</Badge></span>}
                 {(e.publish_flag || e.moodle_results_state === 'failed') && <Badge tone={publishTone}>{publishLabel}</Badge>}
                 {!e.counts_for_clo && <Badge>Không tính CLO</Badge>}
                 {e.timing_alerts?.n_warning > 0 && <Link className="section-exam-timing" to={`${to}?step=results&view=timing`}
