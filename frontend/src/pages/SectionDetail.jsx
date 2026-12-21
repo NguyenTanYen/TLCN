@@ -6,6 +6,7 @@ import { ActionButton, Badge, Card, Crumbs, FileButton, Loading, publicationStat
 import { useApi } from '../hooks'
 import { NewExamFlow, TYPE_VI } from '../components/NewExam'
 import { SectionForm } from './Courses'
+import { Syllabus } from './CourseHome'
 import SectionMaterials from '../components/SectionMaterials'
 import ProcessGrades from '../components/ProcessGrades'
 import GradeExports from '../components/GradeExports'
@@ -31,7 +32,8 @@ export default function SectionDetail() {
   const examDetail = useMatch('/sections/:id/exams/:examId')
   const sectionUrl = `/sections/${id}`
   const child = profile ? 'students' : pathname.split('/')[3]
-  const tab = child || (['materials', 'students', 'process-grades', 'grade-exports'].includes(sp.get('tab')) ? sp.get('tab') : 'exams')
+  const tab = child || (['materials', 'students', 'process-grades', 'grade-exports', 'syllabus'].includes(sp.get('tab')) ? sp.get('tab') : 'exams')
+  const syllabus = useApi(tab === 'syllabus' && cs ? `/api/courses/${cs.course_id}/syllabus?section_id=${id}` : null)
   const tabs = useRef(null)
   const restored = useRef(null)
   const examOrigin = useRef(null)
@@ -161,20 +163,27 @@ export default function SectionDetail() {
             ['process-grades', `${sectionUrl}?tab=process-grades`, 'Điểm quá trình'],
             ['students', `${sectionUrl}?tab=students`, `Sinh viên (${st.length})`],
             ['materials', `${sectionUrl}?tab=materials`, 'Học liệu'],
+            ['syllabus', `${sectionUrl}?tab=syllabus`, 'Đề cương'],
             ['clo', `${sectionUrl}/clo`, 'Chuẩn đầu ra'],
             ['remedial', `${sectionUrl}/remedial`, 'Ôn tập'],
             ['grade-exports', `${sectionUrl}?tab=grade-exports`, 'Xuất bảng điểm'],
           ].map(([name, to, label]) => <Link key={name} to={to} aria-current={tab === name ? 'page' : undefined}>{label}</Link>)}
         </nav>
       </header>
-      {!child && tab !== 'grade-exports' && <PageHelp id="section"><p>Mở một bài kiểm tra để phát hành hoặc xử lý bài làm. Trong <b>Kết quả</b> của bài, giảng viên có thể phân tích và công bố điểm.</p></PageHelp>}
+      {showExams && <PageHelp id="section"><p>Mở một bài kiểm tra để phát hành hoặc xử lý bài làm. Trong <b>Kết quả</b> của bài, giảng viên có thể phân tích và công bố điểm.</p></PageHelp>}
       <Outlet context={{ section: cs, exams: ex, studentOrigin: savedOrigin, reloadExams: exams.reload }} />
       {tab === 'process-grades' && <ProcessGrades key={id} sectionId={id} readOnly={isAdmin} />}
       {tab === 'grade-exports' && <GradeExports key={id} sectionId={id} />}
+      {tab === 'syllabus' && <>
+        <Loading {...syllabus} />
+        {syllabus.data?.doc && <Syllabus key={id} s={syllabus.data} sectionId={id} />}
+        {syllabus.data && !syllabus.data.doc && <Card title="Đề cương học phần">
+          <p>Chưa có đề cương được duyệt áp dụng cho học kỳ của lớp.</p>
+        </Card>}
+      </>}
       {showExams && <Card title="Danh sách bài kiểm tra">
         <Loading error={exams.error} loading={exams.loading && !exams.data} />
-        {exams.data && !ex.length ? <div className="empty"><p>Lớp chưa có bài kiểm tra.</p>
-          {!isAdmin && <button className="btn primary" onClick={() => setCreating(true)}>Tạo bài kiểm tra đầu tiên</button>}</div>
+        {exams.data && !ex.length ? <div className="empty"><p>Lớp chưa có bài kiểm tra.</p></div>
         : <table className="tbl section-exams" aria-label="Danh sách bài kiểm tra">
           <thead><tr><th>Bài kiểm tra</th><th className="num-c">Số câu</th><th className="num-c">Bài làm</th><th>Trạng thái</th><th className="act">Thao tác</th></tr></thead>
           <tbody>{ex.map(e => { const [label, cls] = nextStep(e)

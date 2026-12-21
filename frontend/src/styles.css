@@ -489,7 +489,7 @@ body { background: var(--bg); }
 .section-header.is-exam-detail .section-tabs a { min-height: 38px; }
 .section-moodle { grid-column: 1 / -1; font-size: 13px; }
 .section-moodle a { font-weight: 600; }
-.section-tabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; margin: 0; border-bottom: 0; border-top: 1px solid var(--line); }
+.section-tabs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0; margin: 0; border-bottom: 0; border-top: 1px solid var(--line); }
 body:has(.section-tabs) { overflow-anchor: none; }
 .section-tabs a { display: grid; place-items: center; margin: 0; padding-inline: 6px; min-height: 44px; text-align: center; }
 .section-tabs a:hover, .section-tabs a[aria-current="page"] { background: var(--brand-soft); }

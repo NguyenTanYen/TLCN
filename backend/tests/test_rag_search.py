@@ -139,14 +139,14 @@ def test_course_synonym_editor_updates_bm25(client, admin, gv, gv_other, section
         material = _material(cs, "synonym_override", [("Ví dụ", "partitionexample")])
         assert _search(cs, "phân vùng thử nghiệm") == []
         assert client.get(path, headers=gv).json() == {
-            "content": before, "source": "default" if has_default else "none",
+            "content": before, "source": "default" if has_default else "none", "can_edit": True,
         }
         assert client.get(path, headers=gv_other).status_code == 403
-        assert client.put(path, headers=gv, json={"content": new, "previous": before}).status_code == 403
+        assert client.put(path, headers=gv_other, json={"content": new, "previous": before}).status_code == 403
         assert client.put(path, headers=admin, json={"content": "thiếu cụm", "previous": before}).status_code == 422
-        saved = client.put(path, headers=admin, json={"content": "\ufeff" + new + "\r\n", "previous": before})
+        saved = client.put(path, headers=gv, json={"content": "\ufeff" + new + "\r\n", "previous": before})
         assert saved.status_code == 200, saved.text
-        assert saved.json() == {"content": new, "source": "custom"}
+        assert saved.json() == {"content": new, "source": "custom", "can_edit": True}
         assert client.get(path, headers=gv).json() == saved.json()
         assert [h.material_id for h in _search(cs, "phân vùng thử nghiệm")] == [material]
         assert not _search(cs, "từ cũ")

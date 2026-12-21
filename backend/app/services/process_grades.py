@@ -1,9 +1,10 @@
 from decimal import Decimal, ROUND_HALF_UP
 
-from sqlalchemy import bindparam, select, text
+from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
-from ..models import ClassSection, CourseSyllabus, Semester
+from ..models import ClassSection
+from . import syllabus_scope
 
 
 def components(db: Session, section_id: int, assessment_type: str = "process") -> dict:
@@ -21,11 +22,7 @@ def _round(value: Decimal) -> float:
 
 
 def _syllabus(db: Session, section: ClassSection) -> dict | None:
-    version = db.scalars(select(CourseSyllabus)
-        .outerjoin(Semester, CourseSyllabus.effective_semester_id == Semester.id)
-        .where(CourseSyllabus.course_id == section.course_id, CourseSyllabus.status == "approved",
-               (CourseSyllabus.effective_semester_id.is_(None)) | (Semester.start_date <= section.semester.start_date))
-        .order_by(CourseSyllabus.version_no.desc()).limit(1)).first()
+    version = syllabus_scope.for_section(db, section)
     if not version:
         return None
     return {"version_no": version.version_no, "assessments": [

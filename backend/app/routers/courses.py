@@ -140,14 +140,27 @@ def update_course(cid: int, body: CourseUpd, db: Session = Depends(get_db), _=De
 def course_synonyms(cid: int, db: Session = Depends(get_db), u: User = Depends(require("admin", "lecturer"))):
     check_course_access(db, u, cid)
     c = _course(db, cid)
+    can_edit = _can_edit_course_synonyms(db, u, cid)
     if c.rag_synonyms is not None:
-        return {"content": c.rag_synonyms, "source": "custom"}
+        return {"content": c.rag_synonyms, "source": "custom", "can_edit": can_edit}
     content = synonyms.default_text(c.course_code)
-    return {"content": content, "source": "default" if content is not None else "none"}
+    return {"content": content, "source": "default" if content is not None else "none", "can_edit": can_edit}
+
+
+def _can_edit_course_synonyms(db: Session, u: User, cid: int) -> bool:
+    if u.role == "admin":
+        return True
+    if not u.lecturer:
+        return False
+    return db.query(ClassSection.id).filter_by(course_id=cid, lecturer_id=u.lecturer.id).first() is not None
 
 
 @router.put("/courses/{cid}/synonyms")
-def save_course_synonyms(cid: int, body: CourseSynonymsIn, db: Session = Depends(get_db), _=Depends(require("admin"))):
+def save_course_synonyms(cid: int, body: CourseSynonymsIn, db: Session = Depends(get_db),
+                         u: User = Depends(require("admin", "lecturer"))):
+    check_course_access(db, u, cid)
+    if not _can_edit_course_synonyms(db, u, cid):
+        raise HTTPException(403, "Chỉ quản trị viên hoặc giảng viên đứng lớp thuộc học phần mới được sửa từ điển.")
     c = db.query(Course).filter_by(id=cid).with_for_update().one_or_none()
     if c is None:
         raise HTTPException(404, "Không tìm thấy môn học")
@@ -160,7 +173,7 @@ def save_course_synonyms(cid: int, body: CourseSynonymsIn, db: Session = Depends
         raise HTTPException(409, "Từ điển đã thay đổi. Hãy đóng trình sửa, tải lại từ điển và thử lại.")
     c.rag_synonyms = content
     db.commit()
-    return {"content": content, "source": "custom"}
+    return {"content": content, "source": "custom", "can_edit": True}
 
 
 @router.get("/courses/{cid}/setup")

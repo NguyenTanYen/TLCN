@@ -6,7 +6,7 @@ import { ActionButton, Badge, Card, Field, Loading, Modal } from './ui'
 const MAX_BYTES = 48 * 1024
 const SOURCE_LABELS = { default: 'Từ điển mặc định', custom: 'Từ điển đã lưu', none: 'Chưa có từ điển' }
 
-export default function CourseSynonyms({ courseId, canEdit }) {
+export default function CourseSynonyms({ courseId }) {
   const path = `/api/courses/${courseId}/synonyms`
   const { data, error, loading, setData, reload } = useApi(path)
   const [editing, setEditing] = useState(false)
@@ -15,7 +15,7 @@ export default function CourseSynonyms({ courseId, canEdit }) {
 
   return <Card title="Từ điển đồng nghĩa" actions={data && <div className="row gap wrap">
     <Badge>{SOURCE_LABELS[data.source]}</Badge>
-    {canEdit && <button className="btn sm primary" onClick={() => setEditing(true)}>
+    {data.can_edit && <button className="btn sm primary" onClick={() => setEditing(true)}>
       {data.source === 'none' ? 'Nhập từ điển' : 'Chỉnh sửa'}
     </button>}
   </div>}>
@@ -23,6 +23,7 @@ export default function CourseSynonyms({ courseId, canEdit }) {
     {error && <button className="btn sm" onClick={reload}>Tải lại</button>}
     {data && <>
       <p className="muted small">Dùng chung cho các lớp của học phần khi tìm kiếm học liệu và gợi ý trang đọc lại.</p>
+      {!data.can_edit && <p className="muted small">Bạn có quyền xem. Quản trị viên và giảng viên đứng lớp của học phần có thể chỉnh sửa.</p>}
       {groups.length ? <div className="scroll tall"><table className="tbl">
         <thead><tr><th scope="col">Nhóm</th><th scope="col">Thuật ngữ tương đương</th></tr></thead>
         <tbody>{groups.map((line, i) => <tr key={i}><td>{i + 1}</td><td>{line.split('|').map(term => term.trim()).join(' · ')}</td></tr>)}</tbody>
@@ -70,6 +71,7 @@ function SynonymEditor({ path, previous, onClose, onSaved }) {
 
   return <Modal title={previous === null ? 'Nhập từ điển đồng nghĩa' : 'Chỉnh sửa từ điển đồng nghĩa'}
     onClose={() => { if (!saving) onClose() }}>
+    <p className="small">Nội dung đã lưu áp dụng cho tất cả lớp của học phần này.</p>
     <Field label="Tệp từ điển (.txt, UTF-8)">
       <input type="file" accept=".txt,text/plain" disabled={reading || saving} onChange={readFile} />
     </Field>

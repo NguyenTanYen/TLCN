@@ -58,7 +58,7 @@ export default function CourseHome() {
     {s && tab === 'results' && <ResultsTab s={s} isAdmin={isAdmin} />}
     {creating && s && cex.data && <NewExamFlow course={{ id: Number(id), code: s.course_code }} sections={s.sections.map(x => cex.data.sections.find(y => y.id === x.id)).filter(Boolean)} onClose={closeNew} />}
     {s && tab === 'rubrics' && <RubricsTab courseId={Number(id)} readOnly={isAdmin} />}
-    {s && tab === 'synonyms' && <CourseSynonyms key={id} courseId={Number(id)} canEdit={isAdmin} />}
+    {s && tab === 'synonyms' && <CourseSynonyms key={id} courseId={Number(id)} />}
     {s && tab === 'combine' && <Combine courseId={Number(id)} />}
     {s && tab === 'setup' && isAdmin && <Setup courseId={Number(id)} s={s} reload={syl.reload} />}
   </>
@@ -66,12 +66,13 @@ export default function CourseHome() {
 
 const Lvl = ({ v }) => v ? <span className={`lvl ${/^[IRM]$/.test(v) ? v : 'n'}`}>{v}</span> : null
 
-export function Syllabus({ s, isAdmin, onEdit, setVer, reload }) {
+export function Syllabus({ s, isAdmin, onEdit, setVer, reload, sectionId }) {
   const plans = s.clos.map(c => c.plan).filter(Boolean)
   const d = s.doc
   const [dlg, setDlg] = useState(null)
   const [preview, setPreview] = useState(false)
-  const pdfUrl = `/api/courses/${s.id}/syllabus.pdf${d ? `?version=${d.version_no}` : ''}`
+  const scope = sectionId ? `?section_id=${sectionId}` : d ? `?version=${d.version_no}` : ''
+  const pdfUrl = `/api/courses/${s.id}/syllabus.pdf${scope}`
   useEffect(() => {
     const onKey = e => { if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 'P')) { e.preventDefault(); setPreview(true) } }
     window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey)
@@ -94,15 +95,17 @@ export function Syllabus({ s, isAdmin, onEdit, setVer, reload }) {
     <p className="small muted">Mục ✕ là bắt buộc trước khi duyệt; mục ! chỉ là cảnh báo. Chương và CLO sửa ở thẻ "Thiết lập học phần".</p>
   </Card>}
   <Card className="syl" title="ĐỀ CƯƠNG CHI TIẾT HỌC PHẦN" actions={<div className="row gap wrap no-print">
-    {d && <Badge tone={d.status === 'approved' ? 'green' : d.status === 'draft' ? 'amber' : 'gray'}>Phiên bản {d.version_no}: {d.status_label}</Badge>}
-    {s.versions.length > 1 && <select value={d?.version_no || ''} onChange={e => setVer(Number(e.target.value))} aria-label="Xem phiên bản">
+    {d && <Badge tone={sectionId || d.status === 'approved' ? 'green' : d.status === 'draft' ? 'amber' : 'gray'}>
+      Phiên bản {d.version_no}{!sectionId && `: ${d.status_label}`}
+    </Badge>}
+    {!sectionId && s.versions.length > 1 && <select value={d?.version_no || ''} onChange={e => setVer(Number(e.target.value))} aria-label="Xem phiên bản">
       {s.versions.map(v => <option key={v.version_no} value={v.version_no}>Phiên bản {v.version_no} – {v.status_label}</option>)}</select>}
     {isAdmin && d && d.status !== 'draft' && !s.versions.some(v => v.status === 'draft') &&
       <ActionButton className="btn sm" okMsg="Đã tạo bản nháp mới" onRun={() => run(`/api/courses/${s.id}/syllabus/versions`)}>Tạo phiên bản mới</ActionButton>}
-    {!isAdmin && <span className="muted small">Quản trị viên quản lý – giảng viên chỉ xem</span>}
+    {!isAdmin && <span className="muted small">{sectionId ? 'Đề cương áp dụng cho học kỳ của lớp' : 'Quản trị viên quản lý – giảng viên chỉ xem'}</span>}
     <button className="btn sm" title="Xem trước đề cương theo mẫu in để ký, rồi in hoặc tải PDF" onClick={() => setPreview(true)}>🖶 In đề cương (xem trước) – Ctrl+P</button>
     <ActionButton className="btn sm" title="Tệp Word theo mẫu đề cương chi tiết học phần – mở bằng Word để in"
-      onRun={() => api.download(`/api/courses/${s.id}/syllabus.docx${d ? `?version=${d.version_no}` : ''}`, `De_cuong_${s.course_code}.docx`)}>⬇ Tải đề cương (Word) để in</ActionButton></div>}>
+      onRun={() => api.download(`/api/courses/${s.id}/syllabus.docx${scope}`, `De_cuong_${s.course_code}.docx`)}>⬇ Tải đề cương (Word) để in</ActionButton></div>}>
     {isAdmin && d && d.status !== 'draft' && <div className="alert blue no-print">Đề cương đã duyệt không sửa trực tiếp – bấm "Tạo phiên bản mới" để soạn bản nháp (chép nội dung bản này).</div>}
     <h4>1. Thông tin chung {edit('general')}</h4>
     <dl className="kv">

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { ActionButton, Badge, Card, Loading, Modal, useToast } from './ui'
 import { useApi } from '../hooks'
 import { openMoodle } from '../moodle'
+import CourseSynonyms from './CourseSynonyms'
 
 const STATUS = {
   pending: ['Chờ nạp', 'gray'], indexing: ['Đang nạp…', 'blue'], ready: ['Đã nạp', 'green'], failed: ['Lỗi', 'red'],
@@ -32,6 +32,7 @@ export default function SectionMaterials({ cs, canEdit }) {
   const [syncing, setSyncing] = useState(false)
   const synced = useRef(null)
   const [dlg, setDlg] = useState(null)
+  const [showSynonyms, setShowSynonyms] = useState(false)
 
   useEffect(() => {
     if (!canEdit || !cs.moodle_course_id || synced.current === id) return
@@ -49,8 +50,14 @@ export default function SectionMaterials({ cs, canEdit }) {
     return () => clearInterval(t)
   }, [busy])
 
-  if (!cs.moodle_course_id) return <Card><div className="empty"><p>Lớp chưa gắn với khóa học Moodle.</p>
-    <p className="muted small">Học liệu được lấy từ các tệp PDF trong khóa học Moodle của lớp – hãy tạo hoặc gắn khóa học Moodle ở đầu trang.</p></div></Card>
+  const dictionaryButton = <button type="button" className="btn sm" aria-expanded={showSynonyms}
+    onClick={() => setShowSynonyms(value => !value)}>{showSynonyms ? 'Ẩn từ điển' : 'Từ điển đồng nghĩa'}</button>
+  const dictionary = showSynonyms && <CourseSynonyms key={cs.course_id} courseId={cs.course_id} />
+  if (!cs.moodle_course_id) return <Card title="Học liệu của lớp" actions={dictionaryButton}>
+    {dictionary}
+    <div className="empty"><p>Lớp chưa gắn với khóa học Moodle.</p>
+      <p className="muted small">Học liệu được lấy từ các tệp PDF trong khóa học Moodle của lớp – hãy tạo hoặc gắn khóa học Moodle ở đầu trang.</p></div>
+  </Card>
 
   const files = list.data?.moodle_files || []
   const fileOf = m => files.find(f => f.content_hash === m.content_hash)
@@ -70,15 +77,17 @@ export default function SectionMaterials({ cs, canEdit }) {
   }
 
   return <>
-    <Card title="Học liệu của lớp" actions={canEdit && <div className="row gap wrap">
-      <Link className="btn sm" to={`/courses/${cs.course_id}?tab=synonyms`}>Từ điển đồng nghĩa</Link>
+    <Card title="Học liệu của lớp" actions={<div className="row gap wrap">
+      {dictionaryButton}
+      {canEdit && <>
       <button className="btn sm primary" title="Tải PDF học liệu lên, chọn các lớp cùng môn sẽ nhận; hệ thống tự đăng lên Moodle" onClick={() => setDlg({ kind: 'upload' })}>+ Tải học liệu lên</button>
       <button className="btn sm" title="Lấy học liệu đã có của một lớp cùng môn (ví dụ học kỳ trước)" onClick={() => setDlg({ kind: 'copyfrom' })}>Sao chép từ lớp khác</button>
       <ActionButton className="btn sm" disabled={syncing}
       title="Lấy lại danh sách tệp từ khóa học Moodle (tệp mới, tệp đã thay, tệp đã xóa) và nạp các tệp chờ"
       okMsg={r => `Đã đồng bộ: ${r.added.length} tệp mới, ${r.replaced.length} tệp thay đổi, ${r.missing.length} tệp không còn trên Moodle`}
       onRun={async () => { const r = await api.post(`/api/class-sections/${id}/materials/sync`); list.reload(); return r }}>
-      {syncing ? 'Đang đồng bộ…' : 'Đồng bộ từ Moodle'}</ActionButton></div>}>
+      {syncing ? 'Đang đồng bộ…' : 'Đồng bộ từ Moodle'}</ActionButton></>}</div>}>
+      {dictionary}
       <Loading {...list} />
       {list.data && !shown.length ? <div className="empty"><p>Chưa có học liệu.</p>
         <p className="muted small">{canEdit ? 'Bấm "Tải học liệu lên" để đưa PDF vào lớp (và các lớp cùng môn), hoặc "Sao chép từ lớp khác"; cũng có thể tải lên khóa Moodle rồi bấm "Đồng bộ từ Moodle".' : 'Giảng viên phụ trách sẽ tải slide / giáo trình PDF lên.'}</p></div>
@@ -155,7 +164,7 @@ function MaterialSearch({ id }) {
       <button className="btn primary" disabled={busy || !q.trim()}>{busy ? 'Đang tìm…' : 'Tìm'}</button>
     </form>
     {res && (!res.hits.length ? <p className="muted">Không tìm thấy đoạn nào khớp "{res.q}". Nếu giáo trình bằng tiếng Anh, hãy thử thêm từ khóa tiếng Anh
-        (ví dụ "database", "transaction") hoặc nhờ quản trị viên bổ sung cách gọi tương đương vào từ điển thuật ngữ của môn.
+        (ví dụ "database", "transaction") hoặc kiểm tra cách gọi tương đương trong Từ điển đồng nghĩa của học phần.
         {res.info && <span className="small"><br />Tìm theo nghĩa: {!res.info.enabled ? 'chưa bật (máy chủ chưa có model)' : !res.info.vectors ? 'chưa có vector nào – giáo trình đang được xử lý, thử lại sau vài phút'
           : `${res.info.vectors} đoạn đã có vector; độ gần nghĩa cao nhất ${res.info.top_cos ?? '—'} (cần ≥ ${res.info.search_threshold})`}.</span>}</p>
       : <ol className="mb0">{res.hits.map(h => <li key={h.passage_id} className="mt0" style={{ marginBottom: 10 }}>

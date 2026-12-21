@@ -36,7 +36,7 @@ def test_syllabus_word_export(client, gv):
     assert client.get(f"/api/courses/{cid}/syllabus.docx?version=9", headers=gv).status_code == 404
 
 
-def test_syllabus_version_flow(client, admin, gv):
+def test_syllabus_version_flow(client, admin, gv, gv_other):
     cid = _demo_course()
     assert client.put(f"/api/courses/{cid}/syllabus", headers=admin, json={"objectives": "x"}).status_code == 409
     assert client.post(f"/api/courses/{cid}/syllabus/versions", headers=gv).status_code == 403
@@ -50,6 +50,12 @@ def test_syllabus_version_flow(client, admin, gv):
     assert client.get(f"/api/courses/{cid}/syllabus", headers=gv).json()["doc"]["version_no"] == 1
     assert client.get(f"/api/courses/{cid}/syllabus?version=2", headers=gv).json()["doc"]["status"] == "draft"
     assert client.get(f"/api/courses/{cid}/syllabus?version=9", headers=gv).status_code == 404
+    with engine.connect() as conn:
+        section_id = conn.execute(text("SELECT id FROM class_sections WHERE course_id=:c ORDER BY id LIMIT 1"),
+                                  {"c": cid}).scalar_one()
+    section_url = f"/api/courses/{cid}/syllabus?section_id={section_id}"
+    assert client.get(section_url + "&version=2", headers=admin).json()["doc"]["version_no"] == 1
+    assert client.get(section_url, headers=gv_other).status_code == 403
 
     clo = {c["clo_code"]: c["id"] for c in a["clos"]}
     assert client.put(f"/api/courses/{cid}/syllabus", headers=admin, json={"clo_scope": ["INVALID"]}).status_code == 422
@@ -84,6 +90,20 @@ def test_syllabus_version_flow(client, admin, gv):
     old = client.get(f"/api/courses/{cid}/syllabus?version=1", headers=gv).json()["doc"]
     assert old["status"] == "archived" and len(old["assessments"]) == 3
     assert client.post(f"/api/courses/{cid}/syllabus/approve", headers=admin).status_code == 409
+    with engine.begin() as conn:
+        later = conn.execute(text("""SELECT b.id FROM class_sections cs JOIN semesters a ON a.id=cs.semester_id
+          JOIN semesters b ON b.start_date>a.start_date WHERE cs.id=:s ORDER BY b.start_date LIMIT 1"""),
+                             {"s": section_id}).scalar_one()
+        conn.execute(text("UPDATE course_syllabi SET effective_semester_id=:s WHERE course_id=:c AND version_no=2"),
+                     {"c": cid, "s": later})
+    try:
+        assert client.get(section_url, headers=gv).json()["doc"]["version_no"] == 1
+        exported = client.get(f"/api/courses/{cid}/syllabus.docx?section_id={section_id}", headers=gv)
+        assert "De_cuong_DBMS330284_v1.docx" in exported.headers["content-disposition"]
+    finally:
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE course_syllabi SET effective_semester_id=NULL WHERE course_id=:c AND version_no=2"),
+                         {"c": cid})
 
 
 def test_outline_detail(client, admin, gv):

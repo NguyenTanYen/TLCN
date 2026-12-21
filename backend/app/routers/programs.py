@@ -7,7 +7,8 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..deps import academic_user, require
+from ..deps import academic_user, check_section_access, require
+from ..services import syllabus_scope
 from ..http_utils import XLSX, attachment
 from ..models import CLO, CLOPIMapping, CLOPLOMapping, Course, Program, User
 from ..services import clo_sources, clo_workbook, outcomes, results
@@ -249,10 +250,14 @@ def course_plos(cid: int, db: Session = Depends(get_db), _=Depends(academic_user
 
 
 @router.get("/courses/{cid}/syllabus")
-def syllabus(cid: int, version: Optional[int] = None, db: Session = Depends(get_db), u: User = Depends(academic_user)):
+def syllabus(cid: int, version: Optional[int] = None, db: Session = Depends(get_db), u: User = Depends(academic_user),
+             section_id: Optional[int] = None):
     c = db.get(Course, cid)
     if not c:
         raise HTTPException(404, "Không tìm thấy học phần")
+    section = check_section_access(db, u, section_id) if section_id is not None else None
+    if section is not None and section.course_id != cid:
+        raise HTTPException(404, "Lớp không thuộc học phần này")
     info = {k: getattr(c, k) for k in ("id", "course_code", "course_name", "credits", "credits_theory", "credits_practice",
                                        "course_structure", "prerequisites", "description")}
     info["clo_target_pct"] = float(c.clo_target_pct)
@@ -307,7 +312,7 @@ def syllabus(cid: int, version: Optional[int] = None, db: Session = Depends(get_
                           ORDER BY s.academic_year DESC, s.term DESC, v.clo_code""", c=cid)
     n_q = db.execute(text("SELECT COUNT(*) FROM question_bank WHERE course_id=:c AND is_cancelled=0"), {"c": cid}).scalar()
     evidence = clo_sources.attach_evidence(c.course_code, programs, clos)
-    version_doc = syllabi.pick_version(c, version, u.role == "admin")
+    version_doc = syllabus_scope.for_section(db, section) if section is not None else syllabi.pick_version(c, version, u.role == "admin")
     if version_doc and version_doc.clo_scope is not None:
         clos = [cl for cl in clos if cl["clo_code"] in version_doc.clo_scope]
     return {**info, "programs": programs, "clos": clos, "sections": sections, "clo_summary": summary, "n_questions": n_q,
@@ -317,17 +322,19 @@ def syllabus(cid: int, version: Optional[int] = None, db: Session = Depends(get_
 
 
 @router.get("/courses/{cid}/syllabus.pdf")
-def syllabus_pdf(cid: int, version: Optional[int] = None, db: Session = Depends(get_db), u: User = Depends(academic_user)):
+def syllabus_pdf(cid: int, version: Optional[int] = None, db: Session = Depends(get_db), u: User = Depends(academic_user),
+                 section_id: Optional[int] = None):
     from ..services import syllabus_pdf
-    s = syllabus(cid, version, db, u)
+    s = syllabus(cid, version, db, u, section_id)
     s["lecturers"] = [r[0] for r in db.execute(text("""SELECT DISTINCT l.full_name FROM class_sections cs JOIN lecturers l ON l.id=cs.lecturer_id
                                                  WHERE cs.course_id=:c ORDER BY l.full_name"""), {"c": cid})]
     data = syllabus_pdf.build(s)
     return Response(data, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="DeCuong_{s["course_code"]}.pdf"'})
 @router.get("/courses/{cid}/syllabus.docx")
-def syllabus_docx(cid: int, version: Optional[int] = None, db: Session = Depends(get_db), u: User = Depends(academic_user)):
-    s = syllabus(cid, version, db, u)
+def syllabus_docx(cid: int, version: Optional[int] = None, db: Session = Depends(get_db), u: User = Depends(academic_user),
+                  section_id: Optional[int] = None):
+    s = syllabus(cid, version, db, u, section_id)
     faculty = next((r[0] for r in db.execute(text(
         """SELECT p.faculty FROM program_courses pc JOIN programs p ON p.id=pc.program_id
            WHERE pc.course_id=:c AND p.faculty IS NOT NULL ORDER BY p.cohort_year DESC LIMIT 1"""), {"c": cid})), None)
