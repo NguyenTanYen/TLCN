@@ -24,6 +24,7 @@ fi
 echo "== Cập nhật plugin local_clo trên Moodle"
 tar -C ../moodle/local -cf - clo | "${C[@]}" exec -T moodle tar -C /var/www/html/local -xf -
 "${C[@]}" exec -T moodle chown -R www-data:www-data /var/www/html/local/clo
+"${C[@]}" exec -T moodle sh -c 'if [ -d theme/ute ] && [ ! -e theme/ute/pix/favicon.ico ] && [ -f theme/boost/pix/favicon.ico ]; then mkdir -p theme/ute/pix && cp theme/boost/pix/favicon.ico theme/ute/pix/; fi'
 "${C[@]}" exec -T moodle php admin/cli/upgrade.php --non-interactive
 "${C[@]}" exec -T moodle php admin/cli/purge_caches.php
 "${C[@]}" exec -T moodle php -r '

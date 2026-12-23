@@ -193,7 +193,7 @@ function ExamDetailContent({ id, sectionId }) {
             {e.target_students && e.source_exam_id && <Link className="btn sm" to={`/sections/${e.class_section_id}/exams/${e.source_exam_id}?step=results&view=students`}>Nhận điểm về bài gốc</Link>}
             <Heading>{e.exam_title} {e.parent_exam_id && <Badge tone="amber">Ôn tập</Badge>}</Heading>
           </div>
-          <p className="muted">{!sectionId && `${e.course_code} – ${e.course_name} · ${e.semester} · `}{TYPE_VI[e.exam_type]} ·
+          <p className="muted">{!sectionId && `${e.course_code} – ${e.course_name} · ${e.semester} · `}{TYPE_VI[e.exam_type]} ·{' '}
             {e.assessment_type === 'final' ? 'Cuối kỳ' : 'Quá trình'} · {e.questions.length} {manual ? 'câu/ý' : 'câu'} · thang điểm {e.max_score}
             {e.target_students ? ` · dành cho ${e.target_students.split(',').length} SV` : ''}</p>
         </div>
@@ -355,7 +355,7 @@ function ResultActions({ e, reload, publication, onRelease }) {
     {untagged > 0 && <div className="alert amber">Còn {untagged} câu chưa gắn CLO. <Link to={`/questions?course=${e.course_id}`}>Mở ngân hàng câu hỏi</Link> để gắn CLO trước khi lấy bài làm.</div>}
     <div className="row gap wrap">
       {!!canSync && <ActionButton className="btn sm primary" disabled={e.moodle_missing || !!untagged}
-        okMsg={r => (r.analysis ? `Đồng bộ ${r.sync.n_attempts} bài làm · Đã phân tích` : r.analysis_skipped || 'Đã đồng bộ')
+        okMsg={r => (r.analysis ? `Đã đồng bộ · Tổng số bài đã phân tích: ${r.sync.n_attempts}` : r.analysis_skipped || 'Đã đồng bộ')
           + (r.warnings?.length ? ' · ' + r.warnings.join(' · ') : '')
           + (r.scans_error ? ` · Moodle chưa xử lý phiếu chờ: ${r.scans_error}` : '')}
         onRun={async () => { const r = await api.post('/api/exams/' + e.id + '/sync'); await reload(); return r }}>
@@ -430,7 +430,7 @@ function CloTrace({ e, reload }) {
           : <span className="muted small">{analyzed ? '—' : 'chưa phân tích'}</span>}</div>
         <div>{b?.n_evaluated ? <><b>{fmtPct(b.achieved_pct)}</b> <Achieved ok={Number(b.achieved_pct) + 1e-9 >= Number(b.target_pct)} /><small>chỉ tiêu {Number(b.target_pct)}% SV</small></>
           : <span className="muted small">{analyzed && e.counts_for_clo && b?.evidence_type && b.evidence_type !== 'any' && b.evidence_type !== e.assessment_type
-              ? `chưa có – theo kế hoạch đánh giá, ${c} chỉ lấy bài ${b.evidence_type === 'final' ? 'Cuối kỳ' : 'Quá trình'} (bài này là ${e.assessment_type === 'final' ? 'Cuối kỳ' : 'Quá trình'}). Đổi ở thẻ "Kế hoạch đánh giá" của lớp.`
+              ? `chưa có – theo kế hoạch đánh giá, ${c} chỉ lấy bài ${b.evidence_type === 'final' ? 'Cuối kỳ' : 'Quá trình'} (bài này là ${e.assessment_type === 'final' ? 'Cuối kỳ' : 'Quá trình'}). Kiểm tra loại minh chứng trong kế hoạch đo CLO.`
               : 'chưa có'}</span>}</div>
       </div>
     })}

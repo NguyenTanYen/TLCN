@@ -185,7 +185,7 @@ export default function SectionDetail() {
             {cs.moodle_course_id ? <>
               <a href={moodle && `${moodle}/course/view.php?id=${cs.moodle_course_id}`} onClick={e => { e.preventDefault(); openMoodle(`/course/view.php?id=${cs.moodle_course_id}`) }}>Khóa học Moodle #{cs.moodle_course_id} ↗</a>
               <ActionButton className="btn sm" title="Ghi danh lên Moodle các GV/SV còn thiếu (sau khi thêm SV vào lớp)" okMsg={r => `Đã đồng bộ lên Moodle: ${r.n_students} SV, ${r.enrolled} lượt ghi danh mới`}
-                onRun={async () => { const r = await api.post(`/api/class-sections/${id}/moodle-provision`); secs.reload(); return r }}>Đồng bộ GV/SV</ActionButton>
+                onRun={async () => { const r = await api.post(`/api/class-sections/${id}/moodle-provision`); secs.reload(); return r }}>Ghi danh GV/SV lên Moodle</ActionButton>
             </> : <>
               <ActionButton className="btn sm" title="Tạo khóa học mang mã lớp trên Moodle và ghi danh giảng viên + sinh viên của lớp" okMsg={r => `Đã tạo khóa học Moodle #${r.moodle_course_id}, ghi danh ${r.n_students} SV`}
                 onRun={async () => { const r = await api.post(`/api/class-sections/${id}/moodle-provision`); secs.reload(); return r }}>Tạo khóa học trên Moodle</ActionButton>
@@ -250,6 +250,13 @@ export default function SectionDetail() {
         </table>}
       </Card>}
       {showStudents && <Card title="Danh sách sinh viên" actions={<>
+        {cs.moodle_course_id && <ActionButton className="btn sm" title="Bổ sung sinh viên từ khóa học Moodle đã liên kết"
+          okMsg={r => `Đã thêm ${r.added} sinh viên từ Moodle · Lớp có ${r.n_students} sinh viên`}
+          onRun={async () => {
+            const result = await api.post(`/api/class-sections/${id}/moodle-roster`)
+            await Promise.all([students.reload(), secs.reload()])
+            return result
+          }}>Lấy sinh viên từ Moodle</ActionButton>}
         <ActionButton className="btn sm" onRun={() => api.download('/api/students/template.xlsx', 'Mau_danh_sach_sinh_vien.xlsx')}>Tải tệp mẫu</ActionButton>
         <FileButton className="btn sm" accept=".xlsx,.csv" label="Nhập danh sách (Excel hoặc CSV)" onPick={importStudents} /></>}>
         <Loading {...students} />

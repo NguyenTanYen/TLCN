@@ -136,6 +136,8 @@ function EditQuestion({ id, onClose, onSaved }) {
 }
 
 function Sheet({ e, st, reload }) {
+  const assigned = e.target_students?.split(',').filter(Boolean).length || 0
+  const copies = assigned || e.n_enrolled || 0
   const [s, setS] = useState(st.sheet)
   const [img, setImg] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -163,7 +165,7 @@ function Sheet({ e, st, reload }) {
       <div className="row gap wrap">
         {dirty && <ActionButton className="btn" okMsg="Đã lưu bố cục phiếu" onRun={async () => { await api.put(`/api/exams/${e.id}/paper/settings`, { paper: st.paper, sheet: s }); reload() }}>Lưu bố cục</ActionButton>}
         <ActionButton className="btn primary" disabled={dirty} title={dirty ? 'Lưu bố cục trước' : ''} onRun={async () => { await api.download(`/api/exams/${e.id}/paper/answer-sheet.pdf`, 'PhieuTraLoi.pdf'); reload() }}>⬇ Phiếu trả lời (PDF)</ActionButton>
-        <ActionButton className="btn" disabled={dirty} onRun={async () => { await api.download(`/api/exams/${e.id}/paper/answer-sheet.pdf?copies=${e.n_enrolled || 40}`, 'PhieuTraLoi_ca_lop.pdf'); reload() }}>⬇ In cho cả lớp</ActionButton>
+        <ActionButton className="btn" disabled={dirty || !copies} onRun={async () => { await api.download(`/api/exams/${e.id}/paper/answer-sheet.pdf?copies=${copies}`, 'PhieuTraLoi.pdf'); reload() }}>⬇ In cho {assigned ? 'nhóm được giao' : 'cả lớp'} ({copies} phiếu)</ActionButton>
       </div>
       <ul className="small muted mt">
         <li>Bố cục theo mẫu phiếu trả lời dùng chung nhiều mã đề của trường: I. Trắc nghiệm lựa chọn, II. Câu điền / tự luận, điểm và chữ ký.</li>
