@@ -356,8 +356,7 @@ function ResultActions({ e, reload, publication, onRelease }) {
     <div className="row gap wrap">
       {!!canSync && <ActionButton className="btn sm primary" disabled={e.moodle_missing || !!untagged}
         okMsg={r => (r.analysis ? `Đã đồng bộ · Tổng số bài đã phân tích: ${r.sync.n_attempts}` : r.analysis_skipped || 'Đã đồng bộ')
-          + (r.warnings?.length ? ' · ' + r.warnings.join(' · ') : '')
-          + (r.scans_error ? ` · Moodle chưa xử lý phiếu chờ: ${r.scans_error}` : '')}
+          + (r.warnings?.length ? ' · ' + r.warnings.join(' · ') : '')}
         onRun={async () => { const r = await api.post('/api/exams/' + e.id + '/sync'); await reload(); return r }}>
         Lấy bài làm và phân tích
       </ActionButton>}
@@ -464,14 +463,22 @@ function PaperFlow({ e, reload, revision, onResults }) {
   if (!st.data) return <Loading {...st} />
   const m = st.data.mode || mode
   const rl = () => Promise.all([st.reload(), reload()])
-  if (m === 'system') return <PaperSystem e={e} st={st.data} reload={rl} />
-  if (m === 'moodle') return <PaperMoodle e={e} reload={rl} onResults={onResults} />
+  if (m) return <>
+    {!st.data.mode && <button className="btn sm" onClick={() => setMode(null)}>← Chọn lại cách chấm</button>}
+    {m === 'system' ? <PaperSystem e={e} st={st.data} reload={rl} /> : <PaperMoodle e={e} reload={rl} onResults={onResults} />}
+  </>
   return <Card title="Bài thi giấy – chọn cách làm">
     <div className="stack">
       <button className="btn block" onClick={() => setMode('system')}><b>In và chấm ngay trên hệ thống</b>&nbsp;– sinh mã đề, xem trước đề (1 hoặc 2 cột), phiếu trả lời; chấm bằng ảnh quét / ảnh chụp điện thoại</button>
       <button className="btn block" onClick={() => setMode('moodle')}><b>Dùng Moodle Offline Quiz</b>&nbsp;– Moodle sinh đề, phiếu; tải phiếu quét lên Moodle để Moodle chấm, hệ thống đồng bộ về</button>
     </div>
   </Card>
+}
+
+function openOfflineQuiz(event) {
+  event.preventDefault()
+  const { pathname, search } = new URL(event.currentTarget.href)
+  openMoodle(pathname + search)
 }
 
 function PaperMoodle({ e, reload, onResults }) {
@@ -498,7 +505,7 @@ function PaperMoodle({ e, reload, onResults }) {
         onRun={async () => { const r = await api.post(`/api/exams/${e.id}/moodle/create-offlinequiz`, { ...f, moodle_course_id: Number(f.moodle_course_id), intro: f.intro ? `<p>${escapeHtml(f.intro)}</p>` : '' }); reload(); return r }}>⇪ Tạo đề thi giấy trên Moodle</ActionButton>
     </Card>)
   return <>
-    <Card title="Đề thi & phiếu trả lời để in" actions={o && <a className="btn sm" href={o.url} target="_blank" rel="noreferrer">Mở trên Moodle ↗</a>}>
+    <Card title="Đề thi & phiếu trả lời để in" actions={o && <a className="btn sm" href={o.url} target="_blank" rel="noreferrer" onClick={openOfflineQuiz}>Mở trên Moodle ↗</a>}>
       <Loading {...oq} />
       {o && <>
         <p className="muted">Moodle đã sinh sẵn {o.groups.length} mã đề (Offline Quiz #{o.offlinequizid}). In <b>đề thi</b> và <b>phiếu trả lời</b> của mỗi mã đề; giữ <b>đáp án</b> để đối chiếu.</p>
@@ -513,9 +520,9 @@ function PaperMoodle({ e, reload, onResults }) {
       <ol className="steps small">
         <li>SV ghi <b>MSSV</b> bằng cách đánh dấu các ô số và làm bài trên phiếu trả lời của đúng mã đề.</li>
         <li>Quét phiếu thành ảnh (PNG/JPG/TIFF, nên 200–300 dpi) hoặc nén nhiều ảnh thành <b>.zip</b>, rồi tải lên Moodle:
-          {o && <> <a href={o.uploadurl} target="_blank" rel="noreferrer">Tải phiếu đã quét lên Moodle ↗</a></>}</li>
+          {o && <> <a href={o.uploadurl} target="_blank" rel="noreferrer" onClick={openOfflineQuiz}>Tải phiếu đã quét lên Moodle ↗</a></>}</li>
         <li>Moodle nhận diện MSSV, mã đề, các ô đã đánh dấu và chấm điểm. Phiếu mờ/sai MSSV được đưa vào danh sách cần sửa
-          {o && <> – <a href={o.correcturl} target="_blank" rel="noreferrer">sửa lỗi phiếu trên Moodle ↗</a></>}.</li>
+          {o && <> – <a href={o.correcturl} target="_blank" rel="noreferrer" onClick={openOfflineQuiz}>sửa lỗi phiếu trên Moodle ↗</a></>}.</li>
       </ol>
       {o && <div className="stats mt">
         <Stat label="Bài đã chấm trên Moodle" value={o.results} tone="green" />
@@ -525,7 +532,11 @@ function PaperMoodle({ e, reload, onResults }) {
       <div className="row gap wrap">
         <ActionButton className="btn" okMsg={r => `Moodle đã chấm ${r.results} bài${r.errorpages ? ` – ${r.errorpages} phiếu cần sửa trên Moodle` : ''}`}
           onRun={async () => { const r = await api.post(`/api/exams/${e.id}/moodle/process-scans`); oq.setData(r); return r }}>Cho Moodle chấm phiếu đang chờ</ActionButton>
-        <button className="btn primary" onClick={onResults}>Mở Kết quả</button>
+        <button className="btn" disabled={oq.loading} onClick={() => oq.reload()}>Cập nhật trạng thái</button>
+        <ActionButton className="btn primary" disabled={oq.loading || !!oq.error || !o?.results || !!o.pending || !!o.errorpages}
+          onRun={async () => { const result = await api.post(`/api/exams/${e.id}/sync`); await reload(); onResults(); return result }}>
+          Đồng bộ điểm và phân tích
+        </ActionButton>
       </div>
     </Card>
   </>

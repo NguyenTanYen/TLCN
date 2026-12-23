@@ -505,10 +505,9 @@ async def makeup_results(exam_id: int, when: datetime = Form(...), source_id: in
         details = {}
         method = "Excel"
     else:
-        details = makeup.collect(db, e, items, students, source_id)
+        details, method = makeup.collect(db, e, items, students, source_id)
         scores = {code: {str(k): float(v.score_earned) for k, v in group.items()} for code, group in details.items()}
-        sample = next(r for group in details.values() for r in group.values())
-        method = ("Moodle" if sample.source == "moodle" else "Phiếu giấy") + f" #{source_id}"
+        method += f" #{source_id}"
     note = f"Làm bù · {method} · {when:%d/%m/%Y %H:%M}"
     preview = [{"code": code, "name": students[code].full_name, "total": round(sum(vals.values()), 2)}
                for code, vals in scores.items()]

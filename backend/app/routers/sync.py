@@ -4,7 +4,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..deps import get_exam_for, require, require_reviewed_paper
+from ..deps import get_exam_for, lecturer_only, require, require_reviewed_paper
 from ..models import User
 from ..services import lms, moodle, results
 
@@ -27,19 +27,22 @@ def sync_moodle(exam_id: int, analyze: bool = True, u: User = Depends(require("a
     if e.exam_type == "online" and any(not q.question.clo_links for q in e.questions):
         raise HTTPException(422, "Gắn CLO cho các câu hỏi trong ngân hàng trước khi lấy bài làm.")
     if e.exam_type == "paper":
+        lecturer_only(u)
         if not e.moodle_offlinequiz_id:
             raise HTTPException(422, "Bài thi giấy chưa tạo Offline Quiz trên Moodle – hãy tạo đề thi giấy trên Moodle trước")
         if not moodle.offlinequiz_available():
             raise HTTPException(502, "Moodle chưa cài plugin Offline Quiz (chạy lại scripts/cai_dat.bat)")
-        if lms.configured():
-            try:
-                scans = lms.process_scans(e)
-                out["scans"] = {k: scans[k] for k in ("results", "pending", "errorpages", "processedjobs", "correcturl")}
-            except lms.MoodleWSError as ex:
-                out["scans_error"] = str(ex)
-            if out.get("scans") and not out["scans"]["results"]:
-                raise HTTPException(409, "Moodle chưa chấm phiếu nào – hãy tải ảnh phiếu đã quét lên Moodle"
-                                         + (f" ({out['scans']['errorpages']} phiếu cần sửa trên Moodle)" if out["scans"]["errorpages"] else ""))
+        if not lms.configured():
+            raise HTTPException(409, "Chưa cấu hình kết nối để kiểm tra phiếu trên Moodle.")
+        try:
+            scans = lms.process_scans(e)
+        except lms.MoodleWSError as ex:
+            raise HTTPException(502, f"Không kiểm tra được phiếu trên Moodle. Chưa đồng bộ điểm. {ex}")
+        out["scans"] = {k: scans[k] for k in ("results", "pending", "errorpages", "processedjobs", "correcturl")}
+        if scans["pending"] or scans["errorpages"]:
+            raise HTTPException(409, f"Còn {scans['pending']} ảnh đang chờ và {scans['errorpages']} phiếu cần sửa trên Moodle. Hoàn tất chấm trước khi đồng bộ.")
+        if not scans["results"]:
+            raise HTTPException(409, "Moodle chưa chấm phiếu nào. Hãy tải phiếu lên Moodle trước.")
     if e.exam_type == "online":
         st = moodle.quiz_state(db, e.moodle_quiz_id)
         if st is not None and not st["exists"]:

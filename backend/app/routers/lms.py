@@ -205,7 +205,7 @@ def offlinequiz_status(exam_id: int, u: User = Depends(require("admin", "lecture
 
 
 @router.post("/exams/{exam_id}/moodle/process-scans")
-def process_scans(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
+def process_scans(exam_id: int, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
     e = _paper_exam(db, u, exam_id)
     try:
         return _oq_view(e.id, lms.process_scans(e))

@@ -144,6 +144,7 @@ def collect(db, exam, items, students, source_id):
         raise HTTPException(409, "Câu hỏi hoặc thang điểm của hai đề đã khác nhau.")
     out = {}
     targets = set(child.target_students.split(","))
+    sources = ("moodle",) if child.exam_type == "online" or child.moodle_offlinequiz_id else ("scan", "paper")
     for r in db.execute(text("""SELECT s.student_code, a.source, i.question_id, i.score_earned,
             i.selected_option_id, i.response_status, i.is_correct
         FROM exam_attempts a JOIN students s ON s.id=a.student_id
@@ -151,11 +152,12 @@ def collect(db, exam, items, students, source_id):
         WHERE a.exam_id=:e AND a.status='finished' ORDER BY s.student_code FOR UPDATE"""), {"e": child.id}):
         if r.student_code not in students or r.student_code not in targets:
             continue
-        if r.source not in (("scan", "paper") if child.exam_type == "paper" else ("moodle",)):
+        if r.source not in sources:
             raise HTTPException(422, "Nguồn điểm không khớp hình thức làm bù.")
         out.setdefault(r.student_code, {})[r.question_id] = r
     if not out:
         raise HTTPException(422, "Chưa có bài bù hợp lệ. Đồng bộ Quiz hoặc hoàn tất chấm phiếu trước.")
     if any(set(v) != set(expected) for v in out.values()):
         raise HTTPException(422, "Bài bù thiếu kết quả theo câu. Kiểm tra lại trước khi lưu.")
-    return out
+    method = "Quiz Moodle" if child.exam_type == "online" else "Moodle Offline Quiz" if child.moodle_offlinequiz_id else "Phiếu giấy"
+    return out, method

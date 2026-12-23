@@ -269,7 +269,7 @@ export default function SectionDetail() {
         </table>}
       </Card>}
       {showStudents && <Card title="Danh sách sinh viên" actions={<>
-        {cs.moodle_course_id && <ActionButton className="btn sm" title="Bổ sung sinh viên từ khóa học Moodle đã liên kết"
+        {cs?.moodle_course_id && <ActionButton className="btn sm" title="Bổ sung sinh viên từ khóa học Moodle đã liên kết"
           okMsg={r => `Đã thêm ${r.added} sinh viên từ Moodle · Lớp có ${r.n_students} sinh viên`}
           onRun={async () => {
             const result = await api.post(`/api/class-sections/${id}/moodle-roster`)
