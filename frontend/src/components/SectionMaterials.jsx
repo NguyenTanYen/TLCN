@@ -77,7 +77,8 @@ export default function SectionMaterials({ cs, canEdit }) {
   }
 
   return <>
-    <Card title="Học liệu của lớp" actions={<div className="row gap wrap">
+    {shown.some(m => m.status === 'ready') && <MaterialSearch id={id} />}
+    <Card title="Tài liệu đã chọn" actions={<div className="row gap wrap">
       {dictionaryButton}
       {canEdit && <>
       <button className="btn sm primary" title="Tải PDF học liệu lên, chọn các lớp cùng môn sẽ nhận; hệ thống tự đăng lên Moodle" onClick={() => setDlg({ kind: 'upload' })}>+ Tải học liệu lên</button>
@@ -117,9 +118,9 @@ export default function SectionMaterials({ cs, canEdit }) {
       </table>}
     </Card>
 
-    {shown.some(m => m.status === 'ready') && <MaterialSearch id={id} />}
 
-    {(others.length > 0 || excluded.length > 0) && <Card title="Tệp khác trong khóa học Moodle">
+
+    {(others.length > 0 || excluded.length > 0) && <details className="study-fold"><summary>Tệp khác trên Moodle ({others.length + excluded.length})</summary><Card title="Chọn thêm học liệu">
       <table className="tbl">
         <thead><tr><th>Tệp</th><th>Hoạt động</th><th>Ghi chú</th>{canEdit && <th />}</tr></thead>
         <tbody>
@@ -133,7 +134,7 @@ export default function SectionMaterials({ cs, canEdit }) {
             {canEdit && <td>{f.supported && <ActionButton className="btn sm" okMsg="Đã chọn, đang nạp" onRun={() => pick(f)}>Chọn làm học liệu</ActionButton>}</td>}</tr>)}
         </tbody>
       </table>
-    </Card>}
+    </Card></details>}
 
     {dlg?.kind === 'upload' && <UploadDialog cs={cs} onClose={() => setDlg(null)} onDone={() => list.reload()} />}
     {dlg?.kind === 'share' && <ShareDialog cs={cs} m={dlg.m} onClose={() => setDlg(null)} />}
@@ -141,13 +142,13 @@ export default function SectionMaterials({ cs, canEdit }) {
   </>
 }
 
-function MaterialSearch({ id }) {
-  const [q, setQ] = useState('')
+export function MaterialSearch({ id, initial = '' }) {
+  const [q, setQ] = useState(initial.slice(0, 2000))
   const [res, setRes] = useState(null)
   const [busy, setBusy] = useState(false)
   const toast = useToast()
   const run = async e => {
-    e.preventDefault()
+    e?.preventDefault()
     if (!q.trim()) return
     setBusy(true)
     try {
@@ -157,10 +158,13 @@ function MaterialSearch({ id }) {
     }
     catch (er) { toast(er.message, 'red') } finally { setBusy(false) }
   }
-  return <Card title="Thử tìm trong học liệu">
+  useEffect(() => {
+    if (initial) run()
+  }, [initial])
+  return <Card title="Tìm trang để ôn tập">
     <form className="row gap" onSubmit={run}>
       <input style={{ flex: 1 }} value={q} onChange={e => setQ(e.target.value)} maxLength={2000} aria-label="Nội dung cần tìm"
-        placeholder="Gõ câu hỏi hoặc từ khóa, ví dụ: khóa hai pha, chỉ mục B+, phục hồi sau sự cố" />
+        placeholder="Nhập câu hỏi hoặc từ khóa trong học phần" />
       <button className="btn primary" disabled={busy || !q.trim()}>{busy ? 'Đang tìm…' : 'Tìm'}</button>
     </form>
     {res && (!res.hits.length ? <p className="muted">Không tìm thấy đoạn nào khớp "{res.q}". Nếu giáo trình bằng tiếng Anh, hãy thử thêm từ khóa tiếng Anh

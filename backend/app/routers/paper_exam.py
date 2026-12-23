@@ -258,7 +258,8 @@ async def _read_files(db: Session, e: Exam, files: list[UploadFile]) -> tuple[li
         raise HTTPException(409, "Chưa sinh mã đề")
     o = _sheet_opts(db, e)
     roster = {r[0]: r[1] for r in db.execute(text("""SELECT s.student_code, s.full_name FROM enrollments en JOIN students s ON s.id=en.student_id
-                                                     WHERE en.class_section_id=:cs"""), {"cs": e.class_section_id})}
+                                                     WHERE en.class_section_id=:cs AND (:targets IS NULL OR FIND_IN_SET(s.student_code, :targets))"""),
+                      {"cs": e.class_section_id, "targets": e.target_students if e.source_exam_id else None})}
     blobs = []
     total = 0
     for f in files[:200]:
@@ -318,7 +319,8 @@ def _mark_synced(db: Session, e: Exam) -> None:
 
 def _roster_ids(db: Session, e: Exam) -> dict:
     return {r[0]: (r[1], r[2]) for r in db.execute(text("""SELECT s.student_code, s.id, s.full_name FROM enrollments en JOIN students s ON s.id=en.student_id
-                                                           WHERE en.class_section_id=:cs"""), {"cs": e.class_section_id})}
+                                                           WHERE en.class_section_id=:cs AND (:targets IS NULL OR FIND_IN_SET(s.student_code, :targets))"""),
+                      {"cs": e.class_section_id, "targets": e.target_students if e.source_exam_id else None})}
 
 
 def _problems(code: str, vcode: str, vs: dict, roster: dict) -> list[str]:
@@ -343,7 +345,14 @@ def _suggest(code: str, roster: dict, k: int = 3) -> list[dict]:
     return [{"student_code": c, "full_name": n} for d, c, n in sorted(cand)[:k]]
 
 
+def _protect_makeup(db: Session, exam_id: int, student_id: int):
+    if db.execute(text("""SELECT is_makeup FROM exam_attempts
+        WHERE exam_id=:e AND student_id=:s FOR UPDATE"""), {"e": exam_id, "s": student_id}).scalar():
+        raise HTTPException(409, "Sinh viên đã có điểm làm bù. Không thể ghi đè bằng phiếu khác.")
+
+
 def _write_attempt(db: Session, e: Exam, student_id: int, v: dict, vid: int, answers: dict) -> int:
+    _protect_makeup(db, e.id, student_id)
     db.execute(text("DELETE FROM exam_attempts WHERE exam_id=:e AND student_id=:s"), {"e": e.id, "s": student_id})
     aid = db.execute(text("""INSERT INTO exam_attempts (exam_id, student_id, version_id, source, finished_at, status, total_score)
                              VALUES (:e, :s, :v, 'scan', NOW(), 'finished', 0)"""), {"e": e.id, "s": student_id, "v": vid}).lastrowid
@@ -539,10 +548,10 @@ def scan_finish(exam_id: int, body: FinishIn = FinishIn(), u: User = Depends(lec
         n_abs = db.execute(text("""
             INSERT INTO exam_attempts (exam_id, student_id, source, status, total_score)
             SELECT :e, en.student_id, 'scan', 'absent', 0
-            FROM enrollments en
-            WHERE en.class_section_id=:cs AND NOT EXISTS (
+            FROM enrollments en JOIN students s ON s.id=en.student_id
+            WHERE en.class_section_id=:cs AND (:targets IS NULL OR FIND_IN_SET(s.student_code, :targets)) AND NOT EXISTS (
                 SELECT 1 FROM exam_attempts a WHERE a.exam_id=:e AND a.student_id=en.student_id)
-        """), {"e": exam_id, "cs": e.class_section_id}).rowcount
+        """), {"e": exam_id, "cs": e.class_section_id, "targets": e.target_students if e.source_exam_id else None}).rowcount
     db.execute(text("INSERT INTO sync_runs (exam_id, kind, status, finished_at, n_attempts, n_absent, message) VALUES (:e,'scan','success',NOW(),:n,:a,:m)"),
                {"e": exam_id, "n": n_saved, "a": n_abs, "m": f"Hoàn tất chấm phiếu: {n_saved} phiếu đã chấm"})
     e.status = "Synced"; e.last_synced_at = datetime.now()
@@ -564,7 +573,8 @@ def scan_commit(exam_id: int, body: CommitIn, u: User = Depends(lecturer_only), 
     vs = {v["version_code"]: v for v in paper.versions_data(db, e)}
     vid = {v.version_code: v.id for v in e.versions}
     roster = {r[0]: r[1] for r in db.execute(text("""SELECT s.student_code, s.id FROM enrollments en JOIN students s ON s.id=en.student_id
-                                                     WHERE en.class_section_id=:cs"""), {"cs": e.class_section_id})}
+                                                     WHERE en.class_section_id=:cs AND (:targets IS NULL OR FIND_IN_SET(s.student_code, :targets))"""),
+                      {"cs": e.class_section_id, "targets": e.target_students if e.source_exam_id else None})}
     errs = [f"{s.source_name or s.student_code}: MSSV {s.student_code} không thuộc lớp" for s in body.sheets if s.student_code not in roster]
     errs += [f"{s.source_name or s.student_code}: mã đề {s.version_code} không có" for s in body.sheets if s.version_code not in vs]
     if errs:
@@ -574,6 +584,7 @@ def scan_commit(exam_id: int, body: CommitIn, u: User = Depends(lecturer_only), 
         seen[s.student_code] = s
     run = db.execute(text("INSERT INTO sync_runs (exam_id, kind) VALUES (:e, 'scan')"), {"e": exam_id}).lastrowid
     for code in seen:
+        _protect_makeup(db, exam_id, roster[code])
         db.execute(text("DELETE FROM exam_attempts WHERE exam_id=:e AND student_id=:s"), {"e": exam_id, "s": roster[code]})
     n_abs = 0
     for code, s in seen.items():

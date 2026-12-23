@@ -12,7 +12,7 @@ def components(db: Session, section_id: int, assessment_type: str = "process") -
                                     (SELECT SUM(points) FROM exam_questions WHERE exam_id=e.id) AS raw_max
                              FROM exams e LEFT JOIN exam_rubrics er ON er.exam_id=e.id
                              WHERE e.class_section_id=:cs AND e.assessment_type=:kind
-                             AND e.exam_type<>'unassigned' AND e.parent_exam_id IS NULL ORDER BY e.id"""),
+                             AND e.exam_type<>'unassigned' AND e.parent_exam_id IS NULL AND e.target_students IS NULL ORDER BY e.id"""),
                       {"cs": section_id, "kind": assessment_type}).mappings()
     return {row["id"]: dict(row) for row in rows}
 

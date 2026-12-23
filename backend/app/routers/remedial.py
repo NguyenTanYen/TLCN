@@ -27,7 +27,7 @@ class RemedialIn(BaseModel):
 
 
 def _exam_ids(db: Session, cs_id: int, ids: list[int]) -> list[int]:
-    all_ids = [r[0] for r in db.execute(text("""SELECT id FROM exams WHERE class_section_id=:cs AND status='Analyzed'
+    all_ids = [r[0] for r in db.execute(text("""SELECT id FROM exams WHERE class_section_id=:cs AND status='Analyzed' AND (source_exam_id IS NULL OR target_students IS NULL)
                                                 ORDER BY COALESCE(exam_date, created_at), id"""), {"cs": cs_id})]
     if ids:
         bad = set(ids) - set(all_ids)
@@ -71,7 +71,7 @@ def remedial_overview(cs_id: int, exam_ids: str = "", u: User = Depends(require(
     exams = [dict(r) for r in db.execute(text("""SELECT id, exam_title, exam_type, parent_exam_id, counts_for_clo,
                                                   (SELECT COUNT(*) FROM exam_questions eq JOIN question_bank q ON q.id=eq.question_id
                                                    WHERE eq.exam_id=e.id AND q.is_cancelled=0) AS n_questions
-                                                  FROM exams e WHERE class_section_id=:cs AND status='Analyzed' ORDER BY id"""),
+                                                  FROM exams e WHERE class_section_id=:cs AND status='Analyzed' AND (source_exam_id IS NULL OR target_students IS NULL) ORDER BY id"""),
                                           {"cs": cs_id}).mappings()]
     if not ids:
         return {"exams": exams, "selected": [], "students": [], "questions": [], "chapters": []}
@@ -154,7 +154,7 @@ def remedial_progress(cs_id: int, u: User = Depends(require("admin", "lecturer")
     regular = [r[0] for r in db.execute(text("""SELECT id FROM exams WHERE class_section_id=:cs AND target_students IS NULL
                                                 AND status IN ('Synced','Analyzed')"""), {"cs": cs_id})]
     out = []
-    for e in db.query(Exam).filter(Exam.class_section_id == cs_id, Exam.target_students.isnot(None)).order_by(Exam.id):
+    for e in db.query(Exam).filter(Exam.class_section_id == cs_id, Exam.target_students.isnot(None), Exam.source_exam_id.is_(None)).order_by(Exam.id):
         qids = [q.question_id for q in e.questions if not q.question.is_cancelled]
         codes = [x.strip() for x in e.target_students.split(",") if x.strip()]
         studs = db.execute(text("""SELECT s.id, s.student_code, s.full_name FROM students s WHERE s.student_code IN :c""").bindparams(

@@ -1,3 +1,4 @@
+import MakeupBatch from '../components/MakeupBatch'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Histogram, ItemScatter } from '../components/ChartKit'
 import { Link, Navigate, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
@@ -189,6 +190,7 @@ function ExamDetailContent({ id, sectionId }) {
           <div className="section-exam-title-row">
             {sectionId && <Link className="small" to={`/sections/${sectionId}`} replace
               onClick={() => sectionContext?.reloadExams()}>← Về danh sách bài kiểm tra</Link>}
+            {e.target_students && e.source_exam_id && <Link className="btn sm" to={`/sections/${e.class_section_id}/exams/${e.source_exam_id}?step=results&view=students`}>Nhận điểm về bài gốc</Link>}
             <Heading>{e.exam_title} {e.parent_exam_id && <Badge tone="amber">Ôn tập</Badge>}</Heading>
           </div>
           <p className="muted">{!sectionId && `${e.course_code} – ${e.course_name} · ${e.semester} · `}{TYPE_VI[e.exam_type]} ·
@@ -228,7 +230,7 @@ function ExamDetailContent({ id, sectionId }) {
         </div>
       </Modal>}
       {helpOpen && <Modal title="Hướng dẫn bài kiểm tra" onClose={() => setHelpOpen(false)}><p>Dùng <b>In đề</b> để xem PDF gốc hoặc mở bản thi giấy. Với bản thi giấy trên hệ thống, tại đây bạn có thể sinh mã đề, chỉnh bố cục và tải phiếu trả lời. Để chấm phiếu, mở <b>Thi giấy</b>. Với bài trực tuyến, vào <b>Phát hành trên Moodle</b> để đưa bài lên Moodle và mở <b>Kết quả</b> để lấy bài làm, phân tích và công bố điểm.</p>
-        <p>Trong Kết quả, mở Điểm sinh viên để lọc sinh viên vắng. Với Quiz hoặc bài nhập điểm không dùng rubric, giảng viên có thể nhập điểm làm bù theo câu.</p>
+        <p>Trong Kết quả, mở Điểm sinh viên để lọc sinh viên vắng. Chọn Làm bù theo nhóm để nhập Excel hoặc lấy điểm từ đợt thi bù. Đề trắc nghiệm có thể thi trên Moodle hoặc quét phiếu giấy.</p>
 
       </Modal>}
       {e.timing_alerts?.n_warning > 0 && view !== 'timing' && <div className="alert amber row gap wrap">
@@ -293,7 +295,7 @@ function ExamStep({ e, reload }) {
 function Release({ e, reload, onNext }) {
   const [quiz, setQuiz] = useState(e.moodle_quiz_id || '')
   const [mcourse, setMcourse] = useState(e.moodle_course_id || '')
-  const [topen, setTopen] = useState('')
+  const [topen, setTopen] = useState(toLocal(e.quiz_timeopen))
   const [tclose, setTclose] = useState('')
   const [shuffle, setShuffle] = useState(DEFAULT_QUIZ_SHUFFLE)
   const badTimes = topen && tclose && toUnix(tclose) <= toUnix(topen)
@@ -305,7 +307,7 @@ function Release({ e, reload, onNext }) {
           {e.moodle_course_id && <p className="small">Khóa học Moodle #{e.moodle_course_id}</p>}
         </div>
         <QuizTimes e={e} onDone={reload} />
-        {e.target_students && <div className="quiz-linked-row"><p className="small muted">Bài ôn tập: chỉ {e.target_students.split(',').length} SV được giao thấy và làm được Quiz (nhóm Moodle + điều kiện truy cập).</p>
+        {e.target_students && <div className="quiz-linked-row"><p className="small muted">Nhóm được giao: chỉ {e.target_students.split(',').length} SV được giao thấy và làm được Quiz (nhóm Moodle + điều kiện truy cập).</p>
           <ActionButton className="btn" okMsg={r => `Nhóm Moodle có ${r.added.length} SV${r.skipped.length ? `, ${r.skipped.length} SV chưa ghi danh khóa học` : ''}`}
             onRun={() => api.post(`/api/exams/${e.id}/moodle/restrict`)}>Giới hạn SV trên Moodle</ActionButton></div>}
         <div className="quiz-linked-row quiz-linked-next">
@@ -332,25 +334,27 @@ function Release({ e, reload, onNext }) {
             onRun={async () => { const r = await api.post(`/api/exams/${e.id}/moodle/create-quiz`, { moodle_course_id: Number(mcourse),
               timeopen: toUnix(topen), timeclose: toUnix(tclose), ...shuffle }); reload(); return r }}>Tạo bài trắc nghiệm trên Moodle</ActionButton>
         </div>
-        <details className="quiz-release-manual">
+        {!(e.target_students && e.source_exam_id) && <details className="quiz-release-manual">
           <summary>Tải XML hoặc liên kết Quiz có sẵn</summary>
           <div className="quiz-release-actions">
             <Field label="Mã bài trắc nghiệm trên Moodle"><input inputMode="numeric" value={quiz} onChange={x => setQuiz(x.target.value)} /></Field>
             <ActionButton className="btn" disabled={!(Number(quiz) > 0)} okMsg="Đã liên kết Quiz" onRun={async () => { await api.patch(`/api/exams/${e.id}/link-quiz`, { moodle_quiz_id: Number(quiz) }); reload() }}>Liên kết</ActionButton>
             <ActionButton className="btn" onRun={async () => { await api.download(`/api/exams/${e.id}/moodle-xml`, 'moodle.xml'); reload() }}>⬇ Tải file câu hỏi Moodle XML</ActionButton>
           </div>
-        </details>
+        </details>}
       </div>}
   </Card>
 }
 
 function ResultActions({ e, reload, publication, onRelease }) {
   const online = e.exam_type === 'online'
+  const untagged = online && e.moodle_quiz_id && e.questions.filter(q => !q.clos).length
   const canSync = online ? e.moodle_quiz_id : e.exam_type === 'paper' && !isAdmin() && e.moodle_offlinequiz_id
   const [showPublish, setShowPublish] = useState(false)
   return <section className="exam-result-tools" aria-label="Bài làm và công bố">
+    {untagged > 0 && <div className="alert amber">Còn {untagged} câu chưa gắn CLO. <Link to={`/questions?course=${e.course_id}`}>Mở ngân hàng câu hỏi</Link> để gắn CLO trước khi lấy bài làm.</div>}
     <div className="row gap wrap">
-      {!!canSync && <ActionButton className="btn sm primary" disabled={e.moodle_missing}
+      {!!canSync && <ActionButton className="btn sm primary" disabled={e.moodle_missing || !!untagged}
         okMsg={r => (r.analysis ? `Đồng bộ ${r.sync.n_attempts} bài làm · Đã phân tích` : r.analysis_skipped || 'Đã đồng bộ')
           + (r.warnings?.length ? ' · ' + r.warnings.join(' · ') : '')
           + (r.scans_error ? ` · Moodle chưa xử lý phiếu chờ: ${r.scans_error}` : '')}
@@ -378,7 +382,7 @@ function Results({ e, view, setView, reload, publication, onRelease }) {
   const views = [['clo', 'Chuẩn đầu ra (CLO)'], ['overview', 'Tổng quan điểm'], ['items', 'Phân tích câu hỏi'], ['review', 'Gợi ý ôn tập'], ['students', 'Điểm sinh viên'],
     e.exam_type === 'online' && ['timing', 'Thời gian làm bài']].filter(Boolean)
   const can = k => analyzed || (k === 'timing' && e.exam_type === 'online' && e.status === 'Synced')
-    || (k === 'students' && ['manual', 'online'].includes(e.exam_type) && (e.n_attempts > 0 || e.n_absent > 0))
+    || (k === 'students' && ['manual', 'online', 'paper'].includes(e.exam_type) && (e.n_attempts > 0 || e.n_absent > 0))
   return <>
     <ResultActions e={e} reload={reload} publication={publication} onRelease={onRelease} />
     {views.some(([key]) => can(key)) && <div className="result-nav row gap wrap mb">
@@ -409,7 +413,7 @@ function CloTrace({ e, reload }) {
   const total = qs.reduce((a, q) => a + q.points, 0) || 1
   const codes = [...new Set(qs.flatMap(q => (q.clos || '').split(', ').filter(Boolean)))].sort()
   const rate = c => (st.data || []).find(x => x.clo_code === c && x.n_evaluated)
-  return <Card title="Kết quả theo CLO" actions={<ActionButton className={`btn sm ${e.counts_for_clo ? '' : 'ghost'}`} title="Gộp bài này vào kết quả CLO của lớp (PI, PLO)"
+  return <Card title="Kết quả theo CLO" actions={e.source_exam_id && e.target_students ? <Link className="btn sm" to={`/sections/${e.class_section_id}/exams/${e.source_exam_id}?step=results&view=students`}>Về bài gốc để nhận điểm</Link> : <ActionButton className={`btn sm ${e.counts_for_clo ? '' : 'ghost'}`} title="Gộp bài này vào kết quả CLO của lớp (PI, PLO)"
     okMsg={r => r.counts_for_clo ? 'Bài này được tính vào kết quả của lớp' : 'Bài này không còn được tính vào kết quả của lớp'}
     onRun={async () => { const r = await api.patch(`/api/exams/${e.id}/evidence`, { counts_for_clo: !e.counts_for_clo }); reload(); return r }}>
     {e.counts_for_clo ? 'Bỏ bài khỏi kết quả chung của lớp' : 'Tính bài vào kết quả chung của lớp'}</ActionButton>}>
@@ -649,9 +653,11 @@ function Students({ e, reload }) {
   const { id, class_section_id: cs } = e
   const { data, ...st } = useApi(`/api/exams/${id}/students`)
   const nav = useNavigate()
+  const [batch, setBatch] = useState(false)
   const [makeup, setMakeup] = useState(null)
   const [onlyAbsent, setOnlyAbsent] = useState(false)
-  const canEdit = ['manual', 'online'].includes(e.exam_type) && !e.rubric_id && auth.user()?.role === 'lecturer'
+  const canBatch = !e.target_students && !e.rubric_id && auth.user()?.role === 'lecturer'
+  const canEdit = canBatch && ['manual', 'online'].includes(e.exam_type) && data?.some(d => d.status === 'absent' || d.is_makeup)
   const refresh = () => Promise.all([st.reload(), reload()])
   const recordZero = async student => {
     const book = await api.get(`/api/exams/${id}/grades`)
@@ -665,24 +671,27 @@ function Students({ e, reload }) {
   const filtered = onlyAbsent && absent.length > 0
   const showNote = e.exam_type === 'manual' || data.some(d => d.grading_note)
   const showVersion = data.some(d => d.version_code)
+  const rawMax = e.questions.reduce((sum, q) => sum + Number(q.points), 0)
+  const scaled = d => rawMax ? Number((Number(d.total_score) * e.max_score / rawMax).toFixed(2)) : d.total_score
   return (
     <Card title="Điểm từng sinh viên" actions={<div className="row gap wrap">
       <span className="muted small">{data.length} sinh viên · {absent.length} vắng</span>
+      {canBatch && absent.length > 0 && <button className="btn sm primary" onClick={() => setBatch(true)}>Làm bù theo nhóm</button>}
       {absent.length > 0 && <button type="button" className="btn sm" aria-pressed={filtered}
         onClick={() => setOnlyAbsent(!filtered)}>{filtered ? 'Xem tất cả' : 'Chỉ xem sinh viên vắng'}</button>}
     </div>}>
       <div className="grid-wrap" role="region" aria-label="Cuộn bảng điểm sinh viên" tabIndex={0}><table className="tbl student-grades" aria-label="Điểm từng sinh viên">
         <thead><tr><th>Mã sinh viên</th><th>Họ và tên</th><th>Nguồn điểm</th>
-          {showVersion && <th className="c">Mã đề</th>}<th className="num-c">Điểm bài làm</th>
+          {showVersion && <th className="c">Mã đề</th>}<th className="num-c">Điểm bài làm / {e.max_score}</th>
           {showNote && <th>Ghi chú</th>}{canEdit && <th className="c">Thao tác</th>}</tr></thead>
         <tbody>{(filtered ? absent : data).map(d => <tr key={d.attempt_id} className={`click ${d.status === 'absent' ? 'absent-row' : ''}`} onClick={() => nav(`/sections/${cs}/students/${d.student_id}?exam=${id}`)}>
           <td className="nowrap">{d.student_code}</td><td><Link to={`/sections/${cs}/students/${d.student_id}?exam=${id}`} onClick={ev => ev.stopPropagation()}>{d.full_name}</Link></td>
           <td>{d.status === 'absent' ? <Badge>Vắng</Badge> : d.is_makeup ? <Badge tone="blue">Làm bù</Badge> : SRC_VI[d.source] || d.source}</td>
-          {showVersion && <td className="c nowrap">{d.version_code || '—'}</td>}<td className="num-c">{d.status === 'absent' ? '—' : d.total_score}</td>
+          {showVersion && <td className="c nowrap">{d.version_code || '—'}</td>}<td className="num-c">{d.status === 'absent' ? '—' : scaled(d)}</td>
           {showNote && <td className="wrap-cell">{d.grading_note || '—'}</td>}
           {canEdit && <td className="grade-actions" onClick={ev => ev.stopPropagation()}><div className="row gap wrap">
-            {(d.status === 'absent' || Boolean(d.is_makeup)) && <button type="button" className="btn sm primary"
-              onClick={() => setMakeup(d)}>{d.is_makeup ? 'Sửa điểm làm bù' : 'Nhập điểm làm bù'}</button>}
+            {(d.status === 'absent' || Boolean(d.is_makeup)) && <button type="button" className="btn sm"
+              onClick={() => setMakeup(d)}>{d.is_makeup ? 'Sửa điểm làm bù' : 'Nhập riêng'}</button>}
             {d.status === 'absent' && e.exam_type === 'manual' && e.assessment_type === 'process' && <ActionButton className="btn sm ghost"
               confirm="Xác nhận sinh viên vắng không có lý do để ghi 0 điểm?"
               okMsg="Đã ghi 0 điểm và phân tích lại" onRun={() => recordZero(d)}>Ghi 0 điểm</ActionButton>}
@@ -690,6 +699,7 @@ function Students({ e, reload }) {
         </tr>)}
         {!data.length && <tr><td className="table-empty" colSpan={4 + Number(showVersion) + Number(showNote) + Number(canEdit)}>Chưa có điểm sinh viên.</td></tr>}</tbody>
       </table></div>
+      {batch && <MakeupBatch exam={e} onClose={() => setBatch(false)} onSaved={async () => { setBatch(false); await refresh() }} />}
       {makeup && <MakeupGrade exam={e} student={makeup} onClose={() => setMakeup(null)}
         onSaved={async () => { setMakeup(null); await refresh() }} />}
     </Card>

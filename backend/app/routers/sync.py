@@ -24,6 +24,8 @@ def sync_moodle(exam_id: int, analyze: bool = True, u: User = Depends(require("a
         raise HTTPException(422, "Chọn hình thức thi trước khi lấy bài làm")
     if e.exam_type == "online" and not e.moodle_quiz_id:
         raise HTTPException(422, "Bài KT chưa được liên kết với Moodle Quiz (moodle_quiz_id)")
+    if e.exam_type == "online" and any(not q.question.clo_links for q in e.questions):
+        raise HTTPException(422, "Gắn CLO cho các câu hỏi trong ngân hàng trước khi lấy bài làm.")
     if e.exam_type == "paper":
         if not e.moodle_offlinequiz_id:
             raise HTTPException(422, "Bài thi giấy chưa tạo Offline Quiz trên Moodle – hãy tạo đề thi giấy trên Moodle trước")

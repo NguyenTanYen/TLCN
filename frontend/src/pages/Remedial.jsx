@@ -1,3 +1,4 @@
+import { MaterialSearch } from '../components/SectionMaterials'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, auth } from '../api'
@@ -13,6 +14,7 @@ export default function Remedial() {
   const [open, setOpen] = useState(null)
   const [pick, setPick] = useState([])
   const [mk, setMk] = useState(false)
+  const [lookup, setLookup] = useState('')
   const [view, setView] = useState('chapters')
   const [chapPick, setChapPick] = useState([])
   const [outlines, setOutlines] = useState([])
@@ -20,35 +22,39 @@ export default function Remedial() {
   const sel = exams || d?.selected || []
   const weak = useMemo(() => (d?.students || []).filter(s => s.n_wrong > 0), [d])
   return <>
-    <div className="section-panel-heading"><div>
-      <h2>Ôn tập theo chương</h2>
-      <p className="muted">Xem sinh viên nào còn yếu ở chương nào, rồi tạo bài kiểm tra lại đúng phần kiến thức đó cho một sinh viên hoặc cả nhóm. Hệ thống không đánh giá chuẩn đầu ra (CLO) riêng cho từng sinh viên; chỉ dựa vào các câu làm sai.</p></div>
-      {!isAdmin && <button className="btn primary" disabled={!pick.length} onClick={() => { setOutlines([]); setMk(true) }}>{pick.length ? `Tạo bài ôn tập cho ${pick.length} SV đã chọn` : 'Chọn SV để tạo bài ôn tập'}</button>}</div>
+    {lookup && <Modal wide title="Tra cứu học liệu của lớp" onClose={() => setLookup('')}><MaterialSearch key={lookup} id={id} initial={lookup} /></Modal>}
     <Loading {...ov} />
     {d && <>
-      <Card title="Bài kiểm tra dùng để tính">
+      <details className="study-fold"><summary>Bài dùng để phân tích · {sel.length}/{d.exams.length}</summary>
         <div className="row gap wrap">{d.exams.map(e => <label key={e.id} className="row gap check">
-          <input type="checkbox" checked={sel.includes(e.id)} onChange={ev => setExams(ev.target.checked ? [...sel, e.id] : sel.filter(x => x !== e.id))} />
+          <input type="checkbox" checked={sel.includes(e.id)} disabled={sel.length === 1 && sel.includes(e.id)} onChange={ev => {
+            setPick([]); setChapPick([])
+            setExams(ev.target.checked ? [...sel, e.id] : sel.filter(x => x !== e.id))
+          }} />
           {e.exam_title} <small className="muted">({e.n_questions} câu)</small>{e.parent_exam_id && <Badge tone="amber">Ôn tập</Badge>}</label>)}</div>
-      </Card>
+      </details>
       <div className="stats">
         <Stat label="SV có làm bài" value={d.students.length} />
         <Stat label="SV có câu sai" value={weak.length} tone="amber" />
         <Stat label="Số câu sai trung bình" value={d.students.length ? (d.students.reduce((a, s) => a + s.n_wrong, 0) / d.students.length).toFixed(1) : '—'} />
         <Stat label="Câu bị sai nhiều nhất" value={d.questions[0] ? `${d.questions[0].n_wrong} SV` : '—'} sub={d.questions[0]?.content.slice(0, 60)} tone="red" />
       </div>
-      <div className="tabs">{[['chapters', 'Theo chương (tạo bài cho nhóm)'], ['students', 'Theo sinh viên'], ['questions', 'Theo câu hỏi']].map(([k, l]) =>
-        <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{l}</button>)}</div>
-      {view === 'chapters' && <Card title="Chương nào nhiều sinh viên còn yếu?">
-        <p className="muted small">Tích chọn một hoặc nhiều chương, hệ thống gom các sinh viên còn sai ở những chương đó và tạo bài kiểm tra lại gồm chính các câu đã sai cùng một số câu tương tự.</p>
+      <div className="row gap wrap class-grade-tools">
+        <label>Xem câu sai theo <select value={view} onChange={e => setView(e.target.value)}>
+          <option value="chapters">Chương</option><option value="students">Sinh viên</option><option value="questions">Câu hỏi</option>
+        </select></label>
+        {!isAdmin && view === 'students' && <button className="btn primary sm" disabled={!pick.length} onClick={() => { setOutlines([]); setMk(true) }}>Tạo bài ôn tập ({pick.length} SV)</button>}
+      </div>
+      {view === 'chapters' && <Card title="Câu sai theo chương">
+        <p className="muted small">Chọn chương để gom nhóm sinh viên có câu sai. Bấm Tìm học liệu để xem trang liên quan.</p>
         {d.chapters.length === 0 ? <div className="alert green">Chưa có chương nào có sinh viên làm sai.</div> :
           <table className="tbl"><thead><tr><th style={{ width: 34 }} /><th>Chương</th><th className="num-c">SV còn yếu</th><th className="num-c">Tỷ lệ SV</th><th className="num-c">Lượt sai</th></tr></thead>
             <tbody>{d.chapters.map(c => <tr key={c.label} className={chapPick.includes(c.label) ? 'sel' : ''}>
               <td><input type="checkbox" aria-label={`Chọn ${c.label}`} checked={chapPick.includes(c.label)} onChange={e => setChapPick(p => e.target.checked ? [...p, c.label] : p.filter(x => x !== c.label))} /></td>
-              <td><b>{c.label}</b></td><td className="num-c">{c.n_students}</td><td className="num-c">{c.pct_students}%</td><td className="num-c">{c.n_wrong}</td></tr>)}</tbody></table>}
+              <td><b>{c.label}</b> <button className="btn ghost sm" onClick={() => setLookup(c.label)}>Tìm học liệu</button></td><td className="num-c">{c.n_students}</td><td className="num-c">{c.pct_students}%</td><td className="num-c">{c.n_wrong}</td></tr>)}</tbody></table>}
         <div className="row mt"><span className="grow" /><button className="btn primary" disabled={!chapPick.length}
           onClick={() => { const cs = d.chapters.filter(c => chapPick.includes(c.label)); setPick([...new Set(cs.flatMap(c => c.student_ids))]); setOutlines(cs.map(c => c.outline_id).filter(Boolean)); setMk(true) }}>
-          {chapPick.length ? `Tạo bài kiểm tra lại cho nhóm SV yếu ${chapPick.length} chương đã chọn` : 'Chọn chương để tạo bài cho nhóm'}</button></div>
+          {chapPick.length ? `Tạo bài ôn tập · ${chapPick.length} chương` : 'Chọn chương để giao bài'}</button></div>
       </Card>}
       {view === 'students' && <Card title="Số câu sai của từng sinh viên" actions={<span className="row gap">
         <button className="btn sm" onClick={() => setPick(weak.map(s => s.student_id))}>Chọn mọi SV có câu sai</button>
@@ -65,7 +71,7 @@ export default function Remedial() {
       {view === 'questions' && <Card title="Số sinh viên làm sai từng câu">
         <table className="tbl"><thead><tr><th>Bài</th><th>Câu</th><th>Nội dung</th><th className="num-c">SV sai</th><th className="num-c">Tỷ lệ sai</th></tr></thead>
           <tbody>{d.questions.map(q => <tr key={`${q.exam_id}-${q.question_id}`}><td className="small">{d.exams.find(e => e.id === q.exam_id)?.exam_title}</td><td>{q.order_index}</td>
-            <td className="clip" title={q.content}>{q.content}</td><td className="num-c">{q.n_wrong}/{q.n_students}</td>
+            <td className="text-cell">{q.content} <button className="btn ghost sm" onClick={() => setLookup(q.content)}>Tìm học liệu</button></td><td className="num-c">{q.n_wrong}/{q.n_students}</td>
             <td className={`num-c ${q.wrong_pct >= 60 ? 'bad' : q.wrong_pct >= 40 ? 'warn' : ''}`}>{q.wrong_pct}%</td></tr>)}</tbody></table>
       </Card>}
     </>}

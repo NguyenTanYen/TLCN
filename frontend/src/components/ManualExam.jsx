@@ -181,6 +181,10 @@ export function MakeupGrade({ exam, student, onClose, onSaved }) {
   const book = useApi(`/api/exams/${exam.id}/grades${online ? '?makeup=true' : ''}`)
   const [scores, setScores] = useState({})
   const [note, setNote] = useState(student.grading_note || '')
+  const [when, setWhen] = useState('')
+  const [method, setMethod] = useState('Trực tiếp')
+  const first = student.status === 'absent'
+  const memo = first ? ['Làm bù', method, when.split('T')[0].split('-').reverse().join('/') + ' ' + when.split('T')[1], note.trim()].filter(Boolean).join(' · ') : note.trim()
   const [saving, setSaving] = useState(false)
   const saved = book.data?.students.find(s => s.student_id === student.student_id)
   const items = book.data?.items || []
@@ -189,7 +193,7 @@ export function MakeupGrade({ exam, student, onClose, onSaved }) {
   const save = async () => {
     setSaving(true)
     try {
-      await api.put(`/api/exams/${exam.id}/grades`, { rows: [{ student_id: student.student_id, absent: false, is_makeup: true, grading_note: note.trim(),
+      await api.put(`/api/exams/${exam.id}/grades`, { rows: [{ student_id: student.student_id, absent: false, is_makeup: true, grading_note: memo, expected_status: first ? 'absent' : undefined,
         scores: Object.fromEntries(items.map(item => [item.question_id, score(item) === '' ? null : Number(score(item))])) }], analyze: true })
       await onSaved()
     } finally { setSaving(false) }
@@ -205,14 +209,20 @@ export function MakeupGrade({ exam, student, onClose, onSaved }) {
           onChange={ev => setScores({ ...scores, [item.question_id]: ev.target.value })} />
       </Field>)}
       </div>
-      <Field label="Ghi chú (không bắt buộc)"><textarea rows={3} maxLength={500} value={note}
+      {first && <div className="row gap wrap">
+        <Field label="Hình thức"><select value={method} onChange={ev => setMethod(ev.target.value)}>
+          <option>Trực tiếp</option><option>Thi giấy</option><option>Moodle</option><option>Khác</option>
+        </select></Field>
+        <Field label="Thời gian thi bù (Việt Nam)"><input type="datetime-local" value={when} onChange={ev => setWhen(ev.target.value)} /></Field>
+      </div>}
+      <Field label={first ? 'Ghi chú thêm' : 'Ghi chú làm bù'}><textarea rows={2} maxLength={first ? 440 : 500} value={note}
         placeholder="Ví dụ: Làm bù ngày 18/12 theo lịch của lớp" onChange={ev => setNote(ev.target.value)} /></Field>
       <p className="small muted">Ô điểm để trống tính 0. Sau khi lưu, sinh viên được tính là đã làm bài và hệ thống phân tích lại kết quả.</p>
       {exam.publish_flag && <p className="small muted">Bài đã công bố. Dùng “Gửi lại lên Moodle” để cập nhật điểm làm bù cho sinh viên.</p>}
       {invalid && <p className="bad-t small" role="alert">Điểm từng câu phải nằm trong khoảng từ 0 đến điểm tối đa.</p>}
       <div className="row gap wrap">
         <button type="button" className="btn" disabled={saving} onClick={onClose}>Hủy</button>
-        <ActionButton className="btn primary" disabled={!saved || invalid || !items.some(item => score(item) !== '')}
+        <ActionButton className="btn primary" disabled={!saved || (first && !when) || invalid || !items.some(item => score(item) !== '')}
           okMsg="Đã lưu điểm làm bù và phân tích lại" onRun={save}>Lưu điểm làm bù</ActionButton>
       </div>
     </>}

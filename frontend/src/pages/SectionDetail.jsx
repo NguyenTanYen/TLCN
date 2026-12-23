@@ -18,6 +18,41 @@ const nextStep = e => e.status === 'Analyzed' ? ['Xem kết quả', 'btn sm']
   : e.status === 'Synced' ? ['Mở kết quả', 'btn sm primary']
   : [{ online: 'Mở kết quả', paper: 'Chấm phiếu & phân tích', manual: 'Nhập điểm & phân tích' }[e.exam_type] || 'Mở', 'btn sm primary']
 
+function IncomingQuiz({ quiz, section, onDone }) {
+  const [kind, setKind] = useState('')
+  const toast = useToast()
+  const receive = async () => {
+    const result = await api.post(`/api/class-sections/${section}/moodle-quizzes/${quiz.id}?kind=${kind}`)
+    let message = 'Đã nhận đề từ Moodle.'
+    let warning = false
+    if (quiz.submitted && !result.missing_clo) {
+      try {
+        const r = await api.post(`/api/exams/${result.id}/sync?analyze=true`)
+        message += ' Đã lấy ' + r.sync.n_attempts + ' bài làm.'
+        if (r.warnings?.length) { warning = true; message += ' ' + r.warnings.join(' ') }
+      } catch (err) {
+        warning = true
+        message += ' Chưa lấy được bài làm. Mở Kết quả để thử lại. ' + err.message
+      }
+    }
+    if (result.missing_clo) message += ' Gắn CLO cho ' + result.missing_clo + ' câu trước khi lấy bài làm.'
+    toast(message, warning ? 'red' : 'green')
+    await onDone()
+  }
+  return <tr>
+    <td className="section-exam-name"><strong>{quiz.name}</strong><div className="muted small">Moodle #{quiz.id} · Chưa tính CLO</div></td>
+    <td className="num-c">{quiz.slots}</td>
+    <td className="num-c">{quiz.submitted} đã nộp</td>
+    <td><Badge tone="blue">Mới từ Moodle</Badge></td>
+    <td className="act section-exam-action"><div className="row gap wrap">
+      <select aria-label={'Loại đánh giá cho ' + quiz.name} value={kind} onChange={e => setKind(e.target.value)}>
+        <option value="">Loại đánh giá</option><option value="process">Quá trình</option><option value="final">Cuối kỳ</option>
+      </select>
+      <ActionButton className="btn sm primary" disabled={!kind || !quiz.slots} onRun={receive}>{quiz.slots ? 'Đồng bộ' : 'Đề trống'}</ActionButton>
+    </div></td>
+  </tr>
+}
+
 export default function SectionDetail() {
   const { id } = useParams()
   const secs = useApi('/api/class-sections')
@@ -48,8 +83,12 @@ export default function SectionDetail() {
   const savedOrigin = studentOrigin?.sectionId === id ? studentOrigin : null
   const listOrigin = savedOrigin?.locationKey === locationKey ? savedOrigin : null
   const returningStudent = listOrigin?.studentId || sp.get('student')
+  const grades = ['process-grades', 'grade-exports'].includes(tab)
   const showStudents = !child && tab === 'students'
   const showExams = !child && tab === 'exams'
+  const pending = useApi(showExams && cs?.moodle_course_id ? `/api/class-sections/${id}/moodle-quizzes` : null)
+  const incoming = (pending.data || []).filter(q => !ex.some(e => e.moodle_quiz_id === q.id))
+  const refreshQuizzes = () => Promise.all([pending.reload(), exams.reload()])
 
   useLayoutEffect(() => {
     if (!showExams || !exams.data || examOrigin.current?.sectionId !== id) return
@@ -158,25 +197,34 @@ export default function SectionDetail() {
         <nav className="tabs section-tabs" aria-label="Các mục của lớp học phần" ref={tabs}>
           {[
             ['exams', sectionUrl, `Bài kiểm tra (${ex.length})`],
-            ['process-grades', `${sectionUrl}?tab=process-grades`, 'Điểm quá trình'],
-            ['students', `${sectionUrl}?tab=students`, `Sinh viên (${st.length})`],
-            ['materials', `${sectionUrl}?tab=materials`, 'Học liệu'],
+            ['students', `${sectionUrl}?tab=students`, `Sinh viên & điểm (${st.length})`],
+            ['materials', `${sectionUrl}?tab=materials`, 'Học liệu & ôn tập'],
             ['clo', `${sectionUrl}/clo`, 'Chuẩn đầu ra'],
-            ['remedial', `${sectionUrl}/remedial`, 'Ôn tập'],
-            ['grade-exports', `${sectionUrl}?tab=grade-exports`, 'Xuất bảng điểm'],
-          ].map(([name, to, label]) => <Link key={name} to={to} aria-current={tab === name ? 'page' : undefined}>{label}</Link>)}
+          ].map(([name, to, label]) => <Link key={name} to={to} aria-current={(grades ? 'students' : tab === 'remedial' ? 'materials' : tab) === name ? 'page' : undefined}>{label}</Link>)}
         </nav>
       </header>
       {showExams && <PageHelp id="section"><p>Mở một bài kiểm tra để phát hành hoặc xử lý bài làm. Trong <b>Kết quả</b> của bài, giảng viên có thể phân tích và công bố điểm.</p></PageHelp>}
+      {['materials', 'remedial'].includes(tab) && <div className="row gap wrap class-grade-tools">
+        <strong>{tab === 'materials' ? 'Tài liệu học tập' : 'Ôn tập theo chương'}</strong>
+        <Link className="btn sm" to={sectionUrl + (tab === 'materials' ? '/remedial' : '?tab=materials')}>{tab === 'materials' ? 'Xem câu sai và giao bài ôn tập →' : '← Về học liệu'}</Link>
+      </div>}
       <Outlet context={{ section: cs, exams: ex, studentOrigin: savedOrigin, reloadExams: exams.reload }} />
+      {(showStudents || grades) && <div className="row gap wrap class-grade-tools">
+        <strong>{showStudents ? 'Sinh viên' : 'Bảng điểm'}</strong>
+        <Link className="btn sm" to={sectionUrl + (showStudents ? '?tab=process-grades' : '?tab=students')}>{showStudents ? 'Điểm quá trình' : 'Danh sách lớp'}</Link>
+        <Link className="btn sm" to={sectionUrl + (tab === 'grade-exports' ? '?tab=process-grades' : '?tab=grade-exports')}>{tab === 'grade-exports' ? 'Điểm quá trình' : 'Tải bảng điểm'}</Link>
+      </div>}
       {tab === 'process-grades' && <ProcessGrades key={id} sectionId={id} readOnly={isAdmin} />}
       {tab === 'grade-exports' && <GradeExports key={id} sectionId={id} />}
-      {showExams && <Card title="Danh sách bài kiểm tra">
+      {showExams && <Card title="Danh sách bài kiểm tra" actions={cs?.moodle_course_id && <ActionButton className="btn sm" disabled={pending.loading} onRun={refreshQuizzes}>Tìm Quiz mới từ Moodle</ActionButton>}>
+        {pending.error && <p className="alert amber">Chưa kiểm tra được Quiz mới. {pending.error}</p>}
+        {incoming.length > 0 && <p className="muted small">Có {incoming.length} Quiz mới. Chọn loại đánh giá để nhập đề. Khi đủ CLO, hệ thống lấy luôn bài đã nộp.</p>}
         <Loading error={exams.error} loading={exams.loading && !exams.data} />
-        {exams.data && !ex.length ? <div className="empty"><p>Lớp chưa có bài kiểm tra.</p></div>
+        {exams.data && !ex.length && !incoming.length ? <div className="empty"><p>Lớp chưa có bài kiểm tra.</p></div>
         : <table className="tbl section-exams" aria-label="Danh sách bài kiểm tra">
           <thead><tr><th>Bài kiểm tra</th><th className="num-c">Số câu</th><th className="num-c">Bài làm</th><th>Trạng thái</th><th className="act">Thao tác</th></tr></thead>
-          <tbody>{ex.map(e => { const [label, cls] = nextStep(e)
+          <tbody>{incoming.map(q => <IncomingQuiz key={'quiz-' + q.id} quiz={q} section={id} onDone={refreshQuizzes} />)}
+          {ex.map(e => { const [label, cls] = nextStep(e)
             const [publishLabel, publishTone] = publicationStatus(e)
             const to = `${sectionUrl}/exams/${e.id}`
             return <tr key={e.id} id={`section-exam-${e.id}`}>
@@ -189,6 +237,7 @@ export default function SectionDetail() {
               <td className="section-exam-state"><div className="section-exam-badges"><Badge tone={e.status === 'Analyzed' ? 'green' : e.status === 'Draft' ? 'gray' : 'blue'}>{STATUS_VI[e.status]}</Badge>
                 {e.moodle_missing && <span title="Quiz đã xóa hoặc đang chờ xóa trên Moodle. Bài chưa có kết quả có thể xóa; bài đã có kết quả được giữ lại."><Badge tone="red">{e.moodle_pending_delete ? 'Moodle đang chờ xóa Quiz' : 'Quiz đã bị xóa trên Moodle'}</Badge></span>}
                 {(e.publish_flag || e.moodle_results_state === 'failed') && <Badge tone={publishTone}>{publishLabel}</Badge>}
+                {e.moodle_quiz_id && e.questions.some(q => !q.clos) && <Link className="btn sm" to={`/questions?course=${e.course_id}`}>Cần gắn CLO</Link>}
                 {!e.counts_for_clo && <Badge>Không tính CLO</Badge>}
                 {e.timing_alerts?.n_warning > 0 && <Link className="section-exam-timing" to={`${to}?step=results&view=timing`}
                   onClick={event => rememberExam(event, e.id, '.section-exam-timing')}><Badge tone="red">{e.timing_alerts.n_warning} cảnh báo thời gian</Badge></Link>}</div></td>

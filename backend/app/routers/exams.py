@@ -12,7 +12,7 @@ from ..http_utils import attachment
 from ..deps import check_course_access, check_moodle_course, check_section_access, get_exam_for, require, lecturer_only, require_reviewed_paper
 from ..models import ClassSection, Exam, ExamQuestion, Question, User
 from ..schemas import BlueprintIn, ExamIn, LinkQuizIn, PublishIn, QuizShuffleIn, QuizTimesIn, ReviewModeIn
-from ..services import blueprint as bp, lms, moodle, xml_export
+from ..services import blueprint as bp, lms, moodle, quiz_import, xml_export
 from .lms import exam_moodle_lock
 
 router = APIRouter(prefix="/api", tags=["UC-02 Đề thi"])
@@ -67,6 +67,25 @@ def course_exams(course_id: int, u: User = Depends(require("admin", "lecturer"))
             "sections": [{"id": c.id, "section_code": c.section_code, "semester": c.semester.name, "moodle_course_id": c.moodle_course_id,
                           "n_students": db.execute(text("SELECT COUNT(*) FROM enrollments WHERE class_section_id=:c AND status='active'"),
                                                    {"c": c.id}).scalar()} for c in secs]}
+
+
+@router.get("/class-sections/{cs_id}/moodle-quizzes")
+def pending_quizzes(cs_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
+    cs = check_section_access(db, u, cs_id)
+    if not cs.moodle_course_id:
+        return []
+    check_moodle_course(db, u, cs, cs.moodle_course_id)
+    return quiz_import.discover(db, cs.moodle_course_id)
+
+
+@router.post("/class-sections/{cs_id}/moodle-quizzes/{quiz_id}")
+def import_moodle_quiz(cs_id: int, quiz_id: int, kind: Literal["process", "final"],
+                       u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
+    cs = check_section_access(db, u, cs_id)
+    if not cs.moodle_course_id:
+        raise HTTPException(409, "Lớp chưa liên kết Moodle.")
+    check_moodle_course(db, u, cs, cs.moodle_course_id)
+    return quiz_import.bring_in(db, cs, quiz_id, kind, u)
 
 
 @router.get("/class-sections/{cs_id}/exams")
@@ -358,6 +377,8 @@ def moodle_xml(exam_id: int, u: User = Depends(require("admin", "lecturer")), db
 def link_quiz(exam_id: int, body: LinkQuizIn, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
     e = get_exam_for(db, u, exam_id)
     db.refresh(e, with_for_update=True)
+    if e.target_students and e.source_exam_id:
+        raise HTTPException(422, "Hãy phát hành Quiz làm bù theo nhóm đã chọn.")
     if e.exam_type != "online":
         raise HTTPException(422, "Chỉ bài KT trực tuyến mới liên kết Moodle Quiz (bài giấy dùng Offline Quiz)")
     other = db.execute(text("SELECT id FROM exams WHERE moodle_quiz_id=:q AND id<>:e"), {"q": body.moodle_quiz_id, "e": exam_id}).scalar()
@@ -487,7 +508,7 @@ def copy_exam(exam_id: int, body: CopyIn, u: User = Depends(lecturer_only), db: 
     out = []
     for cs in targets:
         db.refresh(e, with_for_update=True)
-        previous = db.query(Exam).filter_by(source_exam_id=e.id, class_section_id=cs.id).with_for_update().all()
+        previous = db.query(Exam).filter_by(source_exam_id=e.id, class_section_id=cs.id, target_students=None).with_for_update().all()
         dup = next((row.id for row in previous if row.exam_type == exam_type), None)
         if dup:
             out.append({"class_section_id": cs.id, "section_code": cs.section_code, "exam_id": dup, "skipped": True,

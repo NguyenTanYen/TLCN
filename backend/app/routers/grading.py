@@ -1,5 +1,6 @@
+import hashlib
 import json
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal, Optional
 
@@ -13,7 +14,7 @@ from ..database import get_db
 from ..deps import check_course_access, check_section_access, get_exam_for, require, lecturer_only
 from ..http_utils import attachment
 from ..models import Exam, Student, User
-from ..services import combine, manual, process_grades, reports_excel, results
+from ..services import combine, makeup, manual, process_grades, reports_excel, results
 from ..services.uploads import read_limited
 
 router = APIRouter(prefix="/api", tags=["Nhập điểm thủ công & gộp bài KT"])
@@ -406,6 +407,8 @@ async def create_from_excel(cs_id: int, dry_run: bool = True, enroll_missing: bo
 @router.patch("/exams/{exam_id}/evidence")
 def set_evidence(exam_id: int, body: EvidenceIn, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
     e = get_exam_for(db, u, exam_id)
+    if body.counts_for_clo and e.target_students and e.source_exam_id:
+        raise HTTPException(422, "Nhận điểm về bài gốc để tránh tính hai lần.")
     e.counts_for_clo = body.counts_for_clo
     db.commit()
     results.recompute_class_section(db, e.class_section_id)
@@ -420,7 +423,7 @@ def analyzed_exams(course_id: int, u: User = Depends(require("admin", "lecturer"
                cs.id AS class_section_id, cs.section_code, s.name AS semester, s.academic_year,
                (SELECT COUNT(*) FROM exam_attempts a WHERE a.exam_id=e.id AND a.status='finished') AS n_students
         FROM exams e JOIN class_sections cs ON cs.id=e.class_section_id JOIN semesters s ON s.id=cs.semester_id
-        WHERE cs.course_id=:c AND e.status='Analyzed' AND (:l IS NULL OR cs.lecturer_id=:l)
+        WHERE cs.course_id=:c AND e.status='Analyzed' AND (e.source_exam_id IS NULL OR e.target_students IS NULL) AND (:l IS NULL OR cs.lecturer_id=:l)
         ORDER BY s.academic_year DESC, s.term DESC, cs.section_code, e.id"""), {"c": course_id, "l": lid}).mappings()]
 
 
@@ -448,3 +451,87 @@ def combined_xlsx(ids: str, mode: Literal["merge", "cumulative"] = "merge", u: U
     code = db.execute(text("SELECT course_code FROM courses WHERE id=:c"), {"c": d["course_id"]}).scalar()
     return Response(combine.combined_xlsx(d, f"Đánh giá CĐR gộp {len(exam_ids)} bài kiểm tra – môn {code}"), media_type=XLSX,
                     headers=attachment(f"DanhGiaGop_{code}.xlsx"))
+
+
+class MakeupBatch(BaseModel):
+    kind: Literal["online", "paper"]
+    student_ids: list[int] = Field(min_length=1)
+    when: datetime
+
+
+@router.get("/exams/{exam_id}/makeup")
+def makeup_options(exam_id: int, template: bool = False, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
+    e = get_exam_for(db, u, exam_id)
+    _not_rubric(db, exam_id)
+    items = makeup.check_exam(db, e)
+    roster = makeup.roster(db, e)
+    if template:
+        return Response(makeup.template(e, items, roster), media_type=XLSX, headers=attachment(f"Lam_bu_{exam_id}.xlsx"))
+    return {"students": [dict(s._mapping) for s in roster.values()],
+            "quiz": all(q.question.question_type == "multichoice" and not q.question.is_cancelled for q in e.questions),
+            "batches": [{"id": c.id, "title": c.exam_title, "kind": c.exam_type,
+                         "codes": c.target_students.split(",")} for c in makeup.copies(db, e)]}
+
+
+@router.post("/exams/{exam_id}/makeup")
+def makeup_create(exam_id: int, body: MakeupBatch, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
+    e = get_exam_for(db, u, exam_id)
+    _not_rubric(db, exam_id)
+    makeup.check_exam(db, e)
+    when = body.when
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=makeup.VN)
+    return makeup.create(db, e, u, body.kind, body.student_ids, when.astimezone(makeup.VN))
+
+
+@router.post("/exams/{exam_id}/makeup/results")
+async def makeup_results(exam_id: int, when: datetime = Form(...), source_id: int | None = Form(None),
+                         file: UploadFile | None = File(None), confirm: str = Form(""),
+                         u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
+    e = get_exam_for(db, u, exam_id)
+    _not_rubric(db, exam_id)
+    if bool(file) == (source_id is not None):
+        raise HTTPException(422, "Chọn tệp Excel hoặc một đợt thi bù.")
+    data = await _read(file) if file else None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=makeup.VN)
+    when = when.astimezone(makeup.VN)
+    if when > datetime.now(makeup.VN):
+        raise HTTPException(422, "Thời gian thi bù không được sau thời điểm hiện tại.")
+    items = makeup.check_exam(db, e)
+    students = makeup.roster(db, e)
+    if file:
+        scores = makeup.parse(data, e, items, students)
+        details = {}
+        method = "Excel"
+    else:
+        details = makeup.collect(db, e, items, students, source_id)
+        scores = {code: {str(k): float(v.score_earned) for k, v in group.items()} for code, group in details.items()}
+        sample = next(r for group in details.values() for r in group.values())
+        method = ("Moodle" if sample.source == "moodle" else "Phiếu giấy") + f" #{source_id}"
+    note = f"Làm bù · {method} · {when:%d/%m/%Y %H:%M}"
+    preview = [{"code": code, "name": students[code].full_name, "total": round(sum(vals.values()), 2)}
+               for code, vals in scores.items()]
+    digest = hashlib.sha256(json.dumps([e.id, note, scores, preview,
+        [list(r) for group in details.values() for r in group.values()]], default=str, sort_keys=True).encode()).hexdigest()
+    if not confirm:
+        return {"token": digest, "rows": preview, "note": note, "maximum": round(sum(i["points"] for i in items), 2)}
+    if confirm != digest:
+        raise HTTPException(409, "Kết quả đã thay đổi. Hãy xem trước lại.")
+    rows = [{"student_id": students[code].id, "expected_status": "absent", "is_makeup": True,
+             "grading_note": note, "scores": scores[code]} for code in sorted(scores)]
+    try:
+        saved = manual.save_grades(db, e, rows, commit=False)
+        for code, group in details.items():
+            for qid, r in group.items():
+                db.execute(text("""UPDATE item_level_results i JOIN exam_attempts a ON a.id=i.attempt_id
+                    SET i.selected_option_id=:opt, i.response_status=:status, i.is_correct=:ok
+                    WHERE a.exam_id=:e AND a.student_id=:s AND i.question_id=:q AND a.is_makeup=1"""),
+                    {"opt": r.selected_option_id, "status": r.response_status, "ok": r.is_correct,
+                     "e": exam_id, "s": students[code].id, "q": qid})
+        db.commit()
+    except manual.GradeError as ex:
+        db.rollback()
+        raise HTTPException(409, str(ex))
+    saved["analysis"] = _analyze(db, e)
+    return saved

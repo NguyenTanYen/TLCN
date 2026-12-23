@@ -23,18 +23,19 @@ class create_quiz extends external_api {
             'reviewmode' => new external_value(PARAM_ALPHA, 'SV được xem lại: full | result | score', VALUE_DEFAULT, 'full'),
             'shufflequestions' => new external_value(PARAM_BOOL, 'Xáo thứ tự câu hỏi', VALUE_DEFAULT, false),
             'shuffleanswers' => new external_value(PARAM_BOOL, 'Xáo thứ tự phương án trong mỗi câu', VALUE_DEFAULT, true),
+            'makeupusers' => new external_value(PARAM_SEQUENCE, 'Danh sách người học thi bù', VALUE_DEFAULT, ''),
         ]);
     }
 
     public static function execute($courseid, $examref, $name, $questionsxml, $grade = 10, $timeopen = 0, $timeclose = 0,
-            $timelimit = 0, $reviewmode = 'full', $shufflequestions = false, $shuffleanswers = true): array {
+            $timelimit = 0, $reviewmode = 'full', $shufflequestions = false, $shuffleanswers = true, $makeupusers = ''): array {
         global $CFG, $DB;
         require_once($CFG->dirroot . '/course/modlib.php');
         require_once($CFG->dirroot . '/mod/quiz/locallib.php');
         require_once($CFG->dirroot . '/local/clo/lib.php');
 
         $p = self::validate_parameters(self::execute_parameters(), compact('courseid', 'examref', 'name', 'questionsxml',
-            'grade', 'timeopen', 'timeclose', 'timelimit', 'reviewmode', 'shufflequestions', 'shuffleanswers'));
+            'grade', 'timeopen', 'timeclose', 'timelimit', 'reviewmode', 'shufflequestions', 'shuffleanswers', 'makeupusers'));
         $course = get_course($p['courseid']);
         $context = \context_course::instance($course->id);
         self::validate_context($context);
@@ -91,6 +92,17 @@ class create_quiz extends external_api {
         } else {
             $DB->insert_record('local_clo_exam', (object)['examref' => $p['examref'], 'courseid' => $course->id,
                 'quizid' => $quizrec->id, 'title' => $p['name'], 'published' => 0, 'timecreated' => $now, 'timemodified' => $now]);
+        }
+        if ($p['makeupusers'] !== '') {
+            if (empty($CFG->enableavailability) || !in_array('group', \core\plugininfo\availability::get_enabled_plugins())) {
+                throw new \moodle_exception('invalidparameter', 'error', '', null, 'Cần bật điều kiện truy cập theo nhóm.');
+            }
+            $ids = array_unique(array_map('intval', explode(',', $p['makeupusers'])));
+            $restriction = restrict_users::execute($course->id, $modinfo->coursemodule, $quizrec->id,
+                'Thi bù #' . $p['examref'], array_values($ids));
+            if ($restriction['skipped'] || !$restriction['added']) {
+                throw new \moodle_exception('invalidparameter', 'error', '', null, 'Kiểm tra ghi danh nhóm thi bù.');
+            }
         }
         $tx->allow_commit();
         return ['quizid' => (int)$quizrec->id, 'cmid' => (int)$modinfo->coursemodule, 'courseid' => (int)$course->id,

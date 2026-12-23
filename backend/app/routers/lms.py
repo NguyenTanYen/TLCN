@@ -91,10 +91,19 @@ def _create_quiz(exam_id: int, body: CreateQuizIn, u: User, db: Session):
         raise HTTPException(422, "Hãy nhập mã khóa học Moodle (id) của lớp học phần")
     check_moodle_course(db, u, cs, course_id)
     targets = remedial.target_moodle_users(db, e) if e.target_students else None
+    makeup_users = targets if e.source_exam_id and e.target_students else None
+    if makeup_users:
+        from ..services.makeup import roster
+        original = get_exam_for(db, u, e.source_exam_id)
+        if original.class_section_id != e.class_section_id or not set(e.target_students.split(",")).issubset(roster(db, original)):
+            raise HTTPException(409, "Nhóm làm bù đã thay đổi. Kiểm tra lại danh sách vắng ở bài gốc.")
+    if makeup_users and course_id != cs.moodle_course_id:
+        raise HTTPException(422, "Quiz làm bù phải thuộc khóa học của lớp gốc.")
     e.quiz_timeopen = body.timeopen or None
     e.quiz_timeclose = body.timeclose or None
     try:
-        res = lms.create_quiz(db, e, course_id, shuffle_questions=body.shuffle_questions, shuffle_answers=body.shuffle_answers)
+        res = lms.create_quiz(db, e, course_id, shuffle_questions=body.shuffle_questions,
+                              shuffle_answers=body.shuffle_answers, makeup_users=makeup_users)
     except lms.MoodleWSError as ex:
         raise HTTPException(502, str(ex))
     other = db.execute(text("SELECT id FROM exams WHERE moodle_quiz_id=:q AND id<>:e"), {"q": res["quizid"], "e": e.id}).scalar()
@@ -117,9 +126,9 @@ def _create_quiz(exam_id: int, body: CreateQuizIn, u: User, db: Session):
 def restrict_quiz(exam_id: int, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
     e = get_exam_for(db, u, exam_id)
     if not e.target_students:
-        raise HTTPException(422, "Chỉ bài ôn tập (có danh sách SV được giao) mới giới hạn SV")
+        raise HTTPException(422, "Bài chưa có nhóm sinh viên được giao")
     if not e.moodle_quiz_id:
-        raise HTTPException(409, "Bài ôn tập chưa có Quiz trên Moodle")
+        raise HTTPException(409, "Bài chưa có Quiz trên Moodle")
     targets = remedial.target_moodle_users(db, e)
     try:
         return lms.restrict_users(int(e.class_section.moodle_course_id), int(e.moodle_quiz_id), e.exam_title, targets)

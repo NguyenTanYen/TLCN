@@ -575,6 +575,17 @@ def exam_docx(exam: Exam, versions: list[dict], p: PaperOptions, semester_name: 
     for vi, v in enumerate(versions):
         if vi:
             sec = d.add_section(WD_SECTION.NEW_PAGE); cols(sec, 1)
+        sec.footer.is_linked_to_previous = False
+        sec.footer_distance = Mm(8)
+        footer = sec.footer.paragraphs[0]
+        footer.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        footer.add_run(f"Mã đề {v['version_code']} – Trang ").font.size = Pt(10)
+        field = OxmlElement("w:fldSimple")
+        field.set(qn("w:instr"), "PAGE")
+        footer._p.append(field)
+        numbering = OxmlElement("w:pgNumType")
+        numbering.set(qn("w:start"), "1")
+        sec._sectPr.insert_element_before(numbering, "w:cols")
         t = d.add_table(rows=1, cols=2)
         a, b = t.rows[0].cells
         a.paragraphs[0].add_run(p.school).bold = True
@@ -590,6 +601,8 @@ def exam_docx(exam: Exam, versions: list[dict], p: PaperOptions, semester_name: 
         if p.notes:
             d.add_paragraph().add_run(p.notes).italic = True
         sec = d.add_section(WD_SECTION.CONTINUOUS)
+        for numbering in sec._sectPr.findall(qn("w:pgNumType")):
+            sec._sectPr.remove(numbering)
         cols(sec, 2 if p.columns == 2 else 1)
         for q in v["questions"]:
             par = d.add_paragraph()

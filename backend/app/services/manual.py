@@ -91,7 +91,7 @@ def gradebook(db: Session, exam: Exam) -> dict:
             "max_score": float(exam.max_score), "students": out}
 
 
-def save_grades(db: Session, exam: Exam, rows: list[dict]) -> dict:
+def save_grades(db: Session, exam: Exam, rows: list[dict], *, commit=True) -> dict:
     items = {i["question_id"]: i for i in items_of(db, exam.id)}
     if not items:
         raise GradeError("Bài kiểm tra chưa có câu/ý để nhập điểm")
@@ -139,7 +139,8 @@ def save_grades(db: Session, exam: Exam, rows: list[dict]) -> dict:
     db.execute(text("""INSERT INTO sync_runs (exam_id, kind, finished_at, status, n_attempts, n_absent, message)
                        VALUES (:e, 'manual', NOW(), 'success', :n, :a, :m)"""),
                {"e": exam.id, "n": n_saved, "a": n_abs, "m": f"Nhập điểm: {n_saved} SV có điểm, {n_abs} vắng, {n_cleared} xóa điểm"})
-    db.commit()
+    if commit:
+        db.commit()
     return {"saved": n_saved, "absent": n_abs, "cleared": n_cleared, "n_finished": n_fin}
 
 

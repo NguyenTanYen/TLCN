@@ -489,7 +489,7 @@ body { background: var(--bg); }
 .section-header.is-exam-detail .section-tabs a { min-height: 38px; }
 .section-moodle { grid-column: 1 / -1; font-size: 13px; }
 .section-moodle a { font-weight: 600; }
-.section-tabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; margin: 0; border-bottom: 0; border-top: 1px solid var(--line); }
+.section-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0; border-bottom: 0; border-top: 1px solid var(--line); }
 body:has(.section-tabs) { overflow-anchor: none; }
 .section-tabs a { display: grid; place-items: center; margin: 0; padding-inline: 6px; min-height: 44px; text-align: center; }
 .section-tabs a:hover, .section-tabs a[aria-current="page"] { background: var(--brand-soft); }
@@ -732,3 +732,14 @@ body:has(.section-tabs) { overflow-anchor: none; }
   .section-exam-header > .section-exam-actions { gap: 4px; }
   .section-exam-header > .section-exam-actions .btn { padding: 3px 6px; }
 }
+
+.class-grade-tools, .form-downloads { padding: 10px 14px; background: white; border: 1px solid var(--line); border-radius: 6px; }
+.class-grade-tools strong, .form-downloads strong { margin-right: auto; }
+.makeup-list { max-height: 210px; overflow: auto; }
+.makeup-form label { display: grid; gap: 4px; }
+.makeup-form input[type=checkbox] { width: auto; }
+.makeup-form .row > label { flex: 1 1 200px; }
+
+.study-fold { padding: 12px 16px; border-radius: 6px; background: white; border: 1px solid var(--line); }
+.study-fold > summary { color: var(--brand); cursor: pointer; font-weight: 600; }
+.study-fold[open] > summary { margin-bottom: 12px; }

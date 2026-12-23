@@ -79,9 +79,12 @@ def delete_exam_activity(exam: Exam, course_id: int, *, confirmed: bool = False)
     return result
 
 
-def create_quiz(db: Session, exam: Exam, moodle_course_id: int, *, shuffle_questions: bool = False, shuffle_answers: bool = True) -> dict:
+def create_quiz(db: Session, exam: Exam, moodle_course_id: int, *, shuffle_questions: bool = False, shuffle_answers: bool = True, makeup_users: list[int] | None = None) -> dict:
     xml = xml_export.exam_to_moodle_xml(exam)
+    if exam.source_exam_id and exam.target_students and not makeup_users:
+        raise MoodleWSError("Thiếu nhóm sinh viên thi bù.")
     res = call("local_clo_create_quiz", {
+        **({"makeupusers": ",".join(map(str, makeup_users))} if makeup_users else {}),
         "courseid": moodle_course_id, "examref": exam.id, "name": exam.exam_title, "questionsxml": xml,
         "grade": float(exam.max_score), "timelimit": int(exam.duration_minutes or 0) * 60,
         "reviewmode": exam.review_mode or "full",
