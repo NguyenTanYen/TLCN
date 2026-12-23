@@ -230,7 +230,7 @@ function ExamDetailContent({ id, sectionId }) {
         </div>
       </Modal>}
       {helpOpen && <Modal title="Hướng dẫn bài kiểm tra" onClose={() => setHelpOpen(false)}><p>Dùng <b>In đề</b> để xem PDF gốc hoặc mở bản thi giấy. Với bản thi giấy trên hệ thống, tại đây bạn có thể sinh mã đề, chỉnh bố cục và tải phiếu trả lời. Để chấm phiếu, mở <b>Thi giấy</b>. Với bài trực tuyến, vào <b>Phát hành trên Moodle</b> để đưa bài lên Moodle và mở <b>Kết quả</b> để lấy bài làm, phân tích và công bố điểm.</p>
-        <p>Trong Kết quả, mở Điểm sinh viên để lọc sinh viên vắng. Chọn Làm bù theo nhóm để nhập Excel hoặc lấy điểm từ đợt thi bù. Đề trắc nghiệm có thể thi trên Moodle hoặc quét phiếu giấy.</p>
+        <p>Trong Kết quả, mở Điểm sinh viên để lọc sinh viên vắng. Chọn Làm bù để nhập Excel hoặc lấy điểm từ đợt thi bù. Đề trắc nghiệm có thể thi trên Moodle hoặc quét phiếu giấy.</p>
 
       </Modal>}
       {e.timing_alerts?.n_warning > 0 && view !== 'timing' && <div className="alert amber row gap wrap">
@@ -255,7 +255,7 @@ function ExamDetailContent({ id, sectionId }) {
 function FormatPicker({ e, reload }) {
   const [format, setFormat] = useState('')
   return <Card title="Chọn hình thức thi">
-    <p className="muted">Đề đã lưu. Chọn cách tổ chức lượt thi này.</p>
+    <p className="muted">Đã lưu đề. Để sinh viên thi trên Moodle, chọn Trực tuyến rồi bấm Tạo Quiz trên Moodle ở bước tiếp theo.</p>
     <Field label="Hình thức thi"><select value={format} onChange={event => setFormat(event.target.value)}>
       <option value="" disabled>Chọn hình thức</option>
       <option value="online">Trực tuyến trên Moodle</option>
@@ -332,7 +332,7 @@ function Release({ e, reload, onNext }) {
           <ActionButton className="btn primary" disabled={!(Number(mcourse) > 0) || badTimes} okMsg={r => `Đã tạo Quiz ${r.quizid} (${r.questions} câu) trên Moodle`
             + (r.restricted ? ` – chỉ ${r.restricted.added.length} SV được giao làm được` : '') + (r.restrict_error ? ` ⚠ ${r.restrict_error}` : '')}
             onRun={async () => { const r = await api.post(`/api/exams/${e.id}/moodle/create-quiz`, { moodle_course_id: Number(mcourse),
-              timeopen: toUnix(topen), timeclose: toUnix(tclose), ...shuffle }); reload(); return r }}>Tạo bài trắc nghiệm trên Moodle</ActionButton>
+              timeopen: toUnix(topen), timeclose: toUnix(tclose), ...shuffle }); reload(); return r }}>Tạo Quiz trên Moodle</ActionButton>
         </div>
         {!(e.target_students && e.source_exam_id) && <details className="quiz-release-manual">
           <summary>Tải XML hoặc liên kết Quiz có sẵn</summary>
@@ -676,7 +676,7 @@ function Students({ e, reload }) {
   return (
     <Card title="Điểm từng sinh viên" actions={<div className="row gap wrap">
       <span className="muted small">{data.length} sinh viên · {absent.length} vắng</span>
-      {canBatch && absent.length > 0 && <button className="btn sm primary" onClick={() => setBatch(true)}>Làm bù theo nhóm</button>}
+      {canBatch && absent.length > 0 && <button className="btn sm primary" onClick={() => setBatch(true)}>Làm bù ({absent.length} SV vắng)</button>}
       {absent.length > 0 && <button type="button" className="btn sm" aria-pressed={filtered}
         onClick={() => setOnlyAbsent(!filtered)}>{filtered ? 'Xem tất cả' : 'Chỉ xem sinh viên vắng'}</button>}
     </div>}>

@@ -14,7 +14,7 @@ import { openMoodle, useMoodleBase } from '../moodle'
 const ASSESS_VI = { process: 'Quá trình', final: 'Cuối kỳ' }
 
 const nextStep = e => e.status === 'Analyzed' ? ['Xem kết quả', 'btn sm']
-  : e.status === 'Draft' ? [{ unassigned: 'Chọn hình thức thi', online: 'Tạo bài trắc nghiệm trên Moodle', paper: 'In đề & chấm phiếu', manual: 'Nhập điểm' }[e.exam_type] || 'Mở', 'btn sm primary']
+  : e.status === 'Draft' ? [{ unassigned: 'Chọn hình thức thi', online: 'Tạo Quiz trên Moodle', paper: 'In đề & chấm phiếu', manual: 'Nhập điểm' }[e.exam_type] || 'Mở', 'btn sm primary']
   : e.status === 'Synced' ? ['Mở kết quả', 'btn sm primary']
   : [{ online: 'Mở kết quả', paper: 'Chấm phiếu & phân tích', manual: 'Nhập điểm & phân tích' }[e.exam_type] || 'Mở', 'btn sm primary']
 
@@ -48,7 +48,7 @@ function IncomingQuiz({ quiz, section, onDone }) {
       <select aria-label={'Loại đánh giá cho ' + quiz.name} value={kind} onChange={e => setKind(e.target.value)}>
         <option value="">Loại đánh giá</option><option value="process">Quá trình</option><option value="final">Cuối kỳ</option>
       </select>
-      <ActionButton className="btn sm primary" disabled={!kind || !quiz.slots} onRun={receive}>{quiz.slots ? 'Đồng bộ' : 'Đề trống'}</ActionButton>
+      <ActionButton className="btn sm primary" disabled={!kind || !quiz.slots} onRun={receive}>{quiz.slots ? 'Nhận Quiz' : 'Đề trống'}</ActionButton>
     </div></td>
   </tr>
 }
@@ -98,6 +98,7 @@ export default function SectionDetail() {
     [ex.filter(e => !['online', 'manual', 'paper'].includes(e.exam_type)).length, 'chưa chọn hình thức'],
   ].filter(([n]) => n).map(([n, label]) => n + ' ' + label).join(' · ')
   const incoming = (pending.data || []).filter(q => !ex.some(e => e.moodle_quiz_id === q.id))
+  const [checkedSection, setCheckedSection] = useState(null)
   const refreshQuizzes = () => Promise.all([pending.reload(), exams.reload()])
 
   useLayoutEffect(() => {
@@ -175,6 +176,15 @@ export default function SectionDetail() {
   const unassigned = st.filter(s => !s.program_id).length
   const toggle = sid => setPicked(p => p.includes(sid) ? p.filter(x => x !== sid) : [...p, sid])
 
+  const formatLabel = e => {
+    if (linked(e)) return `Quiz Moodle #${e.moodle_quiz_id}`
+    if (e.moodle_offlinequiz_id) return `Offline Quiz #${e.moodle_offlinequiz_id}`
+    if (e.exam_type === 'manual') return 'Nhập điểm · Không tạo Quiz'
+    if (e.exam_type === 'paper' && e.status !== 'Draft') return 'Đề giấy · Chấm trên hệ thống'
+    if (e.exam_type === 'online' && !e.moodle_quiz_id) return 'Trực tuyến · Chưa tạo Quiz'
+    return TYPE_VI[e.exam_type]
+  }
+
   return (
     <>
       <Crumbs items={[['/courses', coursesLabel()], cs && [`/courses/${cs.course_id}`, `${cs.course_code} – ${cs.course_name}`], cs && [null, cs.section_code]]} />
@@ -223,9 +233,11 @@ export default function SectionDetail() {
       <Outlet context={{ section: cs, exams: ex, studentOrigin: savedOrigin, reloadExams: exams.reload }} />
       {showStudents && <GradeExports key={id} sectionId={id} />}
       {tab === 'process-grades' && <ProcessGrades key={id} sectionId={id} readOnly={isAdmin} />}
-      {showExams && <Card title={breakdown ? <>Danh sách bài kiểm tra <span className="exam-breakdown">{breakdown}</span></> : 'Danh sách bài kiểm tra'} actions={cs?.moodle_course_id && <ActionButton className="btn sm" disabled={pending.loading} onRun={refreshQuizzes}>Tìm Quiz mới từ Moodle</ActionButton>}>
+      {showExams && <Card title={breakdown ? <>Danh sách bài kiểm tra <span className="exam-breakdown">{breakdown}</span></> : 'Danh sách bài kiểm tra'} actions={cs?.moodle_course_id && <ActionButton className="btn sm" disabled={pending.loading} onRun={async () => { await refreshQuizzes(); setCheckedSection(id) }}>Tìm Quiz mới từ Moodle</ActionButton>}>
+        {checkedSection === id && !pending.loading && !pending.error && !exams.loading && !exams.error && !incoming.length &&
+          <div className="muted small" role="status">Không có Quiz mới để nhận từ Moodle.</div>}
         {pending.error && <p className="alert amber">Chưa kiểm tra được Quiz mới. {pending.error}</p>}
-        {incoming.length > 0 && <p className="muted small">Có {incoming.length} Quiz mới. Chọn loại đánh giá để nhập đề. Khi đủ CLO, hệ thống lấy luôn bài đã nộp.</p>}
+        {incoming.length > 0 && <p className="muted small">Có {incoming.length} Quiz mới. Chọn Quá trình hoặc Cuối kỳ rồi bấm Nhận Quiz. Bài đã nộp được lấy khi nhận đề có đủ CLO.</p>}
         <Loading error={exams.error} loading={exams.loading && !exams.data} />
         {exams.data && !ex.length && !incoming.length ? <div className="empty"><p>Lớp chưa có bài kiểm tra.</p></div>
         : <table className="tbl section-exams" aria-label="Danh sách bài kiểm tra">
@@ -237,7 +249,7 @@ export default function SectionDetail() {
             return <tr key={e.id} id={`section-exam-${e.id}`}>
               <td className="section-exam-name"><Link className="section-exam-title" to={`${to}?step=exam`}
                 onClick={event => rememberExam(event, e.id, '.section-exam-title')}>{e.exam_title}</Link>
-                <div className="section-exam-meta muted small"><span>{linked(e) ? `Quiz Moodle #${e.moodle_quiz_id}` : TYPE_VI[e.exam_type]}</span><span>{ASSESS_VI[e.assessment_type]}</span>{e.exam_date && <span>{e.exam_date}</span>}</div>
+                <div className="section-exam-meta muted small"><span>{formatLabel(e)}</span><span>{ASSESS_VI[e.assessment_type]}</span>{e.exam_date && <span>{e.exam_date}</span>}</div>
                 {e.source_exam_id && <div className="muted small">Giao từ đề #{e.source_exam_id}</div>}</td>
               <td className="num-c section-exam-count">{e.questions.length}<span className="section-exam-mobile-label"> câu</span></td>
               <td className="num-c section-exam-attempts">{e.n_attempts} dự thi · {e.n_absent} vắng</td>

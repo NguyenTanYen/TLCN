@@ -16,9 +16,10 @@ export default function MakeupBatch({ exam, onClose, onSaved }) {
   const [preview, setPreview] = useState(null)
   const [busy, setBusy] = useState(false)
   const ids = data?.students.map(s => s.id) || []
-  const group = selected ?? ids
+  const group = selected ?? (ids.length === 1 ? ids : [])
   const batch = data?.batches.find(b => String(b.id) === kind)
   const create = kind === 'online' || kind === 'paper'
+  const future = !create && !!when && Date.parse(when + '+07:00') > Date.now()
   const path = id => '/sections/' + exam.class_section_id + '/exams/' + id
   const submit = async () => {
     setBusy(true)
@@ -40,12 +41,12 @@ export default function MakeupBatch({ exam, onClose, onSaved }) {
       toast(err.message, 'red')
     } finally { setBusy(false) }
   }
-  return <Modal title="Làm bù theo nhóm" wide busy={busy} onClose={onClose}>
+  return <Modal title="Tổ chức và nhận điểm làm bù" wide busy={busy} onClose={onClose}>
     <Loading {...loading} />
     {data && <div className="stack makeup-form">
       <div className="row gap wrap">
         <label>Hình thức hoặc đợt đã tạo
-          <select value={kind} disabled={busy} onChange={ev => { setKind(ev.target.value); setPreview(null); setFile(null) }}>
+          <select value={kind} disabled={busy} onChange={ev => { setKind(ev.target.value); setPreview(null); setFile(null); setSelected(null); setWhen('') }}>
             <option value="excel">Nhập điểm từ Excel</option>
             {data.quiz && <><option value="online">Tạo Quiz Moodle cho nhóm vắng</option>
               <option value="paper">Tạo đề giấy và quét phiếu</option></>}
@@ -56,6 +57,7 @@ export default function MakeupBatch({ exam, onClose, onSaved }) {
           <input type="datetime-local" disabled={busy} value={when} onChange={ev => { setWhen(ev.target.value); setPreview(null) }} />
         </label>
       </div>
+      {future && <p className="bad-t small" role="alert">Thời gian thi bù không được ở tương lai.</p>}
       {kind === 'excel' && <>
         <div className="row gap wrap">
           <ActionButton onRun={() => api.download(url + '?template=true', 'Lam_bu_' + exam.id + '.xlsx')}>Tải mẫu · {ids.length} SV vắng</ActionButton>
@@ -80,7 +82,7 @@ export default function MakeupBatch({ exam, onClose, onSaved }) {
           <tbody>{preview.rows.map(r => <tr key={r.code}><td>{r.code}</td><td>{r.name}</td><td>{r.total}</td></tr>)}</tbody>
         </table></div></>}
       <div className="row gap wrap">
-        <button className="btn primary" disabled={busy || !when || (create ? !group.length : !file && !batch)} onClick={submit}>
+        <button className="btn primary" disabled={busy || !when || future || (create ? !group.length : !file && !batch)} onClick={submit}>
           {busy ? 'Đang xử lý…' : create ? 'Tạo đề nháp' : preview ? 'Ghi điểm và phân tích · ' + preview.rows.length + ' SV' : 'Xem trước điểm'}
         </button>
         <button className="btn" disabled={busy} onClick={onClose}>Hủy</button>

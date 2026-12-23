@@ -22,11 +22,11 @@ export function QuizShuffleFields({ value, onChange }) {
 
 const CHOICES = [
   { k: 'unassigned', icon: '📝', title: 'Soạn đề trắc nghiệm', sub: 'Chọn hình thức thi sau',
-    desc: 'Chọn câu từ ngân hàng hoặc sinh đề theo ma trận. Sau khi lưu, chọn thi trực tuyến trên Moodle hoặc thi trên giấy.' },
+    desc: 'Sau khi lưu đề, chọn tạo Quiz trên Moodle hoặc in đề giấy.' },
   { k: 'manual', icon: '✍', title: 'Nhập điểm', sub: 'Tự luận, thực hành, đồ án',
-    desc: 'Khai báo các câu/ý chấm điểm gắn CLO rồi nhập điểm tay hoặc từ Excel – cho bài làm ngoài hệ thống.' },
+    desc: 'Nhập trực tiếp hoặc từ Excel. Công bố điểm lên Moodle mà không tạo Quiz.' },
   { k: 'rubric', icon: '📋', title: 'Chấm theo rubric', sub: 'Đồ án, báo cáo, thực hành',
-    desc: 'Chấm bằng bảng tiêu chí có sẵn: chọn mức (Tốt, Khá, Đạt…) cho từng tiêu chí, hệ thống tự tính điểm và mức đạt chuẩn đầu ra.' },
+    desc: 'Chọn mức đạt theo từng tiêu chí để tính điểm và CLO. Không tạo Quiz.' },
 ]
 
 export function ExamTypeChooser({ onPick, onClose, note, children }) {

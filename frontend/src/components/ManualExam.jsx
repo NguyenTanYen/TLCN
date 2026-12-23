@@ -189,6 +189,8 @@ export function MakeupGrade({ exam, student, onClose, onSaved }) {
   const saved = book.data?.students.find(s => s.student_id === student.student_id)
   const items = book.data?.items || []
   const score = item => scores[item.question_id] ?? (saved?.status === 'absent' ? '' : saved?.scores[item.question_id] ?? '')
+  const future = first && !!when && Date.parse(when + '+07:00') > Date.now()
+  const missing = items.filter(item => score(item) === '' || score(item) == null).length
   const invalid = items.some(item => score(item) !== '' && !(Number(score(item)) >= 0 && Number(score(item)) <= item.points))
   const save = async () => {
     setSaving(true)
@@ -217,12 +219,13 @@ export function MakeupGrade({ exam, student, onClose, onSaved }) {
       </div>}
       <Field label={first ? 'Ghi chú thêm' : 'Ghi chú làm bù'}><textarea rows={2} maxLength={first ? 440 : 500} value={note}
         placeholder="Ví dụ: Làm bù ngày 18/12 theo lịch của lớp" onChange={ev => setNote(ev.target.value)} /></Field>
-      <p className="small muted">Ô điểm để trống tính 0. Sau khi lưu, sinh viên được tính là đã làm bài và hệ thống phân tích lại kết quả.</p>
+      <p className="small muted">Đã nhập {items.length - missing}/{items.length} mục. Nhập 0 nếu không đạt điểm. Hệ thống phân tích lại sau khi lưu.</p>
+      {future && <p className="bad-t small" role="alert">Thời gian thi bù không được ở tương lai.</p>}
       {exam.publish_flag && <p className="small muted">Bài đã công bố. Dùng “Gửi lại lên Moodle” để cập nhật điểm làm bù cho sinh viên.</p>}
       {invalid && <p className="bad-t small" role="alert">Điểm từng câu phải nằm trong khoảng từ 0 đến điểm tối đa.</p>}
       <div className="row gap wrap">
         <button type="button" className="btn" disabled={saving} onClick={onClose}>Hủy</button>
-        <ActionButton className="btn primary" disabled={!saved || (first && !when) || invalid || !items.some(item => score(item) !== '')}
+        <ActionButton className="btn primary" disabled={!saved || (first && !when) || future || invalid || missing > 0 || !items.length}
           okMsg="Đã lưu điểm làm bù và phân tích lại" onRun={save}>Lưu điểm làm bù</ActionButton>
       </div>
     </>}
