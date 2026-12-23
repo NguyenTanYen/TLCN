@@ -495,7 +495,13 @@ body:has(.section-tabs) { overflow-anchor: none; }
 .section-tabs a:hover, .section-tabs a[aria-current="page"] { background: var(--brand-soft); }
 .section-tabs a[aria-current="page"] { border-bottom-color: var(--brand); font-weight: 700; }
 .section-tabs a:focus-visible { outline-offset: -3px; }
-.grade-export-actions select { max-width: 100%; }
+.class-tools { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; background: white; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; }
+.class-tools nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.class-tools nav a { font-size: 13px; padding: 7px 10px; border-radius: 4px; text-decoration: none; }
+.class-tools nav a[aria-current], .class-tools nav a:hover { background: #e5f1fb; color: #00558d; }
+.class-tools nav a[aria-current] { font-weight: 600; }
+.grade-export-actions { min-width: 0; max-width: 100%; }
+.grade-export-actions select { max-width: min(100%, 240px); min-width: 0; padding-block: 4px; }
 .section-panel-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; margin-bottom: 16px; }
 .section-panel-heading > div:first-child { flex: 1 1 380px; min-width: 0; }
 .section-panel-heading h2 { color: var(--brand); font-size: 20px; margin: 0; }
@@ -743,3 +749,5 @@ body:has(.section-tabs) { overflow-anchor: none; }
 .study-fold { padding: 12px 16px; border-radius: 6px; background: white; border: 1px solid var(--line); }
 .study-fold > summary { color: var(--brand); cursor: pointer; font-weight: 600; }
 .study-fold[open] > summary { margin-bottom: 12px; }
+
+.exam-breakdown { display: inline-block; margin-inline-start: 8px; font-size: 13px; font-weight: 400; color: #445c79; }

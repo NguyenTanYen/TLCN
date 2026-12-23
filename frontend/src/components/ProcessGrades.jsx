@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { useApi } from '../hooks'
+import { GradeTools } from './GradeExports'
 import { MakeupGrade } from './ManualExam'
 import { ActionButton, Card, Loading } from './ui'
 
@@ -40,9 +41,12 @@ export default function ProcessGrades({ sectionId, readOnly }) {
     return next
   })
   return <div className="stack">
+    <GradeTools sectionId={sectionId} data={data} process changed={changed} />
     <Card title="Tỷ trọng điểm quá trình">
-      <p>Chọn các bài kiểm tra, thuyết trình hoặc bài tập dùng để tính điểm quá trình. Nhập tỷ trọng của từng bài rồi lưu để xem kết quả.</p>
-      <p className="muted small">Tổng tỷ trọng trong phần quá trình phải bằng 100%. Ví dụ, hai bài chiếm 20% và 30% điểm học phần, với phần quá trình chiếm 50%, thì nhập 40% và 60%. Nếu đã có một đầu điểm tổng hợp, tránh chọn cùng các bài đã dùng để tính đầu điểm đó.</p>
+      <p className="small">Chọn các bài có tổng tỷ trọng 100%. Tránh tính cả điểm tổng hợp và các bài thành phần của cùng đầu điểm.</p>
+      <details className="mb"><summary>Ví dụ quy đổi tỷ trọng</summary>
+        <p>Hai bài chiếm 20% và 30% điểm học phần. Nếu phần quá trình chiếm 50%, hãy nhập 40% và 60%.</p>
+      </details>
       {data.syllabus?.assessments.length ? <details className="mb">
         <summary>Đối chiếu đề cương đã duyệt · phiên bản {data.syllabus.version_no}</summary>
         <div className="grid-wrap mt"><table className="tbl">
