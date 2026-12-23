@@ -110,7 +110,7 @@ function ExamDetailContent({ id, sectionId }) {
   const Heading = sectionId ? 'h2' : 'h1'
   const linked = Boolean(e.moodle_quiz_id || e.moodle_offlinequiz_id)
   const deleteExam = async () => {
-    if (deleteDialog.busy) return
+    if (deleteDialog.busy || e.has_makeup_batches) return
     setDeleteDialog({ busy: true })
     try {
       const result = await api.del(`/api/exams/${e.id}?confirmed=true`)
@@ -217,16 +217,18 @@ function ExamDetailContent({ id, sectionId }) {
         </div>
       </div>
       {deleteDialog && <Modal title="Xóa bài kiểm tra" size="sm" busy={deleteDialog.busy} onClose={() => setDeleteDialog(null)}>
-        <p>Xóa <b>“{e.exam_title}”</b> của lớp {e.section_code}?</p>
-        <p>{linked ? 'Hệ thống sẽ xóa cả hoạt động và kết quả tương ứng trên Moodle nếu còn.' : e.moodle_course_id ? 'Kết quả đã gửi lên Moodle cũng sẽ bị xóa.' : 'Bài này chỉ có trên hệ thống.'}</p>
-        <div className="alert amber">Xóa vĩnh viễn {e.n_attempts} bài làm, {e.n_absent} dòng vắng và điểm liên quan. Không thể hoàn tác.
-          {e.weighted && <p>Bài nằm trong điểm quá trình. Cấu hình tỷ trọng sẽ bị xóa và cần thiết lập lại.</p>}
-        </div>
+        {e.has_makeup_batches ? <p className="alert amber" role="alert">Bài gốc “{e.exam_title}” còn đợt thi bù. Hãy kiểm tra điểm và xóa các đợt thi bù trước khi xóa bài gốc.</p> : <>
+          <p>Xóa <b>“{e.exam_title}”</b> của lớp {e.section_code}?</p>
+          <p>{linked ? 'Hệ thống sẽ xóa cả hoạt động và kết quả tương ứng trên Moodle nếu còn.' : (e.publish_flag || e.moodle_results_state != null) ? 'Hệ thống sẽ kiểm tra và xóa kết quả đã gửi lên Moodle nếu có.' : 'Bài này chỉ có trên hệ thống.'}</p>
+          <div className="alert amber">Xóa vĩnh viễn {e.n_attempts} bài làm, {e.n_absent} dòng vắng và điểm liên quan. Không thể hoàn tác.
+            {e.weighted && <p>Bài nằm trong điểm quá trình. Cấu hình tỷ trọng sẽ bị xóa và cần thiết lập lại.</p>}
+          </div>
+        </>}
         {deleteDialog.error && <p className="alert red" role="alert">{deleteDialog.error}</p>}
         <div className="row gap wrap mt">
-          <button type="button" className="btn" disabled={deleteDialog.busy} onClick={() => setDeleteDialog(null)}>Hủy</button>
-          <button type="button" className="btn danger" disabled={deleteDialog.busy}
-            onClick={deleteExam}>{deleteDialog.busy ? 'Đang xóa…' : 'Xác nhận xóa'}</button>
+          <button type="button" className="btn" disabled={deleteDialog.busy} onClick={() => setDeleteDialog(null)}>{e.has_makeup_batches ? 'Đóng' : 'Hủy'}</button>
+          {!e.has_makeup_batches && <button type="button" className="btn danger" disabled={deleteDialog.busy}
+            onClick={deleteExam}>{deleteDialog.busy ? 'Đang xóa…' : 'Xác nhận xóa'}</button>}
         </div>
       </Modal>}
       {helpOpen && <Modal title="Hướng dẫn bài kiểm tra" onClose={() => setHelpOpen(false)}><p>Dùng <b>In đề</b> để xem PDF gốc hoặc mở bản thi giấy. Với bản thi giấy trên hệ thống, tại đây bạn có thể sinh mã đề, chỉnh bố cục và tải phiếu trả lời. Để chấm phiếu, mở <b>Thi giấy</b>. Với bài trực tuyến, vào <b>Phát hành trên Moodle</b> để đưa bài lên Moodle và mở <b>Kết quả</b> để lấy bài làm, phân tích và công bố điểm.</p>

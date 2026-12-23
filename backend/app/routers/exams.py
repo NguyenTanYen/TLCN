@@ -257,6 +257,13 @@ def create_exam(body: ExamIn, u: User = Depends(lecturer_only), db: Session = De
     return exam_dict(db, e)
 
 
+def _has_makeup_batches(db: Session, exam_id: int, *, lock: bool = False) -> bool:
+    query = db.query(Exam.id).filter(Exam.source_exam_id == exam_id, Exam.target_students.isnot(None))
+    if lock:
+        query = query.with_for_update()
+    return query.first() is not None
+
+
 def _exam_delete_block(db: Session, exam: Exam, *, missing: bool = False, lock: bool = False) -> str | None:
     params = {"e": exam.id}
     locking = " FOR UPDATE" if lock else ""
@@ -304,6 +311,7 @@ def get_exam(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: 
         e.exam_title = st["name"][:255]
         db.commit()
     return {**exam_dict(db, e), "timing_alerts": alerts_for_exams(db, [e.id]).get(e.id) if e.exam_type == "online" else None,
+            "has_makeup_batches": _has_makeup_batches(db, e.id),
             "weighted": bool(e.class_section and any(row["exam_id"] == e.id for row in e.class_section.process_grade_weights or [])),
             "moodle_pending_delete": bool(st and st.get("pending_delete")),
             "moodle_missing": bool(st and not st["exists"]),
@@ -322,6 +330,8 @@ def delete_exam(exam_id: int, confirmed: bool = False, u: User = Depends(require
         # quiz_state can roll back on connection errors, so never call it after acquiring row locks.
         if u.role == "admin" and (not confirmed or not e.class_section_id):
             raise HTTPException(403, "Quản trị viên cần xác nhận xóa bài của lớp.")
+        if _has_makeup_batches(db, exam_id, lock=True):
+            raise HTTPException(409, "Bài gốc còn đợt thi bù. Hãy kiểm tra điểm và xóa các đợt thi bù trước khi xóa bài gốc.")
         if not confirmed and (reason := _exam_delete_block(db, e, missing=missing, lock=True)):
             raise HTTPException(409, reason)
         moodle_status = None
@@ -338,7 +348,7 @@ def delete_exam(exam_id: int, confirmed: bool = False, u: User = Depends(require
             db.flush()
             from ..services.results import recompute_class_section
             recompute_class_section(db, section.id, commit=False)
-        if e.moodle_quiz_id or e.moodle_offlinequiz_id or (confirmed and mid):
+        if e.moodle_quiz_id or e.moodle_offlinequiz_id or (confirmed and (e.publish_flag or e.moodle_results_state is not None)):
             if not mid:
                 raise HTTPException(409, "Chưa xác định được khóa học Moodle.")
             try:

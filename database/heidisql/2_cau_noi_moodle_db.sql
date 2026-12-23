@@ -5,7 +5,15 @@ SELECT qv.questionid AS mdl_question_id, qv.version AS mdl_version,
        CAST(SUBSTRING(qbe.idnumber, 4) AS UNSIGNED) AS question_id
 FROM moodle_db.mdl_question_versions     qv
 JOIN moodle_db.mdl_question_bank_entries qbe ON qbe.id = qv.questionbankentryid
-WHERE qbe.idnumber REGEXP '^QB-[0-9]+$';
+WHERE qbe.idnumber REGEXP '^QB-[0-9]+$'
+UNION ALL
+SELECT qv.questionid, qv.version, MIN(l.question_id)
+FROM moodle_db.mdl_question_versions qv
+JOIN moodle_db.mdl_question_bank_entries qbe ON qbe.id = qv.questionbankentryid
+JOIN question_moodle_links l ON l.moodle_question_id = qv.questionid
+WHERE COALESCE(qbe.idnumber, '') NOT REGEXP '^QB-[0-9]+$'
+GROUP BY qv.questionid, qv.version
+HAVING COUNT(DISTINCT l.question_id) = 1;
 
 CREATE OR REPLACE VIEW v_mdl_exam_course AS
 SELECT e.id AS exam_id, qz.course AS course_id
@@ -62,7 +70,7 @@ SELECT a.exam_id, a.moodle_attempt_id, a.mdl_user_id,
           JOIN moodle_db.mdl_question_attempt_step_data d ON d.attemptstepid = s.id AND d.name = '_order'
          WHERE s.questionattemptid = qat.id AND s.sequencenumber = 0
          LIMIT 1) AS shuffled_order,
-       (SELECT CAST(d.value AS SIGNED)
+       (SELECT CASE WHEN TRIM(d.value) REGEXP '^-?[0-9]{1,9}$' THEN CAST(TRIM(d.value) AS SIGNED) END
           FROM moodle_db.mdl_question_attempt_steps s
           JOIN moodle_db.mdl_question_attempt_step_data d ON d.attemptstepid = s.id AND d.name = 'answer'
          WHERE s.questionattemptid = qat.id
@@ -98,8 +106,9 @@ FROM (
          END AS orig_position
   FROM (
     SELECT r.*, m.question_id,
-           CASE WHEN r.answer_index IS NULL OR r.answer_index < 0 OR r.shuffled_order IS NULL THEN NULL
-                ELSE CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(r.shuffled_order, ',', r.answer_index + 1), ',', -1) AS UNSIGNED)
+           CASE WHEN r.answer_index IS NULL OR r.answer_index < 0 OR r.shuffled_order IS NULL
+                     OR r.answer_index > LENGTH(r.shuffled_order) - LENGTH(REPLACE(r.shuffled_order, ',', '')) THEN NULL
+                ELSE NULLIF(CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(r.shuffled_order, ',', r.answer_index + 1), ',', -1) AS UNSIGNED), 0)
            END AS selected_mdl_answer_id
     FROM v_mdl_responses r
     LEFT JOIN v_mdl_question_map m ON m.mdl_question_id = r.mdl_question_id
@@ -128,7 +137,7 @@ DELIMITER $$
 CREATE PROCEDURE sp_sync_exam(IN p_exam_id INT)
 BEGIN
   DECLARE v_quiz BIGINT; DECLARE v_oq BIGINT; DECLARE v_course BIGINT; DECLARE v_cs INT; DECLARE v_type VARCHAR(10);
-  DECLARE v_run BIGINT; DECLARE v_bad INT; DECLARE v_msg TEXT;
+  DECLARE v_targets TEXT; DECLARE v_run BIGINT; DECLARE v_bad INT; DECLARE v_msg TEXT;
 
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
   BEGIN
@@ -141,7 +150,8 @@ BEGIN
   INSERT INTO sync_runs (exam_id, kind) VALUES (p_exam_id, 'moodle');
   SET v_run = LAST_INSERT_ID();
 
-  SELECT moodle_quiz_id, moodle_offlinequiz_id, class_section_id, exam_type INTO v_quiz, v_oq, v_cs, v_type
+  SELECT moodle_quiz_id, moodle_offlinequiz_id, class_section_id, exam_type, IF(source_exam_id IS NULL, NULL, target_students)
+    INTO v_quiz, v_oq, v_cs, v_type, v_targets
   FROM exams WHERE id = p_exam_id;
   IF (v_type = 'online' AND v_quiz IS NULL) OR (v_type = 'paper' AND v_oq IS NULL) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Bài KT chưa gắn hoạt động trên Moodle (Quiz cho bài online, Offline Quiz cho bài giấy)';
@@ -219,6 +229,7 @@ BEGIN
   FROM v_mdl_attempts a JOIN students s ON s.moodle_user_id = a.mdl_user_id
   LEFT JOIN exam_versions v ON v.exam_id = a.exam_id AND v.version_code = a.group_code
   WHERE a.exam_id = p_exam_id
+    AND (v_targets IS NULL OR FIND_IN_SET(s.student_code, v_targets))
     AND NOT EXISTS (SELECT 1 FROM exam_attempts b WHERE b.exam_id = p_exam_id AND b.student_id = s.id AND b.is_makeup = 1)
   ON DUPLICATE KEY UPDATE
      exam_attempts.version_id        = VALUES(version_id),
@@ -234,6 +245,7 @@ BEGIN
   FROM enrollments en
   JOIN students s ON s.id = en.student_id
   WHERE en.class_section_id = v_cs AND en.status = 'active'
+    AND (v_targets IS NULL OR FIND_IN_SET(s.student_code, v_targets))
     AND NOT EXISTS (SELECT 1 FROM exam_attempts b WHERE b.exam_id = p_exam_id AND b.student_id = en.student_id AND b.is_makeup = 1)
     AND NOT EXISTS (SELECT 1 FROM v_mdl_attempts a WHERE a.exam_id = p_exam_id AND a.mdl_user_id = s.moodle_user_id)
   ON DUPLICATE KEY UPDATE

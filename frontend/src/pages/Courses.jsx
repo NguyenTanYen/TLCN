@@ -217,7 +217,7 @@ export function SectionForm({ s, onClose, onSaved, fixedCourse = false, lecturer
     </div>}
     <Field label="Giảng viên phụ trách"><LecturerSelect lecturers={lecs} value={f.lecturer_id} onChange={v => setF({ ...f, lecturer_id: v })} /></Field>
     <div className="row gap"><span className="grow" />
-      {s.id && !lecturerOnly && <ActionButton className="btn danger" confirm={`Xóa lớp ${s.section_code}?`} okMsg="Đã xóa" onRun={async () => { await api.del(`/api/class-sections/${s.id}`); onSaved() }}>Xóa lớp</ActionButton>}
+      {s.id && !lecturerOnly && <ActionButton className="btn danger" confirm={`Xóa vĩnh viễn lớp ${s.section_code}, toàn bộ bài kiểm tra, điểm, học liệu, danh sách lớp và khóa học Moodle liên kết nếu có? Tài khoản sinh viên được giữ lại. Không thể hoàn tác.`} okMsg="Đã xóa" onRun={async () => { await api.del(`/api/class-sections/${s.id}?confirmed=true`); onSaved() }}>Xóa lớp</ActionButton>}
       <ActionButton className="btn primary" disabled={!f.course_id || !f.semester_id || !f.lecturer_id || f.section_code.trim().length < 2 || (assignment && lecturerOnly && Number(f.lecturer_id) === s.lecturer_id)}
         okMsg={r => r.moodle?.status === 'error' || r.moodle?.status === 'skipped'
           ? `Đã lưu trên hệ thống. Chưa đồng bộ Moodle. ${r.moodle.message}`

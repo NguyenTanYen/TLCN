@@ -250,11 +250,11 @@ export default function SectionDetail() {
               <td className="section-exam-name"><Link className="section-exam-title" to={`${to}?step=exam`}
                 onClick={event => rememberExam(event, e.id, '.section-exam-title')}>{e.exam_title}</Link>
                 <div className="section-exam-meta muted small"><span>{formatLabel(e)}</span><span>{ASSESS_VI[e.assessment_type]}</span>{e.exam_date && <span>{e.exam_date}</span>}</div>
-                {e.source_exam_id && <div className="muted small">Giao từ đề #{e.source_exam_id}</div>}</td>
+                {e.source_exam_id && <div className="muted small">{e.target_students ? 'Thi bù cho bài' : 'Giao từ đề'} #{e.source_exam_id}</div>}</td>
               <td className="num-c section-exam-count">{e.questions.length}<span className="section-exam-mobile-label"> câu</span></td>
               <td className="num-c section-exam-attempts">{e.n_attempts} dự thi · {e.n_absent} vắng</td>
               <td className="section-exam-state"><div className="section-exam-badges"><Badge tone={e.status === 'Analyzed' ? 'green' : e.status === 'Draft' ? 'gray' : 'blue'}>{STATUS_VI[e.status]}</Badge>
-                {e.moodle_missing && <span title="Quiz đã xóa hoặc đang chờ xóa trên Moodle. Bài chưa có kết quả có thể xóa; bài đã có kết quả được giữ lại."><Badge tone="red">{e.moodle_pending_delete ? 'Moodle đang chờ xóa Quiz' : 'Quiz đã bị xóa trên Moodle'}</Badge></span>}
+                {e.moodle_missing && <span title="Quiz đã xóa hoặc đang chờ xóa trên Moodle. Chọn Xóa bài để kiểm tra và xác nhận xóa dữ liệu trên hệ thống."><Badge tone="red">{e.moodle_pending_delete ? 'Moodle đang chờ xóa Quiz' : 'Quiz đã bị xóa trên Moodle'}</Badge></span>}
                 {(e.publish_flag || e.moodle_results_state === 'failed') && <Badge tone={publishTone}>{!e.moodle_quiz_id && e.publish_flag && e.moodle_results_state === 'synced' ? 'Đã công bố điểm trên Moodle' : publishLabel}</Badge>}
                 {e.moodle_quiz_id && e.questions.some(q => !q.clos) && <Link className="btn sm" to={`/questions?course=${e.course_id}`}>Cần gắn CLO</Link>}
                 {!e.counts_for_clo && <Badge>Không tính CLO</Badge>}

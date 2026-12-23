@@ -149,7 +149,7 @@ def collect(db, exam, items, students, source_id):
             i.selected_option_id, i.response_status, i.is_correct
         FROM exam_attempts a JOIN students s ON s.id=a.student_id
         JOIN item_level_results i ON i.attempt_id=a.id
-        WHERE a.exam_id=:e AND a.status='finished' ORDER BY s.student_code FOR UPDATE"""), {"e": child.id}):
+        WHERE a.exam_id=:e AND a.status='finished' ORDER BY s.student_code, i.question_id FOR UPDATE"""), {"e": child.id}):
         if r.student_code not in students or r.student_code not in targets:
             continue
         if r.source not in sources:
