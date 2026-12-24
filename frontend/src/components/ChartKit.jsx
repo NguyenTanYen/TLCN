@@ -102,12 +102,13 @@ export function ItemScatter({ data, height = 360 }) {
   const pts = data.filter(d => d.p_value != null && d.di_value != null)
   const groups = Object.keys(CLS_STYLE).map(k => ({ k, rows: pts.filter(d => CLS(Number(d.p_value), Number(d.di_value)) === k) })).filter(g => g.rows.length)
   const ds = groups.map(g => ({ label: CLS_STYLE[g.k][2], data: g.rows.map(d => ({ x: Number(d.p_value), y: Number(d.di_value), q: d.order_index })),
-    backgroundColor: CLS_STYLE[g.k][0], borderColor: '#fff', borderWidth: 1, pointStyle: CLS_STYLE[g.k][1], pointRadius: 7, pointHoverRadius: 9 }))
+    backgroundColor: CLS_STYLE[g.k][0], borderColor: g.k === 'hard' ? OK.ink : '#fff', borderWidth: g.k === 'hard' ? 2 : 1, pointStyle: CLS_STYLE[g.k][1], pointRadius: 7, pointHoverRadius: 9, clip: 12 }))
   return <figure className="chart-fig">
-    <div className="chart" style={{ height }}><Scatter data={{ datasets: ds }} plugins={[zones]}
+    <div className="chart" style={{ height, minWidth: 0, contain: 'inline-size' }}><Scatter data={{ datasets: ds }} plugins={[zones]}
       options={{ maintainAspectRatio: false, animation: false,
-        scales: { x: { min: 0, max: 1, grid, title: axisTitle('Độ khó p (tỷ lệ làm đúng; càng gần 1 càng dễ)') },
-          y: { min: -1, max: 1, grid, title: axisTitle('Độ phân biệt DI') } },
+        layout: { padding: { top: 14, right: 14 } },
+        scales: { x: { min: 0, max: 1, grid, ticks: { padding: 12 }, title: axisTitle('Độ khó p (tỷ lệ trả lời đúng)') },
+          y: { min: -1, max: 1, grid, ticks: { padding: 12 }, title: axisTitle('Độ phân biệt DI') } },
         plugins: { legend: { position: 'bottom', labels: { usePointStyle: true } },
           tooltip: { callbacks: { label: c => `Câu ${c.raw.q}: p = ${c.raw.x}, DI = ${c.raw.y}` } } } }} /></div>
     <figcaption className="muted small">Mỗi điểm là một câu. Vùng xanh nhạt là vùng lý tưởng (p từ 0,25 đến 0,85 và DI ≥ 0,3). Các đường nét đứt ngang ở DI = 0,2 và 0,3. Câu nằm dưới 0 nghĩa là sinh viên giỏi làm sai nhiều hơn sinh viên yếu: nên kiểm tra lại đáp án.</figcaption>
