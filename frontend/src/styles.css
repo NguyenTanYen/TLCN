@@ -190,6 +190,8 @@ details.bp > summary { cursor: pointer; font-weight: 600; color: var(--brand2); 
 
 .course-card { display: grid; gap: 10px; }
 .my-course-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr)); gap: 16px; }
+.my-course-grid > .card { margin-bottom: 0; }
+.my-course-filter { width: min(240px, 100%); margin: 12px 0 16px; }
 .course-card { min-width: 0; container-type: inline-size; }
 .course-card .card-b { display: grid; gap: 10px; align-content: start; min-width: 0; }
 .course-card .cc-h { min-width: 0; overflow-wrap: anywhere; }
