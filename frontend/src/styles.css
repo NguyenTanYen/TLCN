@@ -838,7 +838,7 @@ input, select, textarea { border-color: rgba(0,0,0,.23); border-radius: 4px; }
 }
 @media (max-width: 600px) { .tbl th, .tbl td { padding-inline: 9px; } .page-h h1 { font-size: 17px; line-height: 26px; } }
 
-/* bảng kẻ ô, dòng nhóm hồng – xanh – cam như bảng chương trình đào tạo của Trường */
+/* bảng kẻ ô, dòng nhóm xanh nhạt, nhóm con nhạt hơn, dòng cộng màu cam */
 .tbl { font-size: 13.5px; }
 .tbl th { font-size: 13px; text-align: center; border: 1px solid rgba(255,255,255,.3); border-color: rgba(255,255,255,.3); }
 .tbl td { padding: 7px 10px; border: 1px solid #dde2e8; }
@@ -846,8 +846,8 @@ input, select, textarea { border-color: rgba(0,0,0,.23); border-radius: 4px; }
 .tbl.compact th, .tbl.compact td { padding: 6px 8px; }
 .tbl.banded tbody tr:nth-child(even) td { background: #fff; }
 .tbl.banded tbody tr:is(:hover, :focus-within) td { background: #ebf2f7; }
-.tbl.banded tbody tr.band-sem td { background: #fbd9d9; font-weight: 700; }
-.tbl.banded tbody tr.band-grp td { background: #92caed; font-weight: 700; }
+.tbl.banded tbody tr.band-sem td { background: #d3e7f6; font-weight: 700; }
+.tbl.banded tbody tr.band-grp td { background: #edf5fb; font-weight: 700; }
 .tbl.banded tbody tr.band-sum td { background: #f7d399; font-weight: 700; }
 .tbl.banded tbody tr[class^="band-"] td { padding: 6px 10px; }
 .tbl.banded .scroll { border: 0; }
