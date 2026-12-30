@@ -16,8 +16,7 @@ export default function Login() {
   return (
     <div className="login-bg">
       <header className="login-head">
-        <h1>Hệ thống hỗ trợ kiểm tra, đánh giá</h1>
-        <p>và phân tích mức độ đạt chuẩn đầu ra</p>
+        <h1>Hệ thống hỗ trợ kiểm tra, đánh giá và{"\u00a0"}phân tích mức độ đạt chuẩn đầu ra</h1>
       </header>
       <form className="login" onSubmit={submit}>
         <h2>Đăng nhập</h2>
@@ -33,7 +32,6 @@ export default function Login() {
           {DEMO.map(([u, p, r]) => <button type="button" key={u} className="chip" onClick={() => setF({ username: u, password: p })}>{r}: {u}</button>)}
         </div>}
       </form>
-      <footer className="login-foot">Đồ án sinh viên Khoa Công nghệ Thông tin. Đây không phải cổng thông tin đào tạo của Trường.</footer>
     </div>
   )
 }

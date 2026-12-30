@@ -21,11 +21,23 @@ if ! "${C[@]}" exec -T db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqldump
   exit 1
 fi
 
-echo "== Cập nhật plugin local_clo trên Moodle"
+echo "== Cập nhật plugin local_clo và giao diện theme_ute trên Moodle"
 tar -C ../moodle/local -cf - clo | "${C[@]}" exec -T moodle tar -C /var/www/html/local -xf -
-"${C[@]}" exec -T moodle chown -R www-data:www-data /var/www/html/local/clo
+tar -C ../moodle/theme -cf - ute | "${C[@]}" exec -T moodle tar -C /var/www/html/theme -xf -
+"${C[@]}" exec -T moodle chown -R www-data:www-data /var/www/html/local/clo /var/www/html/theme/ute
 "${C[@]}" exec -T moodle sh -c 'if [ -d theme/ute ] && [ ! -e theme/ute/pix/favicon.ico ] && [ -f theme/boost/pix/favicon.ico ]; then mkdir -p theme/ute/pix && cp theme/boost/pix/favicon.ico theme/ute/pix/; fi'
+"${C[@]}" exec -T moodle php admin/cli/purge_caches.php
 "${C[@]}" exec -T moodle php admin/cli/upgrade.php --non-interactive
+"${C[@]}" exec -T moodle php -r '
+  define("CLI_SCRIPT", true);
+  require "config.php";
+  foreach (["shortname" => ["ute", "HCM-UTE"], "fullname" => ["HCMUTE Moodle (demo)", "HCM-UTE Moodle (demo)"]] as $cot => [$cu, $moi]) {
+      if ($DB->get_field("course", $cot, ["id" => SITEID]) === $cu) {
+          $DB->set_field("course", $cot, $moi, ["id" => SITEID]);
+          echo "Tên trang Moodle: $moi\n";
+      }
+  }
+'
 "${C[@]}" exec -T moodle php admin/cli/purge_caches.php
 "${C[@]}" exec -T moodle php -r '
   define("CLI_SCRIPT", true);

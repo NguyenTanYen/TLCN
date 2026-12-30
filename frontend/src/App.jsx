@@ -25,6 +25,7 @@ import Guide from './components/Help'
 import Home from './pages/Home'
 import MenuIcon from './components/MenuIcon'
 import logo from './assets/logo-truong.png'
+import logoKhoa from './assets/logo-khoa.png'
 
 function useMoodleUrl() {
   const [url, setUrl] = useState('')
@@ -68,7 +69,7 @@ function Shell({ user, children }) {
   return (
     <div className="portal">
       <aside className="psb" aria-label="Chức năng">
-        <NavLink to="/" className="plogo" aria-label="Trang chủ"><span className="plogo-mark"><img src={logo} alt="HCM-UTE" /></span><small>Đánh giá chuẩn đầu ra</small></NavLink>
+        <NavLink to="/" className="plogo" aria-label="Trang chủ"><span className="plogo-mark"><img src={logo} alt="HCM-UTE" /><img className="lk" src={logoKhoa} alt="Khoa Công nghệ Thông tin" /></span><small>Đánh giá chuẩn đầu ra</small></NavLink>
         <div className="puser"><span className="avatar">{initials}</span><div><b>{name}</b><small>{roleLabel || 'Quản trị'} - {user.username}</small></div></div>
         <button type="button" className="pnav-toggle" aria-expanded={open} aria-controls="portal-navigation"
           onClick={() => setOpenMenuAt(open ? null : loc.key)}>☰ Chức năng{current && <small>{current}</small>}</button>

@@ -36,4 +36,4 @@ $string['feat3_text'] = 'Diễn đàn, tin nhắn và thông báo giúp kết n�
 $string['login_b1'] = 'Truy cập bài giảng, tài liệu của các học phần';
 $string['login_b2'] = 'Làm bài kiểm tra trực tuyến và xem kết quả';
 $string['login_b3'] = 'Nhận thông báo, trao đổi với giảng viên';
-$string['login_footer'] = 'HCMUTE · Hệ thống học tập trực tuyến';
+$string['login_footer'] = 'HCM-UTE · Hệ thống học tập trực tuyến';

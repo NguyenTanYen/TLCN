@@ -16,6 +16,11 @@ $ute-grad: $primary;
     .avatar.current img, .userinitials { border: 2px solid rgba(255, 255, 255, .7); }
 }
 .navbar-brand .site-name, .navbar .logo { font-weight: 700; letter-spacing: .2px; }
+.navbar.fixed-top .navbar-brand { font-weight: 700; letter-spacing: .3px; }
+.navbar.fixed-top .navbar-brand::before, .drawer-primary .drawerheader .sitename::before {
+    content: ""; display: inline-block; flex: none; width: 36px; height: 46px; margin-right: .6rem; vertical-align: middle;
+    background: url([[pix:theme|logo-truong]]) center / contain no-repeat;
+}
 
 body { background-color: $body-bg; }
 #page.drawers { background: transparent; }
@@ -62,7 +67,7 @@ body.pagelayout-login #page.ute-login-page { display: grid !important; grid-temp
     padding: 0 !important; margin: 0 !important; width: 100%; max-width: none; }
 .ute-login-aside { background: $ute-grad; color: #fff; padding: 2.5rem 3rem; display: flex; flex-direction: column; position: relative; overflow: hidden; }
 .ute-brand { display: flex; align-items: center; gap: .85rem; position: relative; z-index: 1; }
-.ute-logo { width: 52px; height: 52px; border-radius: 8px; background: #fff; color: $primary; display: grid; place-items: center; font-weight: 800; letter-spacing: .5px; }
+.ute-logo { display: block; flex: none; height: 72px; width: auto; }
 .ute-brand-name { font-weight: 700; font-size: 1.15rem; }
 .ute-brand-sub { color: rgba(255, 255, 255, .8); font-size: .88rem; }
 .ute-login-hero { margin: auto 0; position: relative; z-index: 1;
@@ -86,4 +91,10 @@ body.pagelayout-login #page.ute-login-page { display: grid !important; grid-temp
     .ute-login-hero { margin: 1.5rem 0; h1 { font-size: 1.5rem; } }
     .ute-hero-inner { padding: 1.75rem 1.25rem; }
     .ute-hero-title { font-size: 1.55rem; }
+}
+
+/* ảnh bìa mặc định cho khóa học chưa có ảnh riêng */
+.card-img-top[style*="data:image/svg"], .list-image[style*="data:image/svg"], .summaryimage[style*="data:image/svg"],
+.card-img-top[style*="/course/generated/"], .list-image[style*="/course/generated/"], .summaryimage[style*="/course/generated/"] {
+    background-image: url([[pix:theme|bia-khoa-hoc]]) !important; background-size: cover; background-position: center;
 }
