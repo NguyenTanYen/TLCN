@@ -14,6 +14,7 @@ from ..http_utils import attachment
 from ..deps import check_course_access, require, lecturer_only
 from ..models import Course, Question, QuestionCLO, QuestionOption, User
 from ..services import question_import as qi
+from ..services.uploads import read_limited
 
 router = APIRouter(prefix="/api/questions", tags=["UC-01 Nhập câu hỏi & gán CLO từ file"])
 MAX_BYTES = 10 * 1024 * 1024
@@ -34,11 +35,9 @@ def _course_refs(db: Session, course_id: int):
 
 
 async def _read(file: UploadFile) -> bytes:
-    data = await file.read()
+    data = await read_limited(file, MAX_BYTES, "File quá lớn (tối đa 10 MB)")
     if not data:
         raise HTTPException(422, "File rỗng")
-    if len(data) > MAX_BYTES:
-        raise HTTPException(413, "File quá lớn (tối đa 10 MB)")
     return data
 
 

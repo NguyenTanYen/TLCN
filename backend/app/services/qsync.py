@@ -83,6 +83,7 @@ def compare(db: Session, course_id: int, moodle_course_id: int) -> dict:
     sysq = _sys_questions(db, course_id)
     mq = moodle_questions(db, moodle_course_id)
     links = _links(db, moodle_course_id)
+    linked = {mid: qid for qid, (mid, _) in links.items() if qid in sysq}
     learned = 0
     by_idn = {}
     rows = []
@@ -90,6 +91,8 @@ def compare(db: Session, course_id: int, moodle_course_id: int) -> dict:
         mm = re.fullmatch(r"QB-(\d+)", m["idnumber"] or "")
         if mm and int(mm.group(1)) in sysq:
             by_idn[int(mm.group(1))] = m
+        elif not mm and m["questionid"] in linked:
+            by_idn[linked[m["questionid"]]] = m
         elif not mm:
             ok = sum(1 for a in m["answers"] if a["fraction"] > 0.5) == 1 and len(m["answers"]) >= 2
             rows.append({"state": "only_moodle", "action": "pull" if ok else None, "question_id": None,
@@ -185,6 +188,9 @@ def pull(db: Session, course_id: int, moodle_course_id: int, qids: list[int], mo
     by_idn = {int(m["idnumber"][3:]): m for m in mq if re.fullmatch(r"QB-\d+", m["idnumber"] or "")}
     by_mid = {int(m["questionid"]): m for m in mq}
     sysq = _sys_questions(db, course_id)
+    for qid, (mid, _) in _links(db, moodle_course_id).items():
+        if mid in by_mid and qid in sysq and not re.fullmatch(r"QB-\d+", by_mid[mid]["idnumber"] or ""):
+            by_idn.setdefault(qid, by_mid[mid])
     updated, created, tags = [], [], []
     for qid in qids:
         q, m = sysq.get(qid), by_idn.get(qid)
@@ -199,7 +205,11 @@ def pull(db: Session, course_id: int, moodle_course_id: int, qids: list[int], mo
         _set_options(db, q, m["answers"]); db.flush()
         q.moodle_question_id = m["questionid"]
         updated.append(qid)
+    existing = {m["questionid"] for m in by_idn.values()}
     for mid in moodle_new:
+        if int(mid) in existing:
+            raise ValueError("Câu đã liên kết với ngân hàng câu hỏi")
+        existing.add(int(mid))
         m = by_mid.get(int(mid))
         if not m or (m["idnumber"] or "").startswith("QB-"):
             raise ValueError(f"Câu Moodle {mid} không còn ở trạng thái chưa nối")

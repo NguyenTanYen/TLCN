@@ -5,6 +5,7 @@ $templatecontext = [
     'sitename' => format_string($SITE->fullname, true, ['context' => context_course::instance(SITEID), 'escape' => false]),
     'shortname' => format_string($SITE->shortname, true, ['context' => context_course::instance(SITEID), 'escape' => false]),
     'output' => $OUTPUT,
+    'logotruong' => $OUTPUT->image_url('logo-truong', 'theme')->out(false),
     'bodyattributes' => $OUTPUT->body_attributes(['ute-login']),
     'logintitle' => format_string(!empty($cfg->logintitle) ? $cfg->logintitle : get_string('default_logintitle', 'theme_ute'), true,
         ['context' => context_system::instance(), 'escape' => false]),

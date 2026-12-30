@@ -1,7 +1,8 @@
+import contextlib
 import io
 import re
 import zipfile
-from typing import Literal, Optional
+from typing import Iterator, Literal, Optional
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -11,17 +12,31 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from ..config import settings
-from ..database import get_db
+from ..database import engine, get_db
 from ..http_utils import attachment
-from ..deps import check_moodle_course, check_section_access, get_exam_for, require, lecturer_only
+from ..deps import check_moodle_course, check_section_access, get_exam_for, require, lecturer_only, require_reviewed_paper
 from ..models import User
+from ..schemas import QuizShuffleIn, QuizTimesIn
 from ..services import lms
 from . import remedial
 
 router = APIRouter(prefix="/api", tags=["Tích hợp Moodle (Web Service)"])
 
 
-class CreateQuizIn(BaseModel):
+@contextlib.contextmanager
+def exam_moodle_lock(exam_id: int) -> Iterator[None]:
+    name = f"tlcn_exam_moodle_{exam_id}"
+    with engine.connect() as conn:
+        got = conn.execute(text("SELECT GET_LOCK(:n, 0)"), {"n": name}).scalar()
+        if got != 1:
+            raise HTTPException(409, "Hệ thống đang xử lý liên kết Moodle của bài này. Hãy thử lại sau.")
+        try:
+            yield
+        finally:
+            conn.execute(text("SELECT RELEASE_LOCK(:n)"), {"n": name})
+
+
+class CreateQuizIn(QuizTimesIn, QuizShuffleIn):
     moodle_course_id: Optional[int] = None
 
 
@@ -57,6 +72,12 @@ def set_moodle_course(cs_id: int, body: MoodleCourseIn, u: User = Depends(requir
 @router.post("/exams/{exam_id}/moodle/create-quiz")
 def create_quiz(exam_id: int, body: CreateQuizIn, u: User = Depends(lecturer_only),
                 db: Session = Depends(get_db)):
+    with exam_moodle_lock(exam_id):
+        db.rollback()
+        return _create_quiz(exam_id, body, u, db)
+
+
+def _create_quiz(exam_id: int, body: CreateQuizIn, u: User, db: Session):
     e = get_exam_for(db, u, exam_id)
     if e.exam_type != "online":
         raise HTTPException(422, "Chỉ bài KT trực tuyến mới tạo Quiz trên Moodle")
@@ -70,8 +91,19 @@ def create_quiz(exam_id: int, body: CreateQuizIn, u: User = Depends(lecturer_onl
         raise HTTPException(422, "Hãy nhập mã khóa học Moodle (id) của lớp học phần")
     check_moodle_course(db, u, cs, course_id)
     targets = remedial.target_moodle_users(db, e) if e.target_students else None
+    makeup_users = targets if e.source_exam_id and e.target_students else None
+    if makeup_users:
+        from ..services.makeup import roster
+        original = get_exam_for(db, u, e.source_exam_id)
+        if original.class_section_id != e.class_section_id or not set(e.target_students.split(",")).issubset(roster(db, original)):
+            raise HTTPException(409, "Nhóm làm bù đã thay đổi. Kiểm tra lại danh sách vắng ở bài gốc.")
+    if makeup_users and course_id != cs.moodle_course_id:
+        raise HTTPException(422, "Quiz làm bù phải thuộc khóa học của lớp gốc.")
+    e.quiz_timeopen = body.timeopen or None
+    e.quiz_timeclose = body.timeclose or None
     try:
-        res = lms.create_quiz(db, e, course_id)
+        res = lms.create_quiz(db, e, course_id, shuffle_questions=body.shuffle_questions,
+                              shuffle_answers=body.shuffle_answers, makeup_users=makeup_users)
     except lms.MoodleWSError as ex:
         raise HTTPException(502, str(ex))
     other = db.execute(text("SELECT id FROM exams WHERE moodle_quiz_id=:q AND id<>:e"), {"q": res["quizid"], "e": e.id}).scalar()
@@ -94,9 +126,9 @@ def create_quiz(exam_id: int, body: CreateQuizIn, u: User = Depends(lecturer_onl
 def restrict_quiz(exam_id: int, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
     e = get_exam_for(db, u, exam_id)
     if not e.target_students:
-        raise HTTPException(422, "Chỉ bài ôn tập (có danh sách SV được giao) mới giới hạn SV")
+        raise HTTPException(422, "Bài chưa có nhóm sinh viên được giao")
     if not e.moodle_quiz_id:
-        raise HTTPException(409, "Bài ôn tập chưa có Quiz trên Moodle")
+        raise HTTPException(409, "Bài chưa có Quiz trên Moodle")
     targets = remedial.target_moodle_users(db, e)
     try:
         return lms.restrict_users(int(e.class_section.moodle_course_id), int(e.moodle_quiz_id), e.exam_title, targets)
@@ -119,6 +151,12 @@ def _oq_view(exam_id: int, oq: dict) -> dict:
 @router.post("/exams/{exam_id}/moodle/create-offlinequiz")
 def create_offlinequiz(exam_id: int, body: CreateOfflineQuizIn, u: User = Depends(lecturer_only),
                        db: Session = Depends(get_db)):
+    with exam_moodle_lock(exam_id):
+        db.rollback()
+        return _create_offlinequiz(exam_id, body, u, db)
+
+
+def _create_offlinequiz(exam_id: int, body: CreateOfflineQuizIn, u: User, db: Session):
     e = get_exam_for(db, u, exam_id)
     if e.exam_type != "paper":
         raise HTTPException(422, "Chỉ bài thi giấy mới tạo Offline Quiz")
@@ -167,7 +205,7 @@ def offlinequiz_status(exam_id: int, u: User = Depends(require("admin", "lecture
 
 
 @router.post("/exams/{exam_id}/moodle/process-scans")
-def process_scans(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
+def process_scans(exam_id: int, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
     e = _paper_exam(db, u, exam_id)
     try:
         return _oq_view(e.id, lms.process_scans(e))
@@ -217,13 +255,15 @@ def offlinequiz_zip(exam_id: int, u: User = Depends(require("admin", "lecturer")
 
 @router.get("/exams/{exam_id}/moodle/results-preview")
 def results_preview(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
-    get_exam_for(db, u, exam_id)
-    return [{**r, "data": lms.public_data(r["data"])} for r in lms.student_results(db, exam_id)]
+    e = get_exam_for(db, u, exam_id)
+    return [{**r, "data": lms.student_view(r["data"], e.review_mode)} for r in lms.student_results(db, exam_id, with_scans=False)]
 
 
 @router.post("/exams/{exam_id}/moodle/push-results")
 def push_results(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
     e = get_exam_for(db, u, exam_id)
+    if e.publish_flag:
+        require_reviewed_paper(db, e)
     if e.status != "Analyzed":
         raise HTTPException(409, "Chưa có dữ liệu phân tích – hãy đồng bộ và phân tích trước")
     try:

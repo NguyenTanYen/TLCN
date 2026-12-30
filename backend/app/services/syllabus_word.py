@@ -103,7 +103,7 @@ def render_syllabus_docx(s: dict, faculty: str | None = None) -> bytes:
         _p(doc, f"{p['code']} – {p['name']}", italic=True, align=LEFT, size=12, space_after=2)
         _rows(doc, ["PLO", "PI", "Nội dung PI", "Mức", "CLO đáp ứng"], [1.6, 1.6, 8.2, 1.4, 3.2], [[
             pi["plo_code"], pi["pi_code"], pi["description"], pi.get("level") or "",
-            ", ".join(f"{code_of.get(m['clo_id'], '?')} ({m['level']})" for m in pi.get("clos") or []) or "Chưa có CLO"]
+            ", ".join(f"{code_of.get(m['clo_id'], '?')} ({m['level']})" for m in pi.get("clos") or []) or "Chưa lưu ánh xạ CLO–PI"]
             for pi in p["pis"]], [CENTER, CENTER, LEFT, CENTER, CENTER])
     if not any_pi:
         _text_or_dash(doc, None)

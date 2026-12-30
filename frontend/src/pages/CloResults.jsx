@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { PageHelp } from '../components/Help'
 import { AttainmentChart } from '../components/ChartKit'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { api, fmtPct } from '../api'
 import { C } from '../charts'
-import { Achieved, ActionButton, Badge, Card, Crumbs, Field, Flow, Loading, Modal, Stat, diClass } from '../components/ui'
+import { Achieved, ActionButton, Badge, Card, Field, Flow, Loading, Modal, Stat, TableScroll, diClass } from '../components/ui'
 import { CloTrend, ImprovementActions } from '../components/Improvement'
 import { useApi } from '../hooks'
 
@@ -12,10 +12,10 @@ const EVID = { process: 'Quá trình', final: 'Cuối kỳ', any: 'Quá trình +
 
 export default function CloResults() {
   const { id } = useParams()
+  const { section: cs, exams: classExams } = useOutletContext()
   const res = useApi(`/api/class-sections/${id}/clo-results`)
-  const cs = useApi('/api/class-sections').data?.find(x => String(x.id) === id)
   const course = useApi(cs ? `/api/courses/${cs.course_id}?semester_id=${cs.semester_id}` : null)
-  const exams = useApi(`/api/class-sections/${id}/exams`).data?.filter(x => x.status === 'Analyzed') || []
+  const exams = classExams.filter(x => x.status === 'Analyzed')
   const [sp, setSp] = useSearchParams()
   const tab = ['bm6a', 'bm6b', 'bm6c'].includes(sp.get('tab')) ? sp.get('tab') : 'bm6b'
   const [evid, setEvid] = useState(null)
@@ -26,12 +26,11 @@ export default function CloResults() {
   const planned = course.data?.clos.filter(c => c.plan).length ?? 0
   return (
     <>
-      <div className="page-h">
-        <div><Crumbs items={[['/courses', 'Môn học của tôi'], cs && [`/courses/${cs.course_id}`, cs.course_code], [`/sections/${id}`, cs?.section_code], [null, 'Kết quả chuẩn đầu ra của lớp']]} />
-          <h1>Kết quả chuẩn đầu ra môn học – lớp {cs?.section_code}</h1><p className="muted">{r.course} · {r.semester} · GV {cs?.lecturer}</p></div>
+      <div className="section-panel-heading">
+        <h2>Kết quả chuẩn đầu ra của lớp</h2>
         <ActionButton className="btn primary" onRun={() => api.download(`/api/reports/class-sections/${id}/bm6.xlsx`, `BM6_${cs?.section_code || id}.xlsx`)}>⬇ Xuất biểu mẫu kết quả của lớp (.xlsx)</ActionButton>
       </div>
-      <PageHelp id="cloresults"><p>Trang này cho biết <b>cả lớp</b> đã đạt từng chuẩn đầu ra môn học (CLO) hay chưa: có bao nhiêu sinh viên đạt so với chỉ tiêu. Hệ thống không chấm CLO riêng cho từng sinh viên.</p>
+      <PageHelp id="cloresults"><p>Hệ thống đối chiếu điểm trên các câu đo CLO của từng sinh viên với ngưỡng đạt, rồi tổng hợp số lượt đạt của lớp để so với chỉ tiêu.</p>
       <ul><li><b>BM6a</b>: đặt kế hoạch (ngưỡng đạt, chỉ tiêu, bài nào được tính).</li><li><b>BM6b</b>: kết quả tổng hợp của lớp.</li><li><b>BM6c/6d</b>: bảng điểm làm minh chứng. Nút "Xuất bộ BM6" tải về các biểu mẫu này dạng Excel.</li></ul></PageHelp>
       {!r.has_data && <div className="alert amber">Lớp chưa có bài kiểm tra nào được phân tích – kết quả CĐR sẽ xuất hiện sau khi đồng bộ/nhập phiếu và phân tích.</div>}
       <Flow steps={[
@@ -40,11 +39,13 @@ export default function CloResults() {
         ['bm6c', '3. Bảng điểm minh chứng', `${exams.length} bài kiểm tra đã phân tích`, r.has_data],
       ].map(([k, label, sub, done]) => ({ tab: true, label, sub, done, on: tab === k, onClick: () => setSp({ tab: k }, { replace: true }) }))} />
       {tab === 'bm6a' && <Card title="Bảng kế hoạch kiểm tra, đánh giá mức độ đạt cho từng CĐR môn học">
-        <table className="tbl"><thead><tr><th>CĐR</th><th>Nội dung</th><th>PLO (mức)</th><th>Bài KT có CĐR</th><th>Bài KT lấy minh chứng</th><th>Phương pháp</th><th>Chu kỳ</th><th>Ngưỡng đạt / SV</th><th>Chỉ tiêu</th><th /></tr></thead>
-          <tbody>{course.data?.clos.map(c => <tr key={c.id}><td><b>{c.clo_code}</b></td><td className="clip">{c.description}</td>
+        <TableScroll label="Cuộn bảng kế hoạch đánh giá">
+        <table className="tbl" aria-label="Kế hoạch đánh giá chuẩn đầu ra"><thead><tr><th>CLO</th><th>Nội dung chuẩn đầu ra</th><th>PLO (mức)</th><th>Bài đo CLO</th><th>Bài lấy minh chứng</th><th>Phương pháp</th><th>Chu kỳ</th><th className="num-c">Ngưỡng đạt</th><th className="num-c">Chỉ tiêu</th><th className="act">Thao tác</th></tr></thead>
+          <tbody>{course.data?.clos.map(c => <tr key={c.id}><td className="nowrap"><b>{c.clo_code}</b></td><td className="text-cell">{c.description}</td>
             <td>{c.plos.map(p => `${p.program_code ? p.program_code + ' · ' : ''}${p.plo_code} (${p.level})`).join('; ')}</td><td>{c.plan?.assessments_text || '—'}</td><td>{EVID[c.plan?.evidence_type] || '—'}</td>
-            <td>{c.plan?.method}</td><td>{c.plan?.cycle}</td><td>{c.plan ? `${c.plan.pass_threshold_pct}% điểm tối đa` : '—'}</td><td>{c.plan ? `${c.plan.target_pct}%` : '—'}</td>
-            <td><button className="btn sm" onClick={() => setPlan({ clo: c, semester_id: cs.semester_id })}>Sửa</button></td></tr>)}</tbody></table>
+            <td>{c.plan?.method}</td><td>{c.plan?.cycle}</td><td className="num-c">{c.plan ? `${c.plan.pass_threshold_pct}% điểm tối đa` : '—'}</td><td className="num-c">{c.plan ? `${c.plan.target_pct}%` : '—'}</td>
+            <td className="act"><button className="btn sm" onClick={() => setPlan({ clo: c, semester_id: cs.semester_id })}>Sửa</button></td></tr>)}</tbody></table>
+        </TableScroll>
         <p className="muted mt">Chỉ tiêu mong muốn đạt CĐR môn học: <b>{course.data?.clo_target_pct}%</b>. Mỗi SV được tính “đạt” một CLO khi tổng điểm các câu hỏi thuộc CLO ≥ ngưỡng % điểm tối đa của các câu đó.</p>
       </Card>}
       {tab === 'bm6b' && <>
@@ -58,13 +59,15 @@ export default function CloResults() {
           <AttainmentChart xTitle="Chuẩn đầu ra môn học (CLO)" items={r.clos.filter(c => c.n_evaluated).map(c => ({ label: c.clo_code, k: c.n_achieved, n: c.n_evaluated, target: Number(c.target_pct) }))} />
         </Card>
         <Card title="Kết quả cả lớp theo từng chuẩn đầu ra môn học">
-          <table className="tbl"><thead><tr><th>CĐR</th><th>Nội dung</th><th>PLO</th><th>Minh chứng</th><th>SV đạt</th><th>SV đánh giá</th><th>Tỷ lệ</th><th>Chỉ tiêu</th><th>Kết quả</th><th /></tr></thead>
-            <tbody>{r.clos.map(c => <tr key={c.clo_id}><td><b>{c.clo_code}</b></td><td className="clip">{c.description}</td><td>{c.plos}</td><td>{EVID[c.evidence_type] || '—'}</td>
-              <td>{c.n_achieved ?? '—'}</td><td>{c.n_evaluated ?? '—'}</td><td><b>{fmtPct(c.achieved_pct)}</b></td><td>{c.target_pct}%</td>
-              <td><Achieved ok={c.n_evaluated ? !!c.is_achieved : null} /></td>
-              <td><button className="btn sm" disabled={!c.n_evaluated} onClick={() => setEvid(c)}>Minh chứng</button></td></tr>)}
-              <tr className="total"><td colSpan={4}>KẾT QUẢ ĐẠT ĐƯỢC CĐR MÔN HỌC</td><td>{cr.n_achieved}</td><td>{cr.n_evaluated}</td><td>{fmtPct(cr.achieved_pct)}</td><td>{cr.target_pct}%</td><td><Achieved ok={cr.n_evaluated ? cr.is_achieved : null} /></td><td /></tr>
+          <TableScroll label="Cuộn bảng kết quả của lớp">
+          <table className="tbl" aria-label="Kết quả chuẩn đầu ra của lớp"><thead><tr><th>CLO</th><th>Nội dung chuẩn đầu ra</th><th>PLO</th><th>Minh chứng</th><th className="num-c">SV đạt</th><th className="num-c">SV được đánh giá</th><th className="num-c">Tỷ lệ đạt</th><th className="num-c">Chỉ tiêu</th><th className="c">Kết quả</th><th className="act">Chi tiết</th></tr></thead>
+            <tbody>{r.clos.map(c => <tr key={c.clo_id}><td className="nowrap"><b>{c.clo_code}</b></td><td className="text-cell">{c.description}</td><td>{c.plos}</td><td>{EVID[c.evidence_type] || '—'}</td>
+              <td className="num-c">{c.n_achieved ?? '—'}</td><td className="num-c">{c.n_evaluated ?? '—'}</td><td className="num-c"><b>{fmtPct(c.achieved_pct)}</b></td><td className="num-c">{c.target_pct}%</td>
+              <td className="c"><Achieved ok={c.n_evaluated ? !!c.is_achieved : null} /></td>
+              <td className="act"><button className="btn sm" disabled={!c.n_evaluated} onClick={() => setEvid(c)}>Minh chứng</button></td></tr>)}
+              <tr className="total"><td colSpan={4}>KẾT QUẢ ĐẠT ĐƯỢC CĐR MÔN HỌC</td><td className="num-c">{cr.n_achieved}</td><td className="num-c">{cr.n_evaluated}</td><td className="num-c">{fmtPct(cr.achieved_pct)}</td><td className="num-c">{cr.target_pct}%</td><td className="c"><Achieved ok={cr.n_evaluated ? cr.is_achieved : null} /></td><td /></tr>
             </tbody></table>
+          </TableScroll>
         </Card>
         {cs && <CloTrend courseId={cs.course_id} />}
         <ImprovementActions csId={id} clos={r.clos} />
@@ -129,23 +132,33 @@ function Evidence({ cs, clo, onClose }) {
 
 function PlanForm({ clo, semester_id, onClose, onSaved }) {
   const p = clo.plan || {}
-  const [f, setF] = useState({ assessments_text: p.assessments_text || '', evidence_type: p.evidence_type || 'final', method: p.method || 'Bài KT trắc nghiệm',
-    cycle: p.cycle || '1 lần/HK', pass_threshold_pct: p.pass_threshold_pct ?? 60, target_pct: p.target_pct ?? 70 })
+  const initial = { assessments_text: p.assessments_text || '', evidence_type: p.evidence_type || 'final', method: p.method || 'Bài KT trắc nghiệm',
+    cycle: p.cycle || '1 lần/HK', pass_threshold_pct: p.pass_threshold_pct ?? 60, target_pct: p.target_pct ?? 70 }
+  const [f, setF] = useState(initial)
   const set = k => e => setF({ ...f, [k]: e.target.value })
+  const validPct = value => String(value).trim() !== '' && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100
+  const passOk = validPct(f.pass_threshold_pct), targetOk = validPct(f.target_pct)
+  const changed = Object.keys(initial).some(k => String(initial[k]) !== String(f[k]))
+  const close = () => {
+    if (!changed || window.confirm('Bỏ các thay đổi chưa lưu trong kế hoạch đánh giá?')) onClose()
+  }
   return (
-    <Modal title={`Kế hoạch đánh giá ${clo.clo_code}`} onClose={onClose}>
+    <Modal title={`Kế hoạch đánh giá ${clo.clo_code}`} onClose={close}>
       <Field label="Các bài kiểm tra có CĐR"><input value={f.assessments_text} onChange={set('assessments_text')} /></Field>
       <Field label="Bài KT lấy minh chứng"><select value={f.evidence_type} onChange={set('evidence_type')}>
         {Object.entries(EVID).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
       <div className="grid2">
         <Field label="Phương pháp"><input value={f.method} onChange={set('method')} /></Field>
         <Field label="Chu kỳ"><input value={f.cycle} onChange={set('cycle')} /></Field>
-        <Field label="Ngưỡng đạt của SV (% điểm tối đa)"><input type="number" min="0" max="100" value={f.pass_threshold_pct} onChange={set('pass_threshold_pct')} /></Field>
-        <Field label="Chỉ tiêu mong muốn (% SV đạt)"><input type="number" min="0" max="100" value={f.target_pct} onChange={set('target_pct')} /></Field>
+        <Field label="Ngưỡng đạt của SV (% điểm tối đa)" hint={!passOk && 'Nhập một số từ 0 đến 100.'}><input type="number" min="0" max="100" step="0.01"
+          required aria-invalid={!passOk} value={f.pass_threshold_pct} onChange={set('pass_threshold_pct')} /></Field>
+        <Field label="Chỉ tiêu mong muốn (% SV đạt)" hint={!targetOk && 'Nhập một số từ 0 đến 100.'}><input type="number" min="0" max="100" step="0.01"
+          required aria-invalid={!targetOk} value={f.target_pct} onChange={set('target_pct')} /></Field>
       </div>
       <p className="muted">Khi lưu, hệ thống tự phân tích lại các bài kiểm tra đã phân tích của môn trong học kỳ để kết quả CLO – PI – PLO áp dụng ngưỡng/chỉ tiêu mới.</p>
       <div className="row"><span className="grow" /><ActionButton className="btn primary"
-        disabled={!(Number(f.pass_threshold_pct) >= 0 && Number(f.pass_threshold_pct) <= 100 && Number(f.target_pct) >= 0 && Number(f.target_pct) <= 100) || !f.method.trim() || !f.cycle.trim()}
+        disabled={!passOk || !targetOk || !f.method.trim() || !f.cycle.trim()}
+        confirm="Lưu kế hoạch và tính lại các bài đã phân tích của môn trong học kỳ này?"
         okMsg={r => `Đã lưu kế hoạch${r?.reanalyzed_exams ? ` · phân tích lại ${r.reanalyzed_exams} bài kiểm tra` : ''}`}
         onRun={async () => { const r = await api.put('/api/clo-plans', { ...f, clo_id: clo.id, semester_id, pass_threshold_pct: Number(f.pass_threshold_pct), target_pct: Number(f.target_pct) }); onSaved(); return r }}>Lưu</ActionButton></div>
     </Modal>

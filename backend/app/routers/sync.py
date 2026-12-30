@@ -4,7 +4,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..deps import get_exam_for, require
+from ..deps import get_exam_for, lecturer_only, require, require_reviewed_paper
 from ..models import User
 from ..services import lms, moodle, results
 
@@ -20,25 +20,48 @@ def _db_error(ex: DBAPIError) -> str:
 def sync_moodle(exam_id: int, analyze: bool = True, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
     e = get_exam_for(db, u, exam_id)
     out = {}
+    if e.exam_type == "unassigned":
+        raise HTTPException(422, "Chọn hình thức thi trước khi lấy bài làm")
     if e.exam_type == "online" and not e.moodle_quiz_id:
         raise HTTPException(422, "Bài KT chưa được liên kết với Moodle Quiz (moodle_quiz_id)")
+    if e.exam_type == "online" and any(not q.question.clo_links for q in e.questions):
+        raise HTTPException(422, "Gắn CLO cho các câu hỏi trong ngân hàng trước khi lấy bài làm.")
     if e.exam_type == "paper":
+        lecturer_only(u)
         if not e.moodle_offlinequiz_id:
             raise HTTPException(422, "Bài thi giấy chưa tạo Offline Quiz trên Moodle – hãy tạo đề thi giấy trên Moodle trước")
         if not moodle.offlinequiz_available():
             raise HTTPException(502, "Moodle chưa cài plugin Offline Quiz (chạy lại scripts/cai_dat.bat)")
-        if lms.configured():
-            try:
-                scans = lms.process_scans(e)
-                out["scans"] = {k: scans[k] for k in ("results", "pending", "errorpages", "processedjobs", "correcturl")}
-            except lms.MoodleWSError as ex:
-                out["scans_error"] = str(ex)
-            if out.get("scans") and not out["scans"]["results"]:
-                raise HTTPException(409, "Moodle chưa chấm phiếu nào – hãy tải ảnh phiếu đã quét lên Moodle"
-                                         + (f" ({out['scans']['errorpages']} phiếu cần sửa trên Moodle)" if out["scans"]["errorpages"] else ""))
+        if not lms.configured():
+            raise HTTPException(409, "Chưa cấu hình kết nối để kiểm tra phiếu trên Moodle.")
+        try:
+            scans = lms.process_scans(e)
+        except lms.MoodleWSError as ex:
+            raise HTTPException(502, f"Không kiểm tra được phiếu trên Moodle. Chưa đồng bộ điểm. {ex}")
+        out["scans"] = {k: scans[k] for k in ("results", "pending", "errorpages", "processedjobs", "correcturl")}
+        if scans["pending"] or scans["errorpages"]:
+            raise HTTPException(409, f"Còn {scans['pending']} ảnh đang chờ và {scans['errorpages']} phiếu cần sửa trên Moodle. Hoàn tất chấm trước khi đồng bộ.")
+        if not scans["results"]:
+            raise HTTPException(409, "Moodle chưa chấm phiếu nào. Hãy tải phiếu lên Moodle trước.")
     if e.exam_type == "online":
+        st = moodle.quiz_state(db, e.moodle_quiz_id)
+        if st is not None and not st["exists"]:
+            raise HTTPException(409, "Quiz này đã bị xóa trên Moodle nên không đồng bộ được. "
+                                     "Bài chưa có kết quả thi thì xóa bài trong hệ thống; bài đã có kết quả được giữ nguyên để bảo toàn dữ liệu, "
+                                     "hoặc liên kết lại sang một Quiz khác của khóa học")
+        n_mdl = db.execute(text(f"SELECT COUNT(*) FROM `{moodle.settings.moodle_db_name}`.`{moodle.settings.moodle_prefix}quiz_attempts` WHERE quiz=:q AND state='finished'"),
+                           {"q": e.moodle_quiz_id}).scalar()
+        n_hand = db.execute(text("SELECT COUNT(*) FROM exam_attempts WHERE exam_id=:e AND source<>'moodle'"), {"e": exam_id}).scalar()
+        if not n_mdl and n_hand:
+            raise HTTPException(409, "Quiz trên Moodle chưa có lượt làm bài nào, còn bài này đang giữ điểm nhập tay/nhập tệp. "
+                                     "Không đồng bộ để tránh ghi đè mất điểm; hãy giữ nguyên hoặc bỏ liên kết Quiz")
         gm = db.execute(text(f"SELECT grademethod FROM `{moodle.settings.moodle_db_name}`.`{moodle.settings.moodle_prefix}quiz` WHERE id=:q"),
                         {"q": e.moodle_quiz_id}).scalar()
+        qname = (st or {}).get("name") or ""
+        if qname and qname != e.exam_title:
+            out["renamed_from"] = e.exam_title
+            e.exam_title = qname[:255]
+            db.commit()
         if gm == 2:
             out["warnings"] = ["Quiz đang tính điểm TRUNG BÌNH các lượt: hệ thống phân tích lượt cuối của mỗi SV, "
                                "điểm có thể khác sổ điểm Moodle – nên đặt Quiz 1 lượt hoặc cách tính khác"]
@@ -67,7 +90,8 @@ def sync_moodle(exam_id: int, analyze: bool = True, u: User = Depends(require("a
 
 @router.post("/exams/{exam_id}/analyze")
 def analyze(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
-    get_exam_for(db, u, exam_id)
+    e = get_exam_for(db, u, exam_id)
+    require_reviewed_paper(db, e)
     if not db.execute(text("SELECT COUNT(*) FROM exam_attempts WHERE exam_id=:e"), {"e": exam_id}).scalar():
         raise HTTPException(409, "Chưa có dữ liệu bài làm – hãy đồng bộ kết quả từ Moodle trước")
     return results.analyze_exam(db, exam_id)

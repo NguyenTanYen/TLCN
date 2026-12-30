@@ -37,6 +37,15 @@ export function ManualExamForm({ cs, courseId, sections, onClose }) {
         <option value="process">Quá trình</option><option value="final">Cuối kỳ</option></select></Field>
       <Field label="Thang điểm"><input className="num" type="number" value={f.max_score} onChange={e => setF({ ...f, max_score: e.target.value })} /></Field>
     </div>
+    {course && <details open className="mt">
+      <summary style={{ cursor: 'pointer', color: '#005a9c' }}>Chuẩn đầu ra của học phần ({course.clos.length} CLO)</summary>
+      <div style={{ maxHeight: 156, overflowY: 'auto', marginTop: 6 }}>
+        {course.clos.map(c => <div key={c.id} style={{ display: 'grid', gridTemplateColumns: '76px 1fr', padding: '5px 8px', borderBottom: '1px solid #e3ebf5' }}>
+          <strong>{c.clo_code}</strong><span>{c.description || 'Chưa có mô tả'}</span>
+        </div>)}
+        {!course.clos.length && <p>Học phần chưa có CLO. Hãy bổ sung trước khi tạo bài.</p>}
+      </div>
+    </details>}
     {mode === 'form' ? <>
       <table className="tbl compact"><thead><tr><th>#</th><th>Câu / ý chấm điểm</th><th>Điểm tối đa</th><th>Đo CLO</th><th /></tr></thead>
         <tbody>{items.map((it, i) => <tr key={i}><td>{i + 1}</td>
@@ -84,8 +93,11 @@ function ExcelCreate({ cs, f, clos }) {
   }
   const ready = pre && pre.items.every(i => (cmap[i.col] || []).length && Number(pmap[i.col]) > 0)
   return <>
-    <p className="muted small">File Excel (.xlsx) có một dòng tiêu đề chứa cột <b>MSSV</b> (hoặc "Mã SV"), cột họ tên và các cột điểm. Có thể ghi điểm tối đa và CLO ngay trong tiêu đề,
-      VD <code>Bài 1 (5đ) [CLO3]</code>, hoặc một dòng "Điểm tối đa" dưới tiêu đề; thiếu thông tin thì chọn ở bước xem trước. Cột STT, Tổng, Ghi chú được bỏ qua.</p>
+    <div className="row gap wrap mt">
+      <ActionButton className="btn" onRun={() => api.download(`/api/class-sections/${cs.id}/manual-exams/template.xlsx`, `Mau_nhap_diem_${cs.section_code}.xlsx`)}>Tải file Excel mẫu</ActionButton>
+      <span className="muted small">Có sẵn danh sách lớp và bảng tra CLO. Hai cột điểm là ví dụ.</span>
+    </div>
+    <p className="muted small">Nhập điểm ở trang đầu. Đổi tiêu đề theo đề thực tế, ví dụ <code>Câu 1 (5đ) {clos.length ? `[${clos[0].clo_code}]` : ''}</code>. Ghi X nếu vắng. Có thể dùng file .xlsx riêng gồm MSSV, họ tên và các cột điểm.</p>
     <FileButton className="btn" accept=".xlsx" label={file ? `Đổi file (${file.name})` : 'Chọn file Excel…'} onPick={pickFile} />
     {pre && <>
       <table className="tbl compact mt"><thead><tr><th>Cột trong file</th><th>Câu / ý</th><th>Điểm tối đa</th><th>Đo CLO</th></tr></thead>
@@ -162,4 +174,60 @@ export function ManualGrades({ e, reload }) {
         onRun={async () => { const r = await upload(false); setPre(null); gb.reload(); reload(); return r }}>Nhập điểm</ActionButton></div>
     </Modal>}
   </>
+}
+
+export function MakeupGrade({ exam, student, onClose, onSaved }) {
+  const online = exam.exam_type === 'online'
+  const book = useApi(`/api/exams/${exam.id}/grades${online ? '?makeup=true' : ''}`)
+  const [scores, setScores] = useState({})
+  const [note, setNote] = useState(student.grading_note || '')
+  const [when, setWhen] = useState('')
+  const [method, setMethod] = useState('Trực tiếp')
+  const first = student.status === 'absent'
+  const memo = first ? ['Làm bù', method, when.split('T')[0].split('-').reverse().join('/') + ' ' + when.split('T')[1], note.trim()].filter(Boolean).join(' · ') : note.trim()
+  const [saving, setSaving] = useState(false)
+  const saved = book.data?.students.find(s => s.student_id === student.student_id)
+  const items = book.data?.items || []
+  const score = item => scores[item.question_id] ?? (saved?.status === 'absent' ? '' : saved?.scores[item.question_id] ?? '')
+  const future = first && !!when && Date.parse(when + '+07:00') > Date.now()
+  const missing = items.filter(item => score(item) === '' || score(item) == null).length
+  const invalid = items.some(item => score(item) !== '' && !(Number(score(item)) >= 0 && Number(score(item)) <= item.points))
+  const save = async () => {
+    setSaving(true)
+    try {
+      await api.put(`/api/exams/${exam.id}/grades`, { rows: [{ student_id: student.student_id, absent: false, is_makeup: true, grading_note: memo, expected_status: first ? 'absent' : undefined,
+        scores: Object.fromEntries(items.map(item => [item.question_id, score(item) === '' ? null : Number(score(item))])) }], analyze: true })
+      await onSaved()
+    } finally { setSaving(false) }
+  }
+  return <Modal title="Nhập điểm làm bù" onClose={onClose} busy={saving}>
+    <p><b>{student.full_name}</b> · {student.student_code}</p>
+    {!book.data ? <Loading {...book} /> : <>
+      {online && <p className="small">Nhập điểm từng câu để tính lại CLO. Điểm bù được giữ khi đồng bộ lại, kể cả khi Moodle có lượt thi mới.</p>}
+      <div className="makeup-items">
+      {items.map((item, i) => <Field key={item.question_id} label={online ? `Câu ${i + 1} · tối đa ${item.points} điểm` : `${item.title} · tối đa ${item.points} điểm`}>
+        {online && <details className="small"><summary>Xem câu hỏi</summary>{item.title}</details>}
+        <input type="number" min="0" max={item.points} step="any" value={score(item)}
+          onChange={ev => setScores({ ...scores, [item.question_id]: ev.target.value })} />
+      </Field>)}
+      </div>
+      {first && <div className="row gap wrap">
+        <Field label="Hình thức"><select value={method} onChange={ev => setMethod(ev.target.value)}>
+          <option>Trực tiếp</option><option>Thi giấy</option><option>Moodle</option><option>Khác</option>
+        </select></Field>
+        <Field label="Thời gian thi bù (Việt Nam)"><input type="datetime-local" value={when} onChange={ev => setWhen(ev.target.value)} /></Field>
+      </div>}
+      <Field label={first ? 'Ghi chú thêm' : 'Ghi chú làm bù'}><textarea rows={2} maxLength={first ? 440 : 500} value={note}
+        placeholder="Ví dụ: Làm bù ngày 18/12 theo lịch của lớp" onChange={ev => setNote(ev.target.value)} /></Field>
+      <p className="small muted">Đã nhập {items.length - missing}/{items.length} mục. Nhập 0 nếu không đạt điểm. Hệ thống phân tích lại sau khi lưu.</p>
+      {future && <p className="bad-t small" role="alert">Thời gian thi bù không được ở tương lai.</p>}
+      {exam.publish_flag && <p className="small muted">Bài đã công bố. Dùng “Gửi lại lên Moodle” để cập nhật điểm làm bù cho sinh viên.</p>}
+      {invalid && <p className="bad-t small" role="alert">Điểm từng câu phải nằm trong khoảng từ 0 đến điểm tối đa.</p>}
+      <div className="row gap wrap">
+        <button type="button" className="btn" disabled={saving} onClick={onClose}>Hủy</button>
+        <ActionButton className="btn primary" disabled={!saved || (first && !when) || future || invalid || missing > 0 || !items.length}
+          okMsg="Đã lưu điểm làm bù và phân tích lại" onRun={save}>Lưu điểm làm bù</ActionButton>
+      </div>
+    </>}
+  </Modal>
 }

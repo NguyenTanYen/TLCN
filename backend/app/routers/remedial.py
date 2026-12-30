@@ -27,7 +27,7 @@ class RemedialIn(BaseModel):
 
 
 def _exam_ids(db: Session, cs_id: int, ids: list[int]) -> list[int]:
-    all_ids = [r[0] for r in db.execute(text("""SELECT id FROM exams WHERE class_section_id=:cs AND status='Analyzed'
+    all_ids = [r[0] for r in db.execute(text("""SELECT id FROM exams WHERE class_section_id=:cs AND status='Analyzed' AND (source_exam_id IS NULL OR target_students IS NULL)
                                                 ORDER BY COALESCE(exam_date, created_at), id"""), {"cs": cs_id})]
     if ids:
         bad = set(ids) - set(all_ids)
@@ -58,7 +58,7 @@ def _wrong_rows(db: Session, exam_ids: list[int], student_id: int | None = None)
                 JOIN exam_questions eq ON eq.exam_id=a.exam_id AND eq.question_id=r.question_id
                 JOIN question_bank q ON q.id=r.question_id
                 LEFT JOIN course_outlines o ON o.id=q.outline_id LEFT JOIN question_options so ON so.id=r.selected_option_id
-                WHERE a.exam_id IN :ids AND a.status='finished' AND q.is_cancelled=0 AND r.score_earned + 0.0001 < eq.points
+                WHERE a.exam_id IN :ids AND a.status='finished' AND q.is_cancelled=0 AND q.question_type='multichoice' AND r.score_earned + 0.0001 < eq.points
                   AND (:s IS NULL OR a.student_id=:s)
                 ORDER BY a.exam_id, eq.order_index""").bindparams(bindparam("ids", expanding=True))
     return [dict(r) for r in db.execute(q, {"ids": exam_ids, "s": student_id}).mappings()]
@@ -71,7 +71,7 @@ def remedial_overview(cs_id: int, exam_ids: str = "", u: User = Depends(require(
     exams = [dict(r) for r in db.execute(text("""SELECT id, exam_title, exam_type, parent_exam_id, counts_for_clo,
                                                   (SELECT COUNT(*) FROM exam_questions eq JOIN question_bank q ON q.id=eq.question_id
                                                    WHERE eq.exam_id=e.id AND q.is_cancelled=0) AS n_questions
-                                                  FROM exams e WHERE class_section_id=:cs AND status='Analyzed' ORDER BY id"""),
+                                                  FROM exams e WHERE class_section_id=:cs AND status='Analyzed' AND (source_exam_id IS NULL OR target_students IS NULL) ORDER BY id"""),
                                           {"cs": cs_id}).mappings()]
     if not ids:
         return {"exams": exams, "selected": [], "students": [], "questions": [], "chapters": []}
@@ -83,7 +83,7 @@ def remedial_overview(cs_id: int, exam_ids: str = "", u: User = Depends(require(
                 JOIN item_level_results r ON r.attempt_id=a.id
                 JOIN exam_questions eq ON eq.exam_id=a.exam_id AND eq.question_id=r.question_id
                 JOIN question_bank q ON q.id=r.question_id
-                WHERE a.exam_id IN :ids AND a.status='finished'
+                WHERE a.exam_id IN :ids AND a.status='finished' AND q.question_type='multichoice'
                 GROUP BY s.id, s.student_code, s.full_name ORDER BY n_wrong DESC, s.student_code""").bindparams(bindparam("ids", expanding=True))
     studs = [dict(r) for r in db.execute(q, {"ids": ids}).mappings()]
     wrong_all = _wrong_rows(db, ids)
@@ -108,7 +108,7 @@ def remedial_overview(cs_id: int, exam_ids: str = "", u: User = Depends(require(
                 FROM exam_questions eq JOIN question_bank q ON q.id=eq.question_id
                 JOIN exam_attempts a ON a.exam_id=eq.exam_id AND a.status='finished'
                 JOIN item_level_results r ON r.attempt_id=a.id AND r.question_id=q.id
-                WHERE eq.exam_id IN :ids AND q.is_cancelled=0
+                WHERE eq.exam_id IN :ids AND q.is_cancelled=0 AND q.question_type='multichoice'
                 GROUP BY eq.exam_id, eq.order_index, q.id, q.content, q.question_type
                 ORDER BY n_wrong DESC, eq.exam_id, eq.order_index""").bindparams(bindparam("ids", expanding=True))
     qs = [dict(r) for r in db.execute(q, {"ids": ids}).mappings()]
@@ -154,7 +154,7 @@ def remedial_progress(cs_id: int, u: User = Depends(require("admin", "lecturer")
     regular = [r[0] for r in db.execute(text("""SELECT id FROM exams WHERE class_section_id=:cs AND target_students IS NULL
                                                 AND status IN ('Synced','Analyzed')"""), {"cs": cs_id})]
     out = []
-    for e in db.query(Exam).filter(Exam.class_section_id == cs_id, Exam.target_students.isnot(None)).order_by(Exam.id):
+    for e in db.query(Exam).filter(Exam.class_section_id == cs_id, Exam.target_students.isnot(None), Exam.source_exam_id.is_(None)).order_by(Exam.id):
         qids = [q.question_id for q in e.questions if not q.question.is_cancelled]
         codes = [x.strip() for x in e.target_students.split(",") if x.strip()]
         studs = db.execute(text("""SELECT s.id, s.student_code, s.full_name FROM students s WHERE s.student_code IN :c""").bindparams(

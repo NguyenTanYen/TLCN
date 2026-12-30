@@ -22,11 +22,15 @@ def item_statistics(items: pd.DataFrame) -> pd.DataFrame:
     else:
         items["_v"] = items.is_correct.astype(float)
     for qid, g in items.groupby("question_id"):
-        p = g._v.sum() / n
+        n_q = g.attempt_id.nunique()
+        p = g._v.sum() / n_q
         di = None
         if n_g:
-            di = (g[g.attempt_id.isin(upper)]._v.sum() - g[g.attempt_id.isin(lower)]._v.sum()) / n_g
-        rows.append({"question_id": int(qid), "n_students": n, "p_value": round(float(p), 4),
+            gu = g[g.attempt_id.isin(upper)]
+            gl = g[g.attempt_id.isin(lower)]
+            if gu.attempt_id.nunique() and gl.attempt_id.nunique():
+                di = gu._v.sum() / gu.attempt_id.nunique() - gl._v.sum() / gl.attempt_id.nunique()
+        rows.append({"question_id": int(qid), "n_students": n_q, "p_value": round(float(p), 4),
                      "di_value": None if di is None else round(float(di), 4)})
     return pd.DataFrame(rows)
 
@@ -59,7 +63,7 @@ class Aggregate:
 
     @property
     def is_achieved(self) -> bool:
-        return self.n_evaluated > 0 and self.achieved_pct + 1e-9 >= self.target_pct
+        return self.n_evaluated > 0 and 100 * self.n_achieved / self.n_evaluated + 1e-9 >= self.target_pct
 
 
 def aggregate(counts: list[tuple[int, int]], target_pct: float) -> Aggregate:

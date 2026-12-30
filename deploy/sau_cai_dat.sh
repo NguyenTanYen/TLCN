@@ -12,7 +12,8 @@ echo "== Chép plugin local_clo + theme ute vào Moodle (mã Moodle nằm trong 
 tar -C ../moodle/local -cf - clo | $C exec -T moodle tar -C /var/www/html/local -xf -
 tar -C ../moodle/theme -cf - ute | $C exec -T moodle tar -C /var/www/html/theme -xf -
 $C exec -T moodle chown -R www-data:www-data /var/www/html/local/clo /var/www/html/theme/ute
-echo "== Nâng cấp plugin / theme"; $C exec -T moodle php admin/cli/upgrade.php --non-interactive
+echo "== Nâng cấp plugin / theme"; $C exec -T moodle sh -c 'if [ -d theme/ute ] && [ ! -e theme/ute/pix/favicon.ico ] && [ -f theme/boost/pix/favicon.ico ]; then mkdir -p theme/ute/pix && cp theme/boost/pix/favicon.ico theme/ute/pix/; fi'
+$C exec -T moodle php admin/cli/upgrade.php --non-interactive
 echo "== Cấu hình plugin, lấy token Web Service + khóa SSO"
 $C exec -T -u www-data moodle php local/clo/cli/setup.php --appurl="https://app.${IP_CONG_KHAI}.sslip.io" --envfile=/tmp/clo.env
 TOKEN=$($C exec -T moodle sh -c 'grep ^MOODLE_WS_TOKEN= /tmp/clo.env | cut -d= -f2-' | tr -d '\r')

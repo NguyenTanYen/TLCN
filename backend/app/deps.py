@@ -1,5 +1,6 @@
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from .database import get_db
@@ -17,7 +18,7 @@ def current_user(cred: HTTPAuthorizationCredentials | None = Depends(bearer), db
     except Exception:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Phiên đăng nhập không hợp lệ hoặc đã hết hạn")
     user = db.get(User, int(data["sub"]))
-    if not user or not user.is_active:
+    if not user or not user.is_active or user.role not in ("admin", "lecturer", "student"):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Tài khoản không tồn tại hoặc bị khóa")
     return user
 
@@ -30,8 +31,11 @@ def require(*roles: str):
     return dep
 
 
+academic_user = require("admin", "lecturer", "student")
+
+
 LECTURER_ONLY_MSG = ("Soạn câu hỏi, ra đề và chấm bài là việc của giảng viên phụ trách – "
-                     "tài khoản Bộ môn chỉ xem và giám sát kết quả")
+                     "tài khoản quản trị chỉ xem và giám sát kết quả")
 
 
 def lecturer_only(user: User = Depends(current_user)) -> User:
@@ -44,7 +48,7 @@ def check_section_access(db: Session, user: User, cs_id: int) -> ClassSection:
     cs = db.get(ClassSection, cs_id)
     if not cs:
         raise HTTPException(404, "Không tìm thấy lớp học phần")
-    if user.role == "lecturer" and (not user.lecturer or cs.lecturer_id != user.lecturer.id):
+    if user.role != "admin" and (user.role != "lecturer" or not user.lecturer or cs.lecturer_id != user.lecturer.id):
         raise HTTPException(403, "Bạn không phụ trách lớp học phần này")
     return cs
 
@@ -76,9 +80,18 @@ def get_exam_for(db: Session, user: User, exam_id: int, allow_template: bool = F
     return exam
 
 
+def require_reviewed_paper(db: Session, exam: Exam) -> None:
+    if exam.exam_type != "paper" or exam.moodle_offlinequiz_id:
+        return
+    db.refresh(exam, with_for_update=True)
+    if db.execute(text("SELECT id FROM scan_sheets WHERE exam_id=:e AND status='review' LIMIT 1 FOR UPDATE"),
+                  {"e": exam.id}).scalar() is not None:
+        raise HTTPException(409, "Còn phiếu chờ soát. Hãy sửa hoặc xóa phiếu trước khi chốt kết quả.")
+
+
 def check_moodle_course(db: Session, user: User, cs: ClassSection, course_id: int) -> None:
-    from sqlalchemy import text
     from .services import moodle
+    check_moodle_identity(db, user)
     if cs.moodle_course_id and int(cs.moodle_course_id) != int(course_id):
         raise HTTPException(409, f"Lớp học phần đã gắn với khóa học Moodle {cs.moodle_course_id}")
     if not moodle.moodle_available():
@@ -89,5 +102,19 @@ def check_moodle_course(db: Session, user: User, cs: ClassSection, course_id: in
                        {"m": course_id, "cs": cs.id}).scalar()
     if other:
         raise HTTPException(409, f"Khóa học Moodle {course_id} đã gắn với lớp học phần {other}")
-    if user.role != "admin" and not moodle.is_course_teacher(db, user.username, course_id):
-        raise HTTPException(403, f"Tài khoản {user.username} không phải giảng viên của khóa học Moodle {course_id}")
+    if user.role != "admin" and not moodle.is_course_teacher(db, user.lms_username, course_id):
+        raise HTTPException(403, f"Tài khoản {user.lms_username} không phải giảng viên của khóa học Moodle {course_id}")
+
+
+def check_moodle_identity(db: Session, user: User) -> None:
+    from .services import moodle
+    lec = user.lecturer
+    if not lec or lec.moodle_identity_verified is None:
+        return
+    if lec.moodle_identity_verified and moodle.moodle_available():
+        identity = db.execute(text(f"""SELECT 1 FROM {moodle._t('user')}
+            WHERE username=:u AND idnumber=:code AND email=:email AND deleted=0 AND suspended=0 LIMIT 1"""),
+            {"u": user.lms_username, "code": lec.lecturer_code, "email": user.email}).scalar()
+        if identity:
+            return
+    raise HTTPException(409, "Cần xác minh lại tài khoản giảng viên trên Moodle")

@@ -4,7 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import (JSON, BigInteger, Boolean, Column, Date, DateTime, ForeignKey, Integer, LargeBinary, Numeric,
+from sqlalchemy import (JSON, BigInteger, Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, LargeBinary, Numeric,
                         SmallInteger, String, Table, Text, func)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -15,14 +15,19 @@ class User(Base):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(String(50), unique=True)
+    moodle_username: Mapped[Optional[str]] = mapped_column(String(50), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     full_name: Mapped[str] = mapped_column(String(100))
     email: Mapped[Optional[str]] = mapped_column(String(150))
     role: Mapped[str] = mapped_column(String(20))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
-    lecturer: Mapped[Optional["Lecturer"]] = relationship(back_populates="user", uselist=False)
+    lecturer: Mapped[Optional["Lecturer"]] = relationship(back_populates="user", uselist=False, foreign_keys="Lecturer.user_id")
     student: Mapped[Optional["Student"]] = relationship(back_populates="user", uselist=False)
+
+    @property
+    def lms_username(self) -> str:
+        return self.moodle_username or self.username
 
 
 class Lecturer(Base):
@@ -32,7 +37,10 @@ class Lecturer(Base):
     lecturer_code: Mapped[str] = mapped_column(String(20))
     full_name: Mapped[str] = mapped_column(String(100))
     department: Mapped[Optional[str]] = mapped_column(String(150))
-    user: Mapped[Optional[User]] = relationship(back_populates="lecturer")
+    contact_email: Mapped[Optional[str]] = mapped_column(String(150))
+    account_issued_by: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))
+    moodle_identity_verified: Mapped[Optional[bool]] = mapped_column(Boolean)
+    user: Mapped[Optional[User]] = relationship(back_populates="lecturer", foreign_keys=[user_id])
 
 
 class Student(Base):
@@ -43,6 +51,7 @@ class Student(Base):
     full_name: Mapped[str] = mapped_column(String(100))
     class_name: Mapped[Optional[str]] = mapped_column(String(50))
     moodle_user_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+    program_id: Mapped[Optional[int]] = mapped_column(ForeignKey("programs.id", ondelete="SET NULL"))
     user: Mapped[Optional[User]] = relationship(back_populates="student")
 
 
@@ -133,8 +142,10 @@ class Course(Base):
     credits_theory: Mapped[Optional[int]] = mapped_column(SmallInteger)
     credits_practice: Mapped[Optional[int]] = mapped_column(SmallInteger)
     course_structure: Mapped[Optional[str]] = mapped_column(String(30))
+    rag_synonyms: Mapped[Optional[str]] = mapped_column(Text)
     prerequisites: Mapped[Optional[str]] = mapped_column(String(255))
     description: Mapped[Optional[str]] = mapped_column(Text)
+    managing_unit: Mapped[str] = mapped_column(String(150), default="Khoa Công nghệ Thông tin", server_default="Khoa Công nghệ Thông tin")
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     clos: Mapped[list["CLO"]] = relationship(back_populates="course", order_by="CLO.clo_code")
     outlines: Mapped[list["CourseOutline"]] = relationship(order_by="CourseOutline.chapter_number")
@@ -168,6 +179,7 @@ class CLO(Base):
     course_id: Mapped[int] = mapped_column(ForeignKey("courses.id"))
     clo_code: Mapped[str] = mapped_column(String(10))
     description: Mapped[str] = mapped_column(Text)
+    source_reference: Mapped[Optional[str]] = mapped_column(String(500))
     bloom_level_id: Mapped[Optional[int]] = mapped_column(ForeignKey("bloom_levels.id"))
     course: Mapped[Course] = relationship(back_populates="clos")
     pi_links: Mapped[list["CLOPIMapping"]] = relationship(back_populates="clo", cascade="all, delete-orphan")
@@ -185,6 +197,7 @@ class CLOPIMapping(Base):
     clo_id: Mapped[int] = mapped_column(ForeignKey("clos.id"), primary_key=True)
     pi_id: Mapped[int] = mapped_column(ForeignKey("performance_indicators.id"), primary_key=True)
     level: Mapped[str] = mapped_column(String(1), default="R")
+    source_reference: Mapped[Optional[str]] = mapped_column(String(500))
     clo: Mapped[CLO] = relationship(back_populates="pi_links")
     pi: Mapped["PerformanceIndicator"] = relationship()
 
@@ -202,6 +215,7 @@ class CourseSyllabus(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     course_id: Mapped[int] = mapped_column(ForeignKey("courses.id"))
     version_no: Mapped[int] = mapped_column(SmallInteger, default=1)
+    clo_scope: Mapped[Optional[list[str]]] = mapped_column(JSON)
     english_name: Mapped[Optional[str]] = mapped_column(String(255))
     self_study_hours: Mapped[Optional[int]] = mapped_column(SmallInteger)
     objectives: Mapped[Optional[str]] = mapped_column(Text)
@@ -296,6 +310,7 @@ class ClassSection(Base):
     lecturer_id: Mapped[int] = mapped_column(ForeignKey("lecturers.id"))
     section_code: Mapped[str] = mapped_column(String(30))
     moodle_course_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+    process_grade_weights: Mapped[Optional[list[dict]]] = mapped_column(JSON)
     course: Mapped[Course] = relationship()
     semester: Mapped[Semester] = relationship()
     lecturer: Mapped[Lecturer] = relationship()
@@ -364,6 +379,10 @@ class Exam(Base):
     moodle_offlinequiz_id: Mapped[Optional[int]] = mapped_column(BigInteger)
     status: Mapped[str] = mapped_column(String(20), default="Draft")
     publish_flag: Mapped[bool] = mapped_column(Boolean, default=False)
+    moodle_results_state: Mapped[str | None] = mapped_column(String(10))
+    review_mode: Mapped[str] = mapped_column(String(10), default="full")
+    quiz_timeopen: Mapped[Optional[int]] = mapped_column(BigInteger)
+    quiz_timeclose: Mapped[Optional[int]] = mapped_column(BigInteger)
     last_synced_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
     counts_for_clo: Mapped[bool] = mapped_column(Boolean, default=True)
     parent_exam_id: Mapped[Optional[int]] = mapped_column(ForeignKey("exams.id"))
@@ -429,6 +448,8 @@ class ExamAttempt(Base):
     time_limit_sec: Mapped[Optional[int]] = mapped_column(Integer)
     last_answer_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
     finished_by_timeout: Mapped[Optional[bool]] = mapped_column(Boolean)
+    is_makeup: Mapped[bool] = mapped_column(Boolean, default=False)
+    grading_note: Mapped[Optional[str]] = mapped_column(String(500))
     student: Mapped[Student] = relationship()
 
 
@@ -552,6 +573,8 @@ class SectionMaterial(Base):
     material_type: Mapped[str] = mapped_column(String(10), default="slide")
     title: Mapped[str] = mapped_column(String(255))
     title_custom: Mapped[bool] = mapped_column(Boolean, default=False)
+    origin_name: Mapped[Optional[str]] = mapped_column(String(255))
+    origin_hash: Mapped[Optional[str]] = mapped_column(String(40))
     file_name: Mapped[str] = mapped_column(String(255))
     content_hash: Mapped[str] = mapped_column(String(40))
     file_size: Mapped[Optional[int]] = mapped_column(BigInteger)
@@ -616,3 +639,16 @@ class MaterialExplanation(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     rejected_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
     rejected_by: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))
+
+
+class MaterialPageReview(Base):
+    __tablename__ = "material_page_reviews"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    class_section_id: Mapped[int] = mapped_column(ForeignKey("class_sections.id"))
+    question_id: Mapped[int] = mapped_column(ForeignKey("question_bank.id"))
+    material_id: Mapped[int] = mapped_column(ForeignKey("section_materials.id"))
+    page_no: Mapped[int] = mapped_column(Integer)
+    verdict: Mapped[str] = mapped_column(String(8))
+    cosine: Mapped[Optional[float]] = mapped_column(Float)
+    reviewed_by: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))
+    reviewed_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

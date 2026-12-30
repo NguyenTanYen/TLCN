@@ -1,0 +1,21 @@
+@startuml
+!include ../actstyle.iuml
+|Giảng viên|
+start
+:Mở Học liệu của lớp;
+if (Lấy học liệu có sẵn?) then (có)
+  :Đồng bộ hoặc chọn tệp từ Moodle;
+  |Hệ thống|
+  :Kiểm tra quyền trên lớp và lấy tài nguyên Moodle;
+else (tải tệp)
+  |Giảng viên|
+  :Chọn tệp và lớp nhận;
+  |Hệ thống|
+  :Kiểm tra quyền, định dạng và dung lượng;
+  :Đăng tài nguyên lên khóa Moodle;
+endif
+:Nạp tệp và lập chỉ mục tìm kiếm;
+|Giảng viên|
+:Xem trạng thái học liệu;
+stop
+@enduml

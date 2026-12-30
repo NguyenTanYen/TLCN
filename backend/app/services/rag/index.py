@@ -18,7 +18,7 @@ from ...config import settings
 from ...database import SessionLocal, engine
 from ...models import ClassSection, SectionMaterial
 from .. import lms
-from . import relevance, search, semantic, store, sync, vlm
+from . import search, semantic, store, sync, vlm
 from .chunk import build_passages
 from .ingest import read_pdf
 
@@ -27,7 +27,7 @@ log = logging.getLogger(__name__)
 MAX_BYTES = 100 * 1024 * 1024
 CLAIM_TTL = timedelta(minutes=5)
 HEARTBEAT_S = 60.0
-PARSE_TIMEOUT = 15 * 60
+PARSE_TIMEOUT = 45 * 60
 TMP_MAX_AGE = 60 * 60
 SYNC_LOCK = "clo_rag_sync_all"
 
@@ -101,7 +101,7 @@ def parse(src: bytes | str):
         raise MaterialError(f"Không đọc được PDF: {ex}") from ex
     passages = build_passages(pages)
     if not passages:
-        raise MaterialError("Không đọc được chữ nào trong tệp (PDF ảnh quét?) – hiện chưa hỗ trợ nhận dạng chữ (OCR)")
+        raise MaterialError("Không đọc được chữ nào trong tệp, kể cả bằng nhận dạng chữ (OCR) – tệp trống hoặc ảnh quá mờ")
     return pages, passages
 
 
@@ -121,6 +121,11 @@ def _child(src: bytes | str, conn) -> None:
         pass
     finally:
         conn.close()
+
+
+def _child_text_only(src: bytes | str, conn) -> None:
+    os.environ["RAG_OCR"] = "0"
+    _child(src, conn)
 
 
 def parse_isolated(src: bytes | str, beat: Callable[[], None] = lambda: None, target=_child):
@@ -225,8 +230,6 @@ def index_material(db: Session, material_id: int, fetcher: Fetcher | None = None
                      len({p.no for p in result[0]}), sum(1 for p in result[0] if p.sheet))
         sync.delete_indexed(db, m.id)
         store.save_document(db, m, *result)
-        if reason := relevance.verdict(db, m):
-            m.status, m.error = "rejected", reason
     else:
         m.status, m.error = status, error
     m.claimed_at = None

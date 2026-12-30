@@ -1,3 +1,4 @@
+import logging
 import secrets
 from pathlib import Path
 
@@ -25,10 +26,17 @@ class Settings(BaseSettings):
     rag_page_margin: float = 0.15
     rag_search_similarity: float = 0.40
     rag_min_similarity: float = 0.55
+    rag_index: str = "numpy"
     rag_vlm_model: str = "qwen2.5vl:3b"
     rag_vlm_url: str = "http://127.0.0.1:11434"
     rag_llm_model: str = "qwen2.5:7b-instruct"
+    rag_llm_max_context: int = 6000
+    rag_llm_max_tokens: int = 350
+    rag_llm_num_ctx: int = 4096
+    rag_llm_timeout: int = 300
     demo_mode: bool = False
+    app_env: str = "dev"
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     @property
     def app_db_name(self) -> str:
@@ -39,7 +47,10 @@ class Settings(BaseSettings):
 settings = Settings()
 
 _KEY_FILE = Path(__file__).resolve().parents[1] / ".jwt_secret"
-if "doi-khoa-bi-mat" in settings.jwt_secret or len(settings.jwt_secret) < 32:
+_WEAK_SECRET = "doi-khoa-bi-mat" in settings.jwt_secret or len(settings.jwt_secret) < 32
+if _WEAK_SECRET and settings.app_env == "production":
+    logging.getLogger(__name__).warning("JWT_SECRET chưa đặt hoặc quá ngắn (cần từ 32 ký tự ngẫu nhiên): hệ thống tự sinh khóa tạm, phiên đăng nhập sẽ mất khi khởi động lại")
+if _WEAK_SECRET:
     if _KEY_FILE.exists() and len(_KEY_FILE.read_text().strip()) >= 32:
         settings.jwt_secret = _KEY_FILE.read_text().strip()
     else:

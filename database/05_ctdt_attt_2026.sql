@@ -75,7 +75,7 @@ INSERT IGNORE INTO courses (course_code, course_name, credits, credits_theory, c
 INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 4, 'Cơ sở ngành', 0 FROM courses WHERE course_code = 'OPSY330280';
 INSERT IGNORE INTO courses (course_code, course_name, credits, credits_theory, credits_practice, course_structure, prerequisites) VALUES ('NEES330380', 'Mạng máy tính căn bản', 3, '2', '1', '3(2:1:6)', NULL);
 INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 3, 'Cơ sở ngành', 0 FROM courses WHERE course_code = 'NEES330380';
-INSERT IGNORE INTO courses (course_code, course_name, credits, credits_theory, credits_practice, course_structure, prerequisites) VALUES ('DBSY230184', 'Cơ sở dữ liệu', 3, '3', '1', '3(3:1:8)', NULL);
+INSERT IGNORE INTO courses (course_code, course_name, credits, credits_theory, credits_practice, course_structure, prerequisites) VALUES ('DBSY230184', 'Cơ sở dữ liệu', 3, '2', '1', '3(2:1:6)', NULL);
 INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 4, 'Cơ sở ngành', 0 FROM courses WHERE course_code = 'DBSY230184';
 INSERT IGNORE INTO courses (course_code, course_name, credits, credits_theory, credits_practice, course_structure, prerequisites) VALUES ('MALE431984', 'Học máy', 3, '2', '1', '3(2:1:6)', 'DBSY230184');
 INSERT IGNORE INTO program_courses (program_id, course_id, semester_no, knowledge_block, is_elective) SELECT @p, id, 5, 'Cơ sở ngành', 0 FROM courses WHERE course_code = 'MALE431984';

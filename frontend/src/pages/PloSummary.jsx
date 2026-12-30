@@ -3,7 +3,7 @@ import { PageHelp } from '../components/Help'
 import { AttainmentChart } from '../components/ChartKit'
 import { api, fmtPct } from '../api'
 import { C } from '../charts'
-import { Achieved, ActionButton, Card, Field, Loading, Modal, Stat } from '../components/ui'
+import { Achieved, ActionButton, Card, Field, Loading, Modal, Stat, TableScroll } from '../components/ui'
 import { useApi, useDefaultYear, useProgram } from '../hooks'
 import { ProgramPicker } from '../components/ui'
 
@@ -13,6 +13,7 @@ export default function PloSummary() {
   const sum = useApi(year && pg.pid ? `/api/reports/programs/${pg.pid}/plo-summary?academic_year=${year}` : null)
   const [edit, setEdit] = useState(null)
   const s = sum.data
+  const reportPath = `/api/reports/programs/${pg.pid}/bm3.xlsx?academic_year=${year}`
   const measured = s?.plos.filter(p => p.n_evaluated) || []
   return (
     <>
@@ -20,11 +21,15 @@ export default function PloSummary() {
         <div className="row gap wrap">
           <ProgramPicker {...pg} />
           <Field label="Năm học"><select value={year || ''} onChange={e => setYear(e.target.value)}>{years.map(y => <option key={y}>{y}</option>)}</select></Field>
-          <ActionButton className="btn" okMsg="Đã tính lại" onRun={async () => { await api.post(`/api/reports/programs/${pg.pid}/recompute`); sum.reload() }}>Tính lại</ActionButton>
-          <ActionButton className="btn primary" disabled={!year} onRun={() => api.download(`/api/reports/programs/${pg.pid}/bm3.xlsx?academic_year=${year}`, 'BM2_BM3.xlsx')}>⬇ Xuất BM2/BM3 (.xlsx)</ActionButton>
-          <ActionButton className="btn" disabled={!year} onRun={() => api.download(`/api/reports/programs/${pg.pid}/bm2.docx?academic_year=${year}`, `BM2_${year}.docx`)}>⬇ Xuất BM2 (.docx)</ActionButton>
+          <ActionButton className="btn" okMsg="Đã cập nhật kết quả chương trình" onRun={async () => { await api.post(`/api/reports/programs/${pg.pid}/recompute`); sum.reload() }}>Cập nhật kết quả</ActionButton>
         </div></div>
-      <PageHelp id="plosummary"><p>Chọn chương trình đào tạo và năm học, bấm <b>Tính lại</b> để cập nhật. Bảng cho biết tỷ lệ đạt từng chuẩn đầu ra chương trình (PLO) so với chỉ tiêu. Dùng nút Xuất để tải biểu mẫu BM2, BM3.</p></PageHelp>
+      {year && pg.pid && <div className="row gap wrap form-downloads"><strong>Tải biểu mẫu · {year}</strong>
+          <ActionButton className="btn sm" onRun={() => api.download(`${reportPath}&form=bm3b`, `BM3B_${year}.xlsx`)}>↓ BM 3B · Kế hoạch</ActionButton>
+          <ActionButton className="btn sm" onRun={() => api.download(`${reportPath}&form=bm3c`, `BM3C_${year}.xlsx`)}>↓ BM 3C · Kết quả PI</ActionButton>
+          <ActionButton className="btn sm" onRun={() => api.download(reportPath, `BM2_BM3_${year}.xlsx`)}>↓ Bộ BM 2, 3B, 3C · Excel</ActionButton>
+          <ActionButton className="btn sm" onRun={() => api.download(`/api/reports/programs/${pg.pid}/bm2.docx?academic_year=${year}`, `BM2_${year}.docx`)}>↓ BM 2 · Word</ActionButton>
+      </div>}
+      <PageHelp id="plosummary"><p>Chọn chương trình đào tạo và năm học, bấm <b>Cập nhật kết quả</b> để tính theo dữ liệu mới. Bảng cho biết tỷ lệ đạt từng chuẩn đầu ra chương trình (PLO) so với chỉ tiêu. Bấm tên biểu mẫu để tải trực tiếp.</p></PageHelp>
       <Loading {...sum} />
       {s && <>
         <div className="stats">
@@ -38,11 +43,13 @@ export default function PloSummary() {
           <AttainmentChart xTitle="Chuẩn đầu ra của chương trình (PLO)" items={measured.map(p => ({ label: `CĐR ${p.plo_code}`, k: p.n_achieved, n: p.n_evaluated, target: Number(p.target_pct) }))} />
         </Card>}
         <Card title={`Kết quả đo lường các CĐR – năm học ${year}`}>
-          <table className="tbl"><thead><tr><th>CĐR</th><th>Nội dung</th><th>Số KH đo</th><th>SV đạt</th><th>SV đánh giá</th><th>Tỷ lệ</th><th>Chỉ tiêu</th><th>Kết quả</th><th /></tr></thead>
+          <TableScroll label="Cuộn bảng kết quả chuẩn đầu ra">
+          <table className="tbl" aria-label="Kết quả chuẩn đầu ra chương trình"><thead><tr><th>PLO</th><th>Nội dung chuẩn đầu ra</th><th className="num-c">Kế hoạch đo</th><th className="num-c">Lượt đạt</th><th className="num-c">Lượt đánh giá</th><th className="num-c">Tỷ lệ đạt</th><th className="num-c">Chỉ tiêu</th><th className="c">Kết quả</th><th className="act">Thao tác</th></tr></thead>
             <tbody>{s.plos.map(p => <tr key={p.plo_id} className={p.n_evaluated ? '' : 'dim'}>
-              <td><b>{p.plo_code}</b></td><td className="clip">{p.description}</td><td>{p.n_plans}</td><td>{p.n_achieved ?? '—'}</td><td>{p.n_evaluated ?? '—'}</td>
-              <td>{fmtPct(p.achieved_pct)}</td><td>{(p.target_pct ?? p.plo_target)}%</td><td><Achieved ok={p.n_evaluated ? !!p.is_achieved : null} /></td>
-              <td>{p.n_evaluated ? <button className="btn sm" onClick={() => setEdit(p)}>Nhận xét</button> : null}</td></tr>)}</tbody></table>
+              <td className="nowrap"><b>{p.plo_code}</b></td><td className="text-cell">{p.description}</td><td className="num-c">{p.n_plans}</td><td className="num-c">{p.n_achieved ?? '—'}</td><td className="num-c">{p.n_evaluated ?? '—'}</td>
+              <td className="num-c">{fmtPct(p.achieved_pct)}</td><td className="num-c">{(p.target_pct ?? p.plo_target)}%</td><td className="c"><Achieved ok={p.n_evaluated ? !!p.is_achieved : null} /></td>
+              <td className="act">{p.n_evaluated ? <button className="btn sm" onClick={() => setEdit(p)}>Nhận xét</button> : null}</td></tr>)}</tbody></table>
+          </TableScroll>
         </Card>
       </>}
       {edit && <Narr plo={edit} year={year} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); sum.reload() }} />}

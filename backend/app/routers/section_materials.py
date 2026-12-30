@@ -1,6 +1,8 @@
+import hashlib
 from dataclasses import asdict
 from typing import Literal, Optional
 
+from fastapi.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -8,7 +10,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..deps import check_section_access, lecturer_only, require
 from ..models import SectionMaterial, User
-from ..services.rag import index, moodle_files, publish, relevance, search, sync
+from ..services.rag import convert, duplicate, index, ingest, moodle_files, publish, search, sync
 
 router = APIRouter(prefix="/api/class-sections", tags=["Học liệu (RAG)"])
 
@@ -58,7 +60,7 @@ def _run(db: Session, targets, fn) -> list[dict]:
 
 def _material(m: SectionMaterial) -> dict:
     return {"id": m.id, "source": m.source, "material_type": m.material_type, "title": m.title,
-            "title_custom": bool(m.title_custom), "file_name": m.file_name,
+            "title_custom": bool(m.title_custom), "file_name": m.file_name, "origin_name": m.origin_name,
             "content_hash": m.content_hash, "file_size": m.file_size, "moodle_cmid": m.moodle_cmid,
             "moodle_file_url": m.moodle_file_url, "status": m.status, "error": m.error, "n_pages": m.n_pages,
             "created_at": m.created_at, "indexed_at": m.indexed_at}
@@ -70,12 +72,12 @@ def list_materials(cs_id: int, db: Session = Depends(get_db), u: User = Depends(
     chosen = db.query(SectionMaterial).filter_by(class_section_id=cs_id).order_by(SectionMaterial.id).all()
     by_hash = {m.content_hash: m for m in chosen}
     files = moodle_files.list_course_files(db, int(cs.moodle_course_id)) if cs.moodle_course_id else []
-    rel = relevance.assess(db, cs_id)
+    dup = duplicate.duplicates(db, cs_id)
     return {"moodle_course_id": cs.moodle_course_id,
             "moodle_files": [{**f, "material_id": by_hash[f["content_hash"]].id if f["content_hash"] in by_hash else None,
                               "material_status": by_hash[f["content_hash"]].status if f["content_hash"] in by_hash else None}
                              for f in files],
-            "materials": [{**_material(m), "relevance": rel.get(m.id)} for m in chosen]}
+            "materials": [{**_material(m), "duplicate": dup.get(m.id)} for m in chosen]}
 
 
 @router.get("/{cs_id}/materials/search")
@@ -114,7 +116,8 @@ def pick_moodle_file(cs_id: int, body: MoodlePickIn, db: Session = Depends(get_d
     if not f:
         raise HTTPException(404, "Không tìm thấy tệp trong khóa học Moodle của lớp (hoặc tệp đang ẩn / giới hạn truy cập)")
     if not f["supported"]:
-        raise HTTPException(422, "Hiện mới nạp được tệp PDF – hãy xuất PowerPoint/Word sang PDF rồi tải lên Moodle")
+        raise HTTPException(422, "Tệp này không phải PDF nên chưa nạp được từ Moodle – hãy bấm \"Tải học liệu lên\" để hệ thống "
+                                 "tự đổi PowerPoint/Word sang PDF, hoặc xuất PDF rồi tải lên Moodle")
     m = db.query(SectionMaterial).filter_by(class_section_id=cs_id, content_hash=f["content_hash"]).first()
     if m and m.status != "excluded":
         raise HTTPException(409, "Tệp này đã là học liệu của lớp")
@@ -142,19 +145,6 @@ def reindex_material(cs_id: int, material_id: int, db: Session = Depends(get_db)
     m.status, m.error = "pending", None
     db.commit()
     index.enqueue(cs_id)
-    return _material(m)
-
-
-@router.post("/{cs_id}/materials/{material_id}/accept")
-def accept_material(cs_id: int, material_id: int, db: Session = Depends(get_db), u: User = Depends(lecturer_only)):
-    check_section_access(db, u, cs_id)
-    m = db.get(SectionMaterial, material_id)
-    if not m or m.class_section_id != cs_id:
-        raise HTTPException(404, "Không tìm thấy học liệu của lớp học phần này")
-    if m.status != "rejected":
-        raise HTTPException(409, "Học liệu này không ở trạng thái bị từ chối")
-    m.status, m.error = "ready", None
-    db.commit()
     return _material(m)
 
 
@@ -196,25 +186,70 @@ def update_material(cs_id: int, material_id: int, body: MaterialPatchIn, db: Ses
 @router.post("/{cs_id}/materials/upload")
 async def upload_material(cs_id: int, file: UploadFile = File(...), title: str = Form(""),
                           material_type: Literal["slide", "textbook", "reference"] = Form("slide"),
-                          class_section_ids: str = Form(""), week: int = Form(0),
+                          class_section_ids: str = Form(""), week: int = Form(0), confirm: bool = Form(False),
                           db: Session = Depends(get_db), u: User = Depends(lecturer_only)):
     ids = [int(x) for x in class_section_ids.replace(" ", "").split(",") if x.isdigit()]
     src, others = _targets(db, u, cs_id, ids)
     targets = [src] + others
     data = await file.read(index.MAX_BYTES + 1)
     name = (file.filename or "hoc_lieu.pdf").replace("\\", "/").rsplit("/", 1)[-1]
+    original, warning = None, None
+    if convert.is_office(name):
+        if len(data) > index.MAX_BYTES:
+            raise HTTPException(422, f"Tệp quá lớn (tối đa {index.MAX_BYTES // 1048576} MB)")
+        try:
+            pdf = await run_in_threadpool(convert.to_pdf, data, name)
+        except convert.ConvertError as ex:
+            raise HTTPException(422, str(ex))
+        original = (data, name, hashlib.sha1(data).hexdigest())
+        data, warning = pdf, convert.quality_note(pdf)
     try:
         publish.check_pdf(data)
     except publish.PublishError as ex:
         raise HTTPException(422, str(ex))
     try:
-        pages, _ = index.parse_isolated(data)
+        scanned = not ingest.has_text_layer(data)
+    except Exception as ex:
+        raise HTTPException(422, f"Không đọc được PDF (tệp có mật khẩu hoặc bị hỏng): {ex}") from ex
+    try:
+        if scanned:
+            raise index.MaterialError("PDF quét, không có lớp chữ")
+        _, passages = await run_in_threadpool(index.parse_isolated, data, target=index._child_text_only)
     except index.MaterialError:
-        pages = []
-    if pages and (reason := relevance.check_upload(db, cs_id, [p.text for p in pages])):
-        raise HTTPException(422, reason)
+        passages = []
+    by_page: dict[int, list[str]] = {}
+    for ps in passages:
+        if ps.body.strip():
+            by_page.setdefault(ps.page, []).append(f"{ps.title} {ps.body}")
+    texts = [" ".join(v) for v in by_page.values()]
+    sh = duplicate.shingles(texts) if texts else frozenset()
     ttl = (title.strip() or name.rsplit(".", 1)[0])[:255]
-    return {"results": _run(db, targets, lambda cs: publish.push_to_class(db, cs, data, name, ttl, material_type, max(0, week), u.id))}
+    if not confirm:
+        found = []
+        for cs in targets:
+            if sh and (hit := duplicate.find(db, cs.id, sh)):
+                found.append(f"Lớp {cs.section_code}: nội dung trùng {hit[1]:.0%} với học liệu \u201c{hit[0].title}\u201d đã có trong lớp "
+                             "(bản trùng không được dùng để gợi ý trang)")
+        if found:
+            return {"needs_confirm": True, "warnings": found, "results": []}
+
+    def push(cs):
+        if original is None:
+            out = publish.push_to_class(db, cs, data, name, ttl, material_type, max(0, week), u.id)
+        else:
+            odata, oname, ohash = original
+            out = publish.push_to_class(db, cs, data, convert.pdf_name(oname), ttl, material_type, max(0, week), u.id,
+                                        resource_name=ttl[:250 - len(convert.PDF_SUFFIX)] + convert.PDF_SUFFIX,
+                                        origin_name=oname, origin_hash=ohash)
+            try:
+                publish.push_original(cs, odata, oname, ttl, max(0, week))
+                out["note"] += " (đã đổi sang PDF, kèm tệp gốc)"
+            except publish.PublishError as ex:
+                out["note"] += f" (đã đổi sang PDF, nhưng chưa đăng được tệp gốc: {ex})"
+            if warning:
+                out["note"] += f". Lưu ý: {warning}"
+        return out
+    return {"results": _run(db, targets, push)}
 
 
 @router.post("/{cs_id}/materials/{material_id}/copy")

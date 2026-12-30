@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 export const ploLabel = c => (/^PLO/i.test(String(c || '')) ? c : `PLO ${c}`)
@@ -6,10 +6,20 @@ export const ploLabel = c => (/^PLO/i.test(String(c || '')) ? c : `PLO ${c}`)
 export function Card({ title, actions, children, className = '' }) {
   return (
     <section className={`card ${className}`}>
-      {(title || actions) && <header className="card-h"><h3>{title}</h3><div className="row gap">{actions}</div></header>}
+      {(title || actions) && <header className="card-h">
+        {title && <h3>{title}</h3>}
+        {actions && <div className="card-actions">{actions}</div>}
+      </header>}
       <div className="card-b">{children}</div>
     </section>
   )
+}
+
+export function TableScroll({ label, children }) {
+  return <>
+    <p className="table-scroll-hint muted small">Vuốt ngang để xem thêm cột</p>
+    <div className="table-wrap" role="region" aria-label={label} tabIndex={0}>{children}</div>
+  </>
 }
 
 export function Stat({ label, value, sub, tone }) {
@@ -17,6 +27,13 @@ export function Stat({ label, value, sub, tone }) {
 }
 
 export const Badge = ({ tone = 'gray', children }) => <span className={`badge ${tone}`}>{children}</span>
+
+export function publicationStatus({ publish_flag, moodle_results_state }) {
+  if (moodle_results_state === 'failed') return [publish_flag ? 'Công bố chưa đồng bộ' : 'Thu hồi chưa đồng bộ', 'red']
+  if (moodle_results_state === 'partial') return ['Moodle chỉ nhận một phần kết quả', 'amber']
+  if (moodle_results_state === 'synced') return publish_flag ? ['Moodle đã nhận công bố', 'green'] : ['Moodle đã nhận thu hồi', 'gray']
+  return publish_flag ? ['Công bố chưa được Moodle xác nhận', 'amber'] : ['Đang bảo lưu kết quả', 'gray']
+}
 
 export const Achieved = ({ ok }) => ok === null || ok === undefined
   ? <Badge>Chưa đo</Badge> : ok ? <Badge tone="green">Đạt</Badge> : <Badge tone="red">Không đạt</Badge>
@@ -27,20 +44,39 @@ export function Loading({ error, loading }) {
   return null
 }
 
-export function Modal({ title, onClose, children, wide, size }) {
+export function Modal({ title, onClose, children, wide, size, busy = false }) {
   const hid = useId()
-  useEffect(() => {
-    const onKey = e => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  const dialog = useRef(null)
+  useLayoutEffect(() => {
+    const node = dialog.current
+    const trigger = document.activeElement
+    node.showModal()
+    return () => {
+      node.close()
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true })
+    }
+  }, [])
+  const wrapTab = e => {
+    if (e.key !== 'Tab') return
+    const controls = [...e.currentTarget.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')]
+      .filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length)
+    const edge = e.shiftKey ? controls.at(0) : controls.at(-1)
+    if (edge && document.activeElement === edge) {
+      e.preventDefault()
+      const next = e.shiftKey ? controls.at(-1) : controls.at(0)
+      next.focus()
+    }
+  }
   return (
-    <div className="modal-bg" onMouseDown={onClose}>
-      <div className={`modal ${wide ? 'wide' : size || ''}`} role="dialog" aria-modal="true" aria-labelledby={hid} onMouseDown={e => e.stopPropagation()}>
-        <header className="card-h"><h3 id={hid}>{title}</h3><button className="btn ghost" aria-label="Đóng" autoFocus onClick={onClose}>✕</button></header>
+    <dialog ref={dialog} className="modal-bg" aria-labelledby={hid}
+      onCancel={e => { e.preventDefault(); e.stopPropagation(); if (!busy) onClose() }}
+      onKeyDown={wrapTab}
+      onMouseDown={e => { if (!busy && e.target === e.currentTarget) onClose() }}>
+      <div className={`modal ${wide ? 'wide' : size || ''}`}>
+        <header className="card-h"><h3 id={hid}>{title}</h3><button type="button" className="btn ghost" aria-label="Đóng" disabled={busy} onClick={onClose}>✕</button></header>
         <div className="card-b">{children}</div>
       </div>
-    </div>
+    </dialog>
   )
 }
 
@@ -72,13 +108,24 @@ export const useToast = () => useContext(ToastCtx)
 export function ActionButton({ onRun, children, className = 'btn', okMsg, disabled, title, confirm }) {
   const toast = useToast()
   const [busy, setBusy] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const run = async () => {
+    if (disabled || busy) return
+    setAsking(false)
+    setBusy(true)
+    try { const r = await onRun(); if (okMsg) toast(typeof okMsg === 'function' ? okMsg(r) : okMsg) }
+    catch (e) { toast(e.message, 'red') } finally { setBusy(false) }
+  }
+  if (asking) return (
+    <span className="confirm-inline" role="alertdialog" aria-label="Xác nhận">
+      <span className="small">{confirm}</span>{' '}
+      <button type="button" className={className} disabled={disabled || busy} onClick={run}>Xác nhận</button>{' '}
+      <button type="button" className="btn sm ghost" onClick={() => setAsking(false)}>Hủy</button>
+    </span>
+  )
   return (
-    <button type="button" className={className} disabled={busy || disabled} title={title} onClick={async () => {
-      if (confirm && !window.confirm(confirm)) return
-      setBusy(true)
-      try { const r = await onRun(); if (okMsg) toast(typeof okMsg === 'function' ? okMsg(r) : okMsg) }
-      catch (e) { toast(e.message, 'red') } finally { setBusy(false) }
-    }}>{busy ? 'Đang xử lý…' : children}</button>
+    <button type="button" className={className} disabled={busy || disabled} title={title}
+      onClick={() => confirm ? setAsking(true) : run()}>{busy ? 'Đang xử lý…' : children}</button>
   )
 }
 
@@ -112,9 +159,9 @@ export function Flow({ steps, extra }) {
 
 export const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase()
 
-export function CourseSelect({ courses, value, onChange, placeholder = '— chọn môn học —', allowEmpty = false, disabled }) {
-  const label = c => `${c.course_code} – ${c.course_name}`
-  const cur = (courses || []).find(c => String(c.id) === String(value))
+export function Combo({ items, value, onChange, code, text, placeholder, allowEmpty = false, disabled, noun }) {
+  const label = x => `${x[code]} – ${x[text]}`
+  const cur = (items || []).find(x => String(x.id) === String(value))
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const [hi, setHi] = useState(0)
@@ -130,29 +177,41 @@ export function CourseSelect({ courses, value, onChange, placeholder = '— ch�
     return () => { document.removeEventListener('mousedown', off); window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place) }
   }, [open])
   const words = fold(q).split(/\s+/).filter(Boolean)
-  const list = (courses || []).filter(c => { const t = fold(label(c)); return words.every(w => t.includes(w)) }).slice(0, 200)
-  const items = allowEmpty ? [null, ...list] : list
-  const pick = c => { onChange(c ? String(c.id) : ''); setOpen(false); setQ('') }
+  const exact = fold(q).trim()
+  const list = (items || []).filter(x => { const t = fold(`${label(x)} ${x.department || ''}`); return words.every(w => t.includes(w)) })
+    .sort((x, y) => (fold(y[code]) === exact) - (fold(x[code]) === exact)).slice(0, 200)
+  const rows = allowEmpty ? [null, ...list] : list
+  const pick = x => { onChange(x ? String(x.id) : ''); setOpen(false); setQ('') }
+  const settle = () => {
+    const hit = exact && (items || []).find(x => fold(x[code]) === exact)
+    if (hit) pick(hit); else { setOpen(false); setQ('') }
+  }
   const key = e => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setHi(h => Math.min(h + 1, items.length - 1)) }
+    if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setHi(h => Math.min(h + 1, rows.length - 1)) }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setHi(h => Math.max(h - 1, 0)) }
-    else if (e.key === 'Enter') { if (open && items.length) { e.preventDefault(); pick(items[hi]) } }
+    else if (e.key === 'Enter') { if (open && rows.length) { e.preventDefault(); pick(rows[hi]) } }
     else if (e.key === 'Escape') { if (open) { e.stopPropagation(); setOpen(false); setQ('') } }
   }
   return <div className="combo" ref={box}>
     <input role="combobox" aria-expanded={open} aria-autocomplete="list" disabled={disabled}
       value={open ? q : cur ? label(cur) : ''} placeholder={cur ? label(cur) : placeholder}
-      onFocus={() => { setOpen(true); setQ(''); setHi(0) }} onClick={() => setOpen(true)}
+      onFocus={() => { setOpen(true); setQ(''); setHi(0) }} onClick={() => setOpen(true)} onBlur={settle}
       onChange={e => { setQ(e.target.value); setOpen(true); setHi(0) }} onKeyDown={key} />
     {open && pos && <ul className="combo-list" role="listbox" style={pos}>
-      {items.map((c, i) => <li key={c ? c.id : '_'} role="option" aria-selected={c ? String(c.id) === String(value) : !value}
-        className={`${i === hi ? 'hi' : ''} ${c && String(c.id) === String(value) ? 'sel' : ''}`}
-        onMouseEnter={() => setHi(i)} onMouseDown={e => { e.preventDefault(); pick(c) }}>
-        {c ? <><b>{c.course_code}</b> – {c.course_name}</> : <span className="muted">{placeholder}</span>}</li>)}
-      {!list.length && <li className="muted empty">Không có học phần khớp "{q}"</li>}
+      {rows.map((x, i) => <li key={x ? x.id : '_'} role="option" aria-selected={x ? String(x.id) === String(value) : !value}
+        className={`${i === hi ? 'hi' : ''} ${x && String(x.id) === String(value) ? 'sel' : ''}`}
+        onMouseEnter={() => setHi(i)} onMouseDown={e => { e.preventDefault(); pick(x) }}>
+        {x ? <><b>{x[code]}</b> – {x[text]}</> : <span className="muted">{placeholder}</span>}</li>)}
+      {!list.length && <li className="muted empty">Không có {noun} khớp "{q}"</li>}
     </ul>}
   </div>
 }
+
+export const CourseSelect = ({ courses, placeholder = '— chọn môn học —', ...p }) =>
+  <Combo {...p} items={courses} code="course_code" text="course_name" placeholder={placeholder} noun="học phần" />
+
+export const LecturerSelect = ({ lecturers, placeholder = '— gõ mã hoặc tên giảng viên —', ...p }) =>
+  <Combo {...p} items={lecturers} code="lecturer_code" text="full_name" placeholder={placeholder} noun="giảng viên" />
 
 export function Tabs({ tabs, value, onChange }) {
   return <div className="tabs" role="tablist">{tabs.filter(Boolean).map(([k, l, dis]) =>

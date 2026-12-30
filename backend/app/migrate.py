@@ -1,6 +1,12 @@
+import logging
+
 from sqlalchemy import text
 
+from .config import settings
 from .database import engine
+
+
+log = logging.getLogger(__name__)
 
 
 def _col(c, table, col):
@@ -16,6 +22,11 @@ def _ddl(name: str) -> str:
 
 
 NEW_COLUMNS = [
+    ("course_syllabi", "clo_scope", "JSON NULL"),
+    ("class_sections", "process_grade_weights", "JSON NULL"),
+    ("exam_attempts", "is_makeup", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("exam_attempts", "grading_note", "VARCHAR(500) NULL"),
+    ("students", "program_id", "INT NULL COMMENT 'CTĐT áp dụng cho sinh viên (NULL = chưa gán, được tính cho mọi CTĐT)'"),
     ("programs", "name_en", "VARCHAR(255) NULL COMMENT 'Tên CTĐT tiếng Anh'"),
     ("programs", "faculty", "VARCHAR(150) NULL COMMENT 'Khoa quản lý'"),
     ("programs", "major_code", "VARCHAR(20) NULL COMMENT 'Mã ngành, VD 7480201'"),
@@ -29,12 +40,18 @@ NEW_COLUMNS = [
     ("courses", "credits_theory", "TINYINT NULL COMMENT 'Số tín chỉ lý thuyết'"),
     ("courses", "credits_practice", "TINYINT NULL COMMENT 'Số tín chỉ thí nghiệm/thực hành/thực tập'"),
     ("courses", "course_structure", "VARCHAR(30) NULL COMMENT 'Cấu trúc học phần, VD 3(2:1:6)'"),
+    ("courses", "rag_synonyms", "TEXT NULL"),
     ("courses", "prerequisites", "VARCHAR(255) NULL COMMENT 'Mã học phần trước, tiên quyết'"),
     ("courses", "description", "TEXT NULL COMMENT 'Mô tả vắn tắt học phần (đề cương)'"),
+    ("courses", "managing_unit", "VARCHAR(150) NOT NULL DEFAULT 'Khoa Công nghệ Thông tin' COMMENT 'Đơn vị quản lý học phần (khác Khoa CNTT = học phần do đơn vị khác phụ trách)'"),
     ("program_courses", "semester_no", "TINYINT NULL COMMENT 'Học kỳ trong kế hoạch giảng dạy (1–8)'"),
     ("program_courses", "knowledge_block", "VARCHAR(150) NULL COMMENT 'Khối kiến thức, VD Kiến thức cơ sở ngành'"),
     ("program_courses", "is_elective", "BOOLEAN NOT NULL DEFAULT FALSE COMMENT '1 = học phần tự chọn'"),
     ("pi_courses", "level", "VARCHAR(2) NULL COMMENT 'Mức đáp ứng của học phần với PI: I, R, M hoặc trình độ 1–6 (Phụ lục II)'"),
+    ("exams", "moodle_results_state", "VARCHAR(10) NULL AFTER publish_flag"),
+    ("exams", "review_mode", "VARCHAR(10) NOT NULL DEFAULT 'full' COMMENT 'Sau khi làm xong SV được xem: full = đủ (đúng/sai, đáp án, lời giải); result = điểm và đúng/sai; score = chỉ điểm' AFTER publish_flag"),
+    ("exams", "quiz_timeopen", "BIGINT NULL COMMENT 'Giờ mở Quiz trên Moodle (unix, NULL = không giới hạn)' AFTER review_mode"),
+    ("exams", "quiz_timeclose", "BIGINT NULL COMMENT 'Giờ đóng Quiz trên Moodle (unix, NULL = không đóng)' AFTER quiz_timeopen"),
     ("exams", "counts_for_clo", "BOOLEAN NOT NULL DEFAULT TRUE COMMENT '1 = dùng làm minh chứng tổng hợp CLO của lớp (gộp các bài được chọn)' AFTER last_synced_at"),
     ("exams", "parent_exam_id", "INT NULL COMMENT 'Bài phụ đạo: bài KT gốc' AFTER counts_for_clo"),
     ("exams", "target_students", "TEXT NULL COMMENT 'Bài phụ đạo: MSSV các SV được giao (cách nhau dấu phẩy)' AFTER parent_exam_id"),
@@ -57,11 +74,11 @@ NEW_COLUMNS = [
 NEW_TABLES = ("question_moodle_links", "course_syllabi", "syllabus_references", "syllabus_assessments", "syllabus_assessment_clos", "outline_clos",
               "scan_sheets", "improvement_actions", "rubrics", "rubric_criteria", "rubric_levels", "exam_rubrics",
               "exam_rubric_items", "rubric_grades", "section_materials", "material_pages", "material_passages",
-              "material_explanations")
+              "material_explanations", "material_page_reviews", "lecturer_programs", "data_migrations")
 
 NEW_CHECKS = [
     ("question_bank", "ck_qb_type", "question_type IN ('multichoice','manual')", "manual"),
-    ("exams", "ck_exam_type", "exam_type IN ('online','paper','manual')", "manual"),
+    ("exams", "ck_exam_type", "exam_type IN ('online','paper','manual','unassigned')", "unassigned"),
     ("exam_attempts", "ck_att_source", "source IN ('moodle','paper','scan','manual')", "scan"),
     ("item_level_results", "ck_ilr_status", "response_status IN ('answered','blank','absent','graded')", "graded"),
     ("item_level_results", "ck_ilr_consistency",
@@ -99,6 +116,12 @@ def _upgrade_new_tables(c, done: list) -> None:
         if not c.execute(text("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=:t"), {"t": t}).scalar():
             c.execute(text(_ddl(t)))
             done.append(f"bảng {t}")
+            if t == "lecturer_programs":
+                n = c.execute(text("""INSERT IGNORE INTO lecturer_programs (lecturer_id, program_id)
+                                      SELECT DISTINCT pap.lecturer_id, plo.program_id FROM pi_assessment_plans pap
+                                      JOIN performance_indicators pi ON pi.id = pap.pi_id JOIN plos plo ON plo.id = pi.plo_id
+                                      WHERE pap.lecturer_id IS NOT NULL""")).rowcount
+                done.append(f"lecturer_programs: gắn {n} giảng viên vào CTĐT theo kế hoạch đo PI hiện có")
     cur = _check_clause(c, "section_materials", "ck_sm_status")
     if cur is not None and "rejected" not in cur:
         c.execute(text("ALTER TABLE section_materials DROP CONSTRAINT ck_sm_status"))
@@ -115,10 +138,23 @@ def _upgrade_new_tables(c, done: list) -> None:
         c.execute(text("ALTER TABLE section_materials ADD COLUMN title_custom TINYINT(1) NOT NULL DEFAULT 0 "
                        "COMMENT '1 = GV tự đặt tên – đồng bộ không ghi đè bằng tên hoạt động Moodle' AFTER title"))
         done.append("section_materials.title_custom")
+    if _col(c, "section_materials", "origin_name") is None:
+        c.execute(text("ALTER TABLE section_materials ADD COLUMN origin_name VARCHAR(255) NULL "
+                       "COMMENT 'Tên tệp gốc (PowerPoint/Word…) khi học liệu này là bản PDF do hệ thống đổi ra' AFTER title_custom"))
+        done.append("section_materials.origin_name")
+    if _col(c, "section_materials", "origin_hash") is None:
+        c.execute(text("ALTER TABLE section_materials ADD COLUMN origin_hash CHAR(40) NULL "
+                       "COMMENT 'SHA-1 của tệp gốc – chống đăng lại cùng một tệp Office (bản PDF đổi ra khác nhau mỗi lần)' AFTER origin_name"))
+        done.append("section_materials.origin_hash")
     if _col(c, "section_materials", "claimed_at") is None:
         c.execute(text("ALTER TABLE section_materials ADD COLUMN claimed_at DATETIME NULL "
                        "COMMENT 'Thời điểm bắt đầu nạp (status indexing) – quá hạn thì coi như bỏ dở, nạp lại' AFTER indexed_at"))
         done.append("section_materials.claimed_at")
+    restored = c.execute(text("""UPDATE section_materials
+        SET status = CASE WHEN n_pages > 0 THEN 'ready' ELSE 'pending' END, error = NULL, claimed_at = NULL
+        WHERE status = 'rejected'""")).rowcount
+    if restored:
+        done.append(f"Khôi phục {restored} học liệu bị chặn theo chủ đề")
     for table, col, ddl in (
             ("section_materials", "embed_model", "VARCHAR(120) NULL COMMENT 'Model đã tính vector các đoạn (NULL = chưa "
              "tính; đổi model thì tính lại)' AFTER claimed_at"),
@@ -129,6 +165,16 @@ def _upgrade_new_tables(c, done: list) -> None:
         if _col(c, table, col) is None:
             c.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}"))
             done.append(f"{table}.{col}")
+
+
+def _retire_legacy_program(c, done: list) -> None:
+    pid = c.execute(text("SELECT id FROM programs WHERE code='KTDL'")).scalar()
+    if not pid or not c.execute(text("SELECT 1 FROM programs WHERE code='KTDL-2026'")).scalar():
+        return
+    c.execute(text("""DELETE m FROM clo_pi_mapping m JOIN performance_indicators pi ON pi.id=m.pi_id
+                       JOIN plos p ON p.id=pi.plo_id WHERE p.program_id=:p"""), {"p": pid})
+    c.execute(text("DELETE FROM programs WHERE id=:p"), {"p": pid})
+    done.append("bỏ CTĐT KTDL cũ (giữ KTDL-2026)")
 
 
 def _upgrade_fk_gaps(c, done: list) -> None:
@@ -153,6 +199,14 @@ def _upgrade_v3(c, done: list) -> None:
         if _col(c, table, col) is None:
             c.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}"))
             done.append(f"{table}.{col}")
+    if not c.execute(text("""SELECT 1 FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE()
+                             AND TABLE_NAME='students' AND CONSTRAINT_NAME='fk_student_program'""")).scalar():
+        c.execute(text("ALTER TABLE students ADD CONSTRAINT fk_student_program FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE SET NULL"))
+        done.append("students.fk_student_program")
+    if _col(c, "exams", "hide_answers") is not None:
+        c.execute(text("UPDATE exams SET review_mode='score' WHERE hide_answers=1"))
+        c.execute(text("ALTER TABLE exams DROP COLUMN hide_answers"))
+        done.append("exams.hide_answers -> review_mode")
     if not c.execute(text("""SELECT 1 FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE()
                              AND TABLE_NAME='exams' AND CONSTRAINT_NAME='fk_exam_parent'""")).scalar():
         c.execute(text("ALTER TABLE exams ADD CONSTRAINT fk_exam_parent FOREIGN KEY (parent_exam_id) REFERENCES exams(id) ON DELETE SET NULL"))
@@ -211,6 +265,25 @@ def upgrade_schema() -> list[str]:
     with engine.begin() as c:
         if not c.execute(text("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='exams'")).scalar():
             return done
+        for column, definition in (
+            ("contact_email", "VARCHAR(150) NULL"),
+            ("account_issued_by", "INT NULL, ADD CONSTRAINT fk_lecturer_issuer FOREIGN KEY (account_issued_by) REFERENCES users(id) ON DELETE SET NULL"),
+            ("moodle_identity_verified", "BOOLEAN NULL"),
+        ):
+            if _col(c, "lecturers", column) is None:
+                c.execute(text(f"ALTER TABLE lecturers ADD COLUMN {column} {definition}"))
+                done.append(f"lecturers.{column}")
+        retired = c.execute(text("UPDATE users SET is_active=0 WHERE role='department_head' AND is_active=1")).rowcount
+        if retired:
+            done.append(f"khóa {retired} tài khoản thuộc vai trò cũ")
+        if _col(c, "users", "moodle_username") is None:
+            c.execute(text("ALTER TABLE users ADD COLUMN moodle_username VARCHAR(50) NULL, "
+                           "ADD CONSTRAINT uq_users_moodle_username UNIQUE (moodle_username)"))
+            done.append("users.moodle_username")
+        for table in ("clos", "clo_pi_mapping"):
+            if _col(c, table, "source_reference") is None:
+                c.execute(text(f"ALTER TABLE {table} ADD COLUMN source_reference VARCHAR(500) NULL"))
+                done.append(f"{table}.source_reference")
         if _col(c, "question_bank", "bloom_level_id") == "NO":
             c.execute(text("ALTER TABLE question_bank MODIFY bloom_level_id TINYINT NULL COMMENT 'NULL = chưa gán (câu nhập hàng loạt)'"))
             done.append("question_bank.bloom_level_id NULL")
@@ -265,7 +338,64 @@ def upgrade_schema() -> list[str]:
         need_attt = not c.execute(text("SELECT 1 FROM programs WHERE code = 'ATTT-2026'")).scalar()
     if need_attt and load_ctdt_2026("05_ctdt_attt_2026.sql"):
         done.append("nạp CTĐT An toàn thông tin 2026")
+    with engine.begin() as c:
+        need_vn = bool(c.execute(text("SELECT 1 FROM programs WHERE code = 'CNTT-2026'")).scalar()) and \
+            not c.execute(text("SELECT 1 FROM programs WHERE code = 'CNTT-VN-2026'")).scalar()
+    if need_vn and load_ctdt_2026("07_ctdt_cntt_viet_nhat_2026.sql"):
+        done.append("nạp CTĐT Công nghệ thông tin (hệ Việt – Nhật) 2026")
+    with engine.begin() as c:
+        need_clo = bool(c.execute(text("SELECT 1 FROM courses WHERE course_code = 'INPR130285'")).scalar()) and \
+            not c.execute(text("SELECT 1 FROM clos k JOIN courses co ON co.id = k.course_id WHERE co.course_code = 'INPR130285'")).scalar()
+    if need_clo and load_ctdt_2026("08_clo_tu_de_cuong.sql"):
+        done.append("nạp CLO và ánh xạ CLO–PI theo đề cương chi tiết")
+    with engine.begin() as c:
+        need_fix = c.execute(text("""SELECT 1 FROM courses co WHERE co.course_code='IOTS431780'
+                                  AND EXISTS (SELECT 1 FROM programs WHERE code='ATTT-2026')
+                                  AND NOT EXISTS (SELECT 1 FROM pi_courses pc JOIN performance_indicators pi ON pi.id=pc.pi_id
+                                                  JOIN plos pl ON pl.id=pi.plo_id JOIN programs p ON p.id=pl.program_id
+                                                  WHERE p.code='ATTT-2026' AND pc.course_id=co.id)""")).scalar()
+    if need_fix and load_ctdt_2026("06_attt_dieu_chinh_theo_bm3.sql"):
+        done.append("điều chỉnh ánh xạ học phần – PI của ATTT 2026 theo BM3")
+    with engine.begin() as c:
+        from .services.clo_pi_approved import MIGRATION, seed_approved_links
+        from .services.clo_sources import seed_clos
+        from .services.units import classify_courses, seed_measurement_plans
+        added, corrected = seed_clos(c)
+        if added or corrected:
+            done.append(f"đối chiếu đề cương: bổ sung {added} CLO, nối lại {corrected} mô tả CLO bị cắt")
+        linked, missing = seed_approved_links(c)
+        if linked:
+            done.append(f"nạp hoặc hiệu chỉnh {linked} ánh xạ CLO–PI đã chốt")
+        if missing:
+            log.warning("%s còn %s liên kết thiếu CLO hoặc PI học phần, sẽ thử lại ở lần nâng cấp sau", MIGRATION, missing)
+        n = classify_courses(c)
+        m = seed_measurement_plans(c)
+        if m:
+            done.append(f"nạp kế hoạch đo lường PLO năm học 2024-2025 cho {m} PLO của CTĐT 2026")
+        if n:
+            done.append(f"phân loại đơn vị quản lý cho {n} học phần")
+        _retire_legacy_program(c, done)
+    _refresh_pi_results(done)
     return done
+
+
+def _refresh_pi_results(done: list) -> None:
+    from .database import SessionLocal
+    from .services import results
+    snap = "SELECT plan_id, n_evaluated, n_achieved FROM pi_results ORDER BY plan_id"
+    with engine.connect() as c:
+        before = [tuple(r) for r in c.execute(text(snap))]
+        if not c.execute(text("SELECT 1 FROM pi_assessment_plans LIMIT 1")).scalar():
+            return
+    db = SessionLocal()
+    try:
+        results.recompute_pi_plans(db)
+    finally:
+        db.close()
+    with engine.connect() as c:
+        after = [tuple(r) for r in c.execute(text(snap))]
+    if before != after:
+        done.append("tính lại kết quả PI/PLO theo công thức từng sinh viên")
 
 
 def run() -> None:
@@ -275,6 +405,8 @@ def run() -> None:
         if done:
             print("Đã nâng cấp CSDL:", "; ".join(done))
     except Exception as ex:
+        if settings.app_env == "production":
+            raise
         print("Bỏ qua nâng cấp CSDL:", ex)
         return
     try:

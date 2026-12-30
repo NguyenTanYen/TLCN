@@ -1,29 +1,37 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Badge, Card, Loading, Stat } from '../components/ui'
+import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
+import { Badge, Card, Loading, Stat, publicationStatus } from '../components/ui'
 import { RadarChart } from '../components/ChartKit'
 import { useApi } from '../hooks'
 
 const RES = { correct: ['Đúng', 'ans-ok', '✓'], wrong: ['Sai', 'ans-bad', '✗'], blank: ['Bỏ trống', 'ans-blank', '–'] }
 
 export default function StudentProfile() {
-  const { cs, sid } = useParams()
+  const { id: cs, sid } = useParams()
+  const { studentOrigin } = useOutletContext()
   const [sp, setSp] = useSearchParams()
+  const { state } = useLocation()
   const nav = useNavigate()
-  const section = useApi('/api/class-sections').data?.find(x => String(x.id) === cs)
   const { data: d, ...st } = useApi(`/api/class-sections/${cs}/students/${sid}/profile`)
-  if (!d) return <Loading {...st} />
+  const back = <Link className="btn" to={`/sections/${cs}?tab=students&student=${sid}`}
+    onClick={event => {
+      if (!state?.fromStudentList || !studentOrigin || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      event.preventDefault()
+      nav(-1)
+    }}>← Về danh sách sinh viên</Link>
+  if (!d) return <><div className="section-profile-back">{back}</div><Loading {...st} /></>
   const s = d.student
   const exams = d.exams
   const cur = exams.find(e => String(e.id) === sp.get('exam')) || exams[exams.length - 1]
-  const go = id => nav(`/sections/${cs}/students/${id}${cur ? `?exam=${cur.id}` : ''}`)
+  const go = id => nav(`/sections/${cs}/students/${id}${cur ? `?exam=${cur.id}` : ''}`, { replace: !!state?.fromStudentList, state })
+  const selectExam = id => setSp({ exam: id }, { replace: !!state?.fromStudentList, state })
 
   return (
     <>
-      <div className="page-h">
-        <div><div className="crumb"><Link to="/courses">Lớp học phần</Link> / <Link to={`/sections/${cs}`}>{section?.section_code}</Link> / <Link to={`/sections/${cs}/stats${cur ? `?exam=${cur.id}` : ''}`}>Thống kê lớp</Link> / {s.student_code}</div>
-          <h1>{s.full_name}</h1>
-          <p className="muted">MSSV {s.student_code} · lớp {s.class_name || '—'} · {section?.course_code} – {section?.course_name}
+      <div className="section-profile-back">{back}</div>
+      <div className="section-panel-heading">
+        <div><h2>{s.full_name}</h2>
+          <p className="muted">MSSV {s.student_code}{s.class_name && ` · Lớp ${s.class_name}`}
             {s.status !== 'active' && <> · <Badge tone="amber">Đã rút học phần</Badge></>}</p></div>
         <div className="nav-sv">
           <button className="btn" disabled={!d.prev_id} onClick={() => go(d.prev_id)}>← SV trước</button>
@@ -36,7 +44,7 @@ export default function StudentProfile() {
         <div className="grid2">
           <Card title="Điểm các bài kiểm tra">
             <table className="tbl"><thead><tr><th>Bài kiểm tra</th><th className="num-c">Điểm</th><th className="num-c">TB lớp</th><th className="num-c">Xếp hạng</th></tr></thead>
-              <tbody>{exams.map(x => <tr key={x.id} className={`click ${x.id === cur.id ? 'sel' : ''}`} onClick={() => setSp({ exam: x.id })}><td><b>{x.exam_title}</b></td>
+              <tbody>{exams.map(x => <tr key={x.id} className={`click ${x.id === cur.id ? 'sel' : ''}`} onClick={() => selectExam(x.id)}><td><b>{x.exam_title}</b></td>
                 {x.status === 'finished' ? <><td className="num-c"><b>{x.score}</b> / {x.max_score}</td><td className="num-c">{x.class_mean}</td><td className="num-c">{x.rank}/{x.n_finished}</td></>
                   : <td colSpan={3} className="muted">Vắng thi</td>}</tr>)}</tbody></table>
           </Card>
@@ -49,7 +57,7 @@ export default function StudentProfile() {
           </Card>
         </div>
         <div className="row gap wrap mb"><b>Chi tiết theo bài kiểm tra:</b>
-          {exams.map(x => <button key={x.id} className={`chip ${x.id === cur.id ? 'on' : ''}`} onClick={() => setSp({ exam: x.id })}>{x.exam_title}</button>)}
+          {exams.map(x => <button key={x.id} className={`chip ${x.id === cur.id ? 'on' : ''}`} onClick={() => selectExam(x.id)}>{x.exam_title}</button>)}
         </div>
         <ExamBlock e={cur} />
       </>}
@@ -72,8 +80,9 @@ function ExamBlock({ e }) {
         <Stat label="Điểm" value={`${e.score} / ${e.max_score}`} sub={`TB lớp ${e.class_mean}`} tone={e.score >= e.max_score / 2 ? 'green' : 'red'} />
         <Stat label="Xếp hạng trong lớp" value={`${e.rank}/${e.n_finished}`} sub="theo điểm, SV dự thi" />
         <Stat label="Trả lời" value={`${cnt('correct')} đúng`} sub={`${cnt('wrong')} sai · ${cnt('blank')} bỏ trống`} />
-        <Stat label="Hiển thị cho SV trên Moodle" value={e.publish_flag ? 'Đã công bố' : 'Đang bảo lưu'} sub={e.source === 'paper' ? 'bài làm trên giấy' : 'bài làm Moodle'} tone={e.publish_flag ? 'green' : ''} />
+        <Stat label="Trạng thái công bố của bài" value={publicationStatus(e)[0]} sub={e.source === 'paper' || e.source === 'scan' ? 'bài làm trên giấy' : 'bài làm Moodle'} tone={publicationStatus(e)[1]} />
       </div>
+      {e.review?.length > 0 && <PaperReview e={e} />}
       <Mesh e={e} byChap={byChap} />
       <Readings e={e} />
       <div className="grid2">
@@ -96,29 +105,63 @@ function ExamBlock({ e }) {
       <details className="more"><summary>Xem chi tiết từng câu trả lời</summary>
       <Card title="Chi tiết từng câu trả lời" actions={[['all', `Tất cả (${e.answers.length})`], ['wrong', `Sai (${cnt('wrong')})`], ['blank', `Bỏ trống (${cnt('blank')})`], ['correct', `Đúng (${cnt('correct')})`]].map(([k, l]) =>
         <button key={k} className={`chip ${filter === k ? 'on' : ''}`} onClick={() => setFilter(k)}>{l}</button>)}>
-        <table className="tbl"><thead><tr><th>#</th><th>Câu hỏi</th><th>Chương</th><th>Mức độ</th><th>SV chọn</th><th>Đáp án</th><th>Kết quả</th><th>Điểm</th><th>Tỷ lệ lớp đúng</th></tr></thead>
+        <table className="tbl rv"><thead><tr><th>#</th><th>Câu hỏi</th><th>Chương</th><th>Mức độ</th><th>SV chọn</th><th>Đáp án</th><th>Kết quả</th><th>Điểm</th><th>Tỷ lệ lớp đúng</th></tr></thead>
           <tbody>{ans.map(a => { const [t, cls, ic] = RES[a.result]; return <tr key={a.question_id}>
-            <td>{a.order_index}</td><td className="clip" title={a.content}>{a.content}</td><td>{a.chapter || '—'}</td><td>{a.bloom}</td>
+            <td>{a.order_index}</td><td className="qcell"><div className="qtext">{a.content}</div><OptList options={a.options} correct={a.correct} chosen={a.chosen} /></td><td>{a.chapter || '—'}</td><td>{a.bloom}</td>
             <td>{a.chosen || '—'}</td><td>{a.correct}</td><td className={cls}>{ic} {t}</td><td>{a.score_earned}/{a.points}</td>
             <td>{a.p_value === null ? '—' : `${Math.round(a.p_value * 100)}%`}</td></tr> })}</tbody></table>
-        {e.source === 'paper' && <p className="muted small mt">Bài trên giấy: nhãn phương án là nhãn gốc trong ngân hàng câu hỏi (đã quy đổi từ mã đề).</p>}
+        {e.source === 'scan' && e.version && <p className="muted small mt">Số câu và nhãn A, B, C, D theo đề mã {e.version} của sinh viên này.</p>}
       </Card>
       </details>
     </>
   )
 }
 
+function OptList({ options, correct, chosen }) {
+  if (!options?.length) return null
+  return <ul className="opts">{options.map(o => <li key={o.label} className={o.label === correct ? 'ans-ok' : o.label === chosen ? 'ans-bad' : ''}>
+    {o.label}. {o.text}{o.label === correct ? ' ✓' : ''}{o.label === chosen ? ' (SV chọn)' : ''}</li>)}</ul>
+}
+
+function PaperReview({ e }) {
+  const [zoom, setZoom] = useState(false)
+  const [filter, setFilter] = useState('all')
+  const cnt = r => e.review.filter(q => q.result === r).length
+  const list = e.review.filter(q => filter === 'all' || q.result === filter)
+  return (
+    <Card title={`Phiếu bài làm – mã đề ${e.version}`} actions={[['all', `Tất cả (${e.review.length})`], ['wrong', `Sai (${cnt('wrong')})`], ['blank', `Bỏ trống (${cnt('blank')})`], ['correct', `Đúng (${cnt('correct')})`]].map(([k, l]) =>
+      <button key={k} className={`chip ${filter === k ? 'on' : ''}`} onClick={() => setFilter(k)}>{l}</button>)}>
+      <div className="paper-review">
+        {e.scan && <div className="paper-scan">
+          <img src={e.scan} alt={`Phiếu trả lời của ${e.version}`} onClick={() => setZoom(true)} />
+          <p className="muted small">Ảnh phiếu đã quét lưu trên hệ thống. Bấm vào ảnh để phóng to. Giảng viên có thể sửa đáp án ở bước "In đề & chấm phiếu".</p>
+        </div>}
+        <div className="paper-qs">
+          <table className="tbl rv"><thead><tr><th>Câu</th><th>Nội dung</th><th>SV chọn</th><th>Đáp án đúng</th><th>Kết quả</th></tr></thead>
+            <tbody>{list.map(q => { const [t, cls, ic] = RES[q.result]; return <tr key={q.no} className={q.result === 'wrong' ? 'row-wrong' : ''}>
+              <td><b>{q.no}</b></td>
+              <td><div className="qtext">{q.text}</div>
+                <OptList options={q.options} correct={q.correct} chosen={q.chosen} /></td>
+              <td>{q.chosen || '—'}</td><td>{q.correct}</td><td className={cls}>{ic} {t}</td></tr> })}</tbody></table>
+          <p className="muted small mt">Nhãn A, B, C, D theo đúng thứ tự phương án in trên đề mã {e.version}.</p>
+        </div>
+      </div>
+      {zoom && <div className="lightbox" onClick={() => setZoom(false)}><img src={e.scan} alt="Phiếu trả lời" /></div>}
+    </Card>
+  )
+}
+
 function Mesh({ e, byChap }) {
   const [by, setBy] = useState('clo')
   const clos = e.clos || []
-  const useClo = by === 'clo' && clos.length > 0
+  const useClo = by === 'clo' && clos.length >= 3
   const labels = useClo ? clos.map(c => c.code) : byChap.map(c => c.name)
   const mine = useClo ? clos.map(c => c.pct) : byChap.map(c => c.pct)
   const avg = useClo ? clos.map(c => c.class_avg ?? 0) : null
   const thr = useClo ? clos.map(c => c.threshold) : null
   return (
     <Card title="Biểu đồ mạng nhện (radar): sinh viên mạnh – yếu ở đâu" actions={[['clo', 'Theo CLO'], ['chap', 'Theo chương']].map(([k, l]) =>
-      <button key={k} className={`chip ${(by === k || (k === 'chap' && !clos.length)) ? 'on' : ''}`} onClick={() => setBy(k)}>{l}</button>)}>
+      <button key={k} className={`chip ${((k === 'clo') === useClo) ? 'on' : ''}`} onClick={() => setBy(k)}>{l}</button>)}>
       {labels.length < 3 ? <p className="muted">Cần ít nhất 3 {useClo ? 'CLO' : 'chương'} để vẽ biểu đồ mạng nhện.</p> : <div className="grid2">
         <RadarChart labels={labels} mine={mine} avg={avg} threshold={thr} mineName="Sinh viên này" />
         <div>

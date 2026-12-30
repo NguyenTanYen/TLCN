@@ -73,7 +73,7 @@ def gradebook(db: Session, exam: Exam) -> dict:
                                UNION SELECT s.id, s.student_code, s.full_name, 'active' FROM exam_attempts a JOIN students s ON s.id=a.student_id
                                WHERE a.exam_id=:e AND s.id NOT IN (SELECT student_id FROM enrollments WHERE class_section_id=:cs)
                                ORDER BY 2"""), {"cs": exam.class_section_id, "e": exam.id}).mappings().all()
-    att = {r["student_id"]: r for r in db.execute(text("SELECT id, student_id, status, total_score FROM exam_attempts WHERE exam_id=:e"),
+    att = {r["student_id"]: r for r in db.execute(text("SELECT student_id, status, total_score, grading_note FROM exam_attempts WHERE exam_id=:e"),
                                                     {"e": exam.id}).mappings()}
     sc = {}
     for r in db.execute(text("""SELECT a.student_id, r.question_id, r.score_earned, r.response_status FROM item_level_results r
@@ -85,12 +85,13 @@ def gradebook(db: Session, exam: Exam) -> dict:
         out.append({"student_id": s["id"], "student_code": s["student_code"], "full_name": s["full_name"],
                     "dropped": s["enroll_status"] == "dropped",
                     "status": a["status"] if a else None, "total": float(a["total_score"]) if a else None,
+                    "grading_note": a["grading_note"] if a else None,
                     "scores": {str(k): v for k, v in sc.get(s["id"], {}).items()}})
     return {"exam_id": exam.id, "items": items, "raw_max": round(sum(i["points"] for i in items), 2),
             "max_score": float(exam.max_score), "students": out}
 
 
-def save_grades(db: Session, exam: Exam, rows: list[dict]) -> dict:
+def save_grades(db: Session, exam: Exam, rows: list[dict], *, commit=True) -> dict:
     items = {i["question_id"]: i for i in items_of(db, exam.id)}
     if not items:
         raise GradeError("Bài kiểm tra chưa có câu/ý để nhập điểm")
@@ -103,21 +104,29 @@ def save_grades(db: Session, exam: Exam, rows: list[dict]) -> dict:
             if v is not None and not (0 <= v <= items[qid]["points"] + 1e-9):
                 code = db.execute(text("SELECT student_code FROM students WHERE id=:s"), {"s": sid}).scalar()
                 raise GradeError(f"SV {code}: điểm {v:g} của \"{items[qid]['title']}\" phải trong khoảng 0 – {items[qid]['points']:g}")
-        old = db.execute(text("SELECT id FROM exam_attempts WHERE exam_id=:e AND student_id=:s"), {"e": exam.id, "s": sid}).scalar()
+        old = db.execute(text("""SELECT id, status, is_makeup, grading_note FROM exam_attempts
+                                 WHERE exam_id=:e AND student_id=:s FOR UPDATE"""), {"e": exam.id, "s": sid}).mappings().first()
+        if r.get("expected_status") and (not old or old["status"] != r["expected_status"]):
+            raise GradeError("Trạng thái của sinh viên đã thay đổi. Hãy tải lại bảng điểm trước khi lưu")
+        note = r.get("grading_note", old["grading_note"] if old else None)
+        note = _nfc(note) or None
+        if r.get("is_makeup") and (not old or not (old["status"] == "absent" or old["is_makeup"])):
+            raise GradeError("Chỉ nhập điểm làm bù cho sinh viên đang vắng hoặc đã có điểm làm bù")
+        makeup = bool(r.get("is_makeup") or (old and old["is_makeup"]))
         if old:
-            db.execute(text("DELETE FROM exam_attempts WHERE id=:a"), {"a": old})
+            db.execute(text("DELETE FROM exam_attempts WHERE id=:a"), {"a": old["id"]})
         if r.get("absent"):
-            db.execute(text("""INSERT INTO exam_attempts (exam_id, student_id, source, status, total_score)
-                               VALUES (:e, :s, 'manual', 'absent', 0)"""), {"e": exam.id, "s": sid})
+            db.execute(text("""INSERT INTO exam_attempts (exam_id, student_id, source, status, total_score, grading_note)
+                               VALUES (:e, :s, 'manual', 'absent', 0, :note)"""), {"e": exam.id, "s": sid, "note": note})
             n_abs += 1
             continue
         if all(v is None for v in scores.values()):
             n_cleared += bool(old)
             continue
         total = round(sum(v or 0 for v in scores.values()), 2)
-        aid = db.execute(text("""INSERT INTO exam_attempts (exam_id, student_id, source, started_at, finished_at, status, total_score)
-                                 VALUES (:e, :s, 'manual', NULL, :t, 'finished', :tot)"""),
-                         {"e": exam.id, "s": sid, "t": now, "tot": total}).lastrowid
+        aid = db.execute(text("""INSERT INTO exam_attempts (exam_id, student_id, source, finished_at, status, total_score, is_makeup, grading_note)
+                                 VALUES (:e, :s, 'manual', :t, 'finished', :tot, :makeup, :note)"""),
+                         {"e": exam.id, "s": sid, "t": now, "tot": total, "makeup": makeup, "note": note}).lastrowid
         for qid, it in items.items():
             v = scores.get(qid) or 0.0
             db.execute(text("""INSERT INTO item_level_results (attempt_id, question_id, selected_option_id, response_status, is_correct, score_earned)
@@ -130,13 +139,59 @@ def save_grades(db: Session, exam: Exam, rows: list[dict]) -> dict:
     db.execute(text("""INSERT INTO sync_runs (exam_id, kind, finished_at, status, n_attempts, n_absent, message)
                        VALUES (:e, 'manual', NOW(), 'success', :n, :a, :m)"""),
                {"e": exam.id, "n": n_saved, "a": n_abs, "m": f"Nhập điểm: {n_saved} SV có điểm, {n_abs} vắng, {n_cleared} xóa điểm"})
-    db.commit()
+    if commit:
+        db.commit()
     return {"saved": n_saved, "absent": n_abs, "cleared": n_cleared, "n_finished": n_fin}
 
 
 THIN = Side(style="thin", color="999999")
 BOX = Border(left=THIN, right=THIN, top=THIN, bottom=THIN)
 HEAD = PatternFill("solid", fgColor="DCE6F1")
+
+
+def class_template(db: Session, cs) -> bytes:
+    students = db.execute(text("""SELECT s.student_code,s.full_name FROM students s
+        JOIN enrollments en ON en.student_id=s.id WHERE en.class_section_id=:id
+        AND en.status='active' ORDER BY s.student_code"""), {"id": cs.id}).all()
+    clos = db.execute(text("""SELECT clo_code, description FROM clos
+        WHERE course_id=:id ORDER BY clo_code"""), {"id": cs.course_id}).all()
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Nhập điểm"
+    ref = wb.create_sheet("Chuẩn đầu ra")
+    ref.append(["Mã CLO", "Nội dung chuẩn đầu ra", "Lớp " + cs.section_code])
+    for code, description in clos:
+        ref.append([code, description or "Chưa có mô tả"])
+        ref.row_dimensions[ref.max_row].height = 48
+    for i, line in enumerate([
+        "Hai cột điểm chỉ là ví dụ. Đổi tên, điểm tối đa và mã CLO theo đề thực tế.",
+        "Thêm hoặc bớt cột tùy số câu. Ghi nhiều mã trong ngoặc vuông, phân cách bằng dấu phẩy.",
+        "Nhập X ở cột Vắng nếu sinh viên vắng. Không sửa MSSV. Kiểm tra ánh xạ trước khi tạo bài."
+    ], 2):
+        ref.cell(i, 3, line)
+        ref.row_dimensions[i].height = 60
+    def example(i):
+        suffix = f" [{clos[i % len(clos)][0]}]" if clos else ""
+        return f"Câu {i + 1} (5đ)" + suffix
+    ws.append(["MSSV", "Họ tên", "Vắng", example(0), example(1)])
+    for code, name in students:
+        ws.append([str(code), name])
+    for sheet, widths in [(ws, [18, 35, 12, 28, 28]), (ref, [16, 70, 48])]:
+        sheet.freeze_panes = "B2"
+        for i, width in enumerate(widths, 1):
+            sheet.column_dimensions[get_column_letter(i)].width = width
+        for row in sheet:
+            for cell in row:
+                if cell.value is not None:
+                    cell.data_type = "s"
+                cell.alignment = Alignment(vertical="center", wrap_text=True)
+        for cell in sheet[1]:
+            cell.font = Font(bold=True, color="FFFFFF")
+            cell.fill = PatternFill("solid", fgColor="005A9C")
+        sheet.row_dimensions[1].height = 30
+    output = io.BytesIO()
+    wb.save(output)
+    return output.getvalue()
 
 
 def template_xlsx(db: Session, exam: Exam) -> bytes:

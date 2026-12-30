@@ -13,6 +13,7 @@ from sqlalchemy import text
 from . import demo_data as D
 from .config import settings
 from .database import SessionLocal
+from .demo_kho_du_lieu import seed_kho_du_lieu
 from .models import (CLO, CLOAssessmentPlan, CLOPLOMapping, ClassSection, Course, CourseOutline, Enrollment, Exam,
                      ExamQuestion, Lecturer, PIAssessmentPlan, PIPlanCLO, Question, QuestionCLO, QuestionOption, Student, User)
 from .security import hash_password
@@ -48,7 +49,14 @@ def init_db() -> None:
     run_sql_file(DB_DIR / "03_seed_reference.sql", name)
     run_sql_file(DB_DIR / "04_ctdt_2026.sql", name)
     run_sql_file(DB_DIR / "05_ctdt_attt_2026.sql", name)
-    print(f"Đã tạo CSDL {name} (58 bảng), nạp dữ liệu tham chiếu và CTĐT CNTT, KTDL, ATTT 2026.")
+    run_sql_file(DB_DIR / "06_attt_dieu_chinh_theo_bm3.sql", name)
+    run_sql_file(DB_DIR / "07_ctdt_cntt_viet_nhat_2026.sql", name)
+    from .database import engine
+    from .services.units import classify_courses, seed_measurement_plans
+    with engine.begin() as conn:
+        classify_courses(conn)
+        seed_measurement_plans(conn)
+    print(f"Đã tạo CSDL {name}, nạp dữ liệu tham chiếu và bốn CTĐT khóa 2026 (CNTT, KTDL, ATTT, CNTT Việt – Nhật).")
 
 
 def seed_demo() -> None:
@@ -57,7 +65,7 @@ def seed_demo() -> None:
     course = db.query(Course).filter_by(course_code="DBMS330284").one()
     son = db.query(Lecturer).filter_by(full_name="Nguyễn Thành Sơn").one()
     binh = db.query(Lecturer).filter_by(full_name="Trần Trọng Bình").one()
-    admin = User(username="admin", password_hash=hash_password("Admin@123"), full_name="Trưởng Bộ môn KTDL", role="admin")
+    admin = User(username="admin", password_hash=hash_password("Admin@123"), full_name="Quản trị hệ thống", role="admin")
     u_son = User(username="gv.son", password_hash=hash_password("Gv@123456"), full_name=son.full_name, role="lecturer")
     u_binh = User(username="gv.binh", password_hash=hash_password("Gv@123456"), full_name=binh.full_name, role="lecturer")
     db.add_all([admin, u_son, u_binh]); db.flush()
@@ -65,25 +73,13 @@ def seed_demo() -> None:
     outlines = {}
     for n, name in D.CHAPTERS:
         o = CourseOutline(course_id=course.id, chapter_number=n, chapter_name=name); db.add(o); db.flush(); outlines[n] = o.id
-    plo_id = dict(db.execute(text("SELECT plo_code, id FROM plos WHERE program_id=1")).fetchall())
     clo_ids = {}
-    for code, desc, bloom, maps in D.CLOS:
+    for code, desc, bloom, _maps in D.CLOS:
         c = CLO(course_id=course.id, clo_code=code, description=desc, bloom_level_id=bloom); db.add(c); db.flush(); clo_ids[code] = c.id
-        for pc, lv in maps:
-            db.add(CLOPLOMapping(clo_id=c.id, plo_id=plo_id[pc], level=lv))
     for code, txt, ev, method, thr, tgt in D.CLO_PLANS:
         db.add(CLOAssessmentPlan(clo_id=clo_ids[code], semester_id=sem, assessments_text=txt, evidence_type=ev, method=method,
                                  cycle="1 lần/HK", pass_threshold_pct=thr, target_pct=tgt))
     course.clo_target_pct = 75
-    for plo_code, pi_code, clos in [("1.3", "PI 1", ["CLO1", "CLO2"]), ("4.3", "PI 1", ["CLO3", "CLO4"])]:
-        pi = db.execute(text("""SELECT pi.id FROM performance_indicators pi JOIN plos p ON p.id=pi.plo_id
-                                WHERE p.plo_code=:p AND pi.pi_code=:c"""), {"p": plo_code, "c": pi_code}).scalar()
-        db.execute(text("INSERT IGNORE INTO pi_courses (pi_id, course_id) VALUES (:p, :c)"), {"p": pi, "c": course.id})
-        plan = PIAssessmentPlan(pi_id=pi, course_id=course.id, semester_id=sem, method="Bài thi trắc nghiệm (Moodle/giấy)",
-                                cycle="2 năm/lần", target_pct=75, lecturer_id=son.id)
-        db.add(plan); db.flush()
-        for c in clos:
-            db.add(PIPlanCLO(plan_id=plan.id, clo_id=clo_ids[c]))
     db.execute(text("""INSERT IGNORE INTO assessment_assignments (semester_id, course_id, lecturer_id, note)
                        VALUES (:s, :c, :l, 'Đánh giá theo 4 CĐR môn học')"""), {"s": sem, "c": course.id, "l": son.id})
     for prog in ("CNTT-2026", "KTDL-2026"):
@@ -113,6 +109,7 @@ def seed_demo() -> None:
         o.content, o.theory_hours, o.practice_hours, o.teaching_activities = content, lt, th, act
         o.clos = [clo_obj[x] for x in cl]
     syl = CourseSyllabus(course_id=course.id, version_no=1, status="approved", effective_semester_id=sem,
+                         clo_scope=[code for code, *_ in D.CLOS],
                          approved_by=admin.id, approved_at=datetime(2024, 8, 15), updated_by=admin.id, **D.SYLLABUS)
     for i, (code, name, method, timing, w, cl) in enumerate(D.SYL_ASSESS, 1):
         syl.assessments.append(SyllabusAssessment(component_code=code, name=name, method=method, timing=timing, weight_pct=w,
@@ -125,9 +122,10 @@ def seed_demo() -> None:
                               "giao tác và điều khiển đồng thời, chỉ mục và tối ưu truy vấn, bảo mật, sao lưu và phục hồi.")
     cs = ClassSection(course_id=course.id, semester_id=sem, lecturer_id=son.id, section_code="DBMS330284_01"); db.add(cs); db.flush()
     pw = hash_password("Sv@123456")
+    demo_program = db.execute(text("SELECT id FROM programs WHERE code='KTDL-2026'")).scalar()
     for code, name in D.student_list(40):
         u = User(username=code, password_hash=pw, full_name=name, role="student"); db.add(u); db.flush()
-        s = Student(user_id=u.id, student_code=code, full_name=name, class_name="22133A"); db.add(s); db.flush()
+        s = Student(user_id=u.id, student_code=code, full_name=name, class_name="22133A", program_id=demo_program); db.add(s); db.flush()
         db.add(Enrollment(class_section_id=cs.id, student_id=s.id))
     qids = []
     for ch, bloom, clo, content, opts, correct, _b in D.Q:
@@ -155,7 +153,7 @@ def _seed_second_section(db, course, sem, lecturer, clo_ids, user_id) -> str:
     cs = ClassSection(course_id=course.id, semester_id=sem, lecturer_id=lecturer.id, section_code="DBMS330284_02"); db.add(cs); db.flush()
     rng = random.Random(23)
     for i, (_, name) in enumerate(D.student_list(75)[40:]):
-        s = Student(student_code=f"2213{101 + i:04d}", full_name=name, class_name="22133B"); db.add(s); db.flush()
+        s = Student(student_code=f"2213{101 + i:04d}", full_name=name, class_name="22133B", program_id=db.execute(text("SELECT id FROM programs WHERE code='KTDL-2026'")).scalar()); db.add(s); db.flush()
         db.add(Enrollment(class_section_id=cs.id, student_id=s.id))
     e = Exam(class_section_id=cs.id, exam_title="Bài tập lớn: thiết kế và cài đặt CSDL (tự luận)", assessment_type="process",
              exam_type="manual", exam_date=date(2024, 11, 20), max_score=10, status="Published", created_by=user_id)
@@ -420,6 +418,108 @@ def _simulate_offlinequiz(cur, pexam, studs, qmap, ans_ids, meta, step, t0) -> N
             result(100 + k, g, [None] * len(picks), 'partial', t1 + 60)
 
 
+PAPER_PICKS = Path(__file__).resolve().parents[2] / "tools" / "moodle_e2e" / "lua_chon_bai_giay.json"
+
+
+def cham_bai_giay_tren_he_thong(exam_id: int | None = None, picks: dict | None = None, n_versions: int = 2, seed: int = 20261127) -> dict:
+    import json
+    import cv2
+    import fitz
+    import numpy as np
+    from fastapi.testclient import TestClient
+    from .main import app
+    from .routers.paper_exam import _sheet_opts
+    from .security import create_token
+    from .services import paper as P
+
+    picks = picks if picks is not None else json.loads(PAPER_PICKS.read_text(encoding="utf-8"))
+    db = SessionLocal()
+    exam = db.get(Exam, exam_id) if exam_id else db.query(Exam).filter_by(exam_type="paper").order_by(Exam.id).first()
+    exam_id = exam.id
+    hdr = {"Authorization": "Bearer " + create_token(exam.class_section.lecturer.user_id, "lecturer")}
+    studs = [r[0] for r in db.execute(text("""SELECT s.student_code FROM enrollments e JOIN students s ON s.id=e.student_id
+                                              WHERE e.class_section_id=:c ORDER BY s.student_code"""), {"c": exam.class_section_id})]
+    db.execute(text("DELETE FROM exam_attempts WHERE exam_id=:e"), {"e": exam_id})
+    db.execute(text("DELETE FROM scan_sheets WHERE exam_id=:e"), {"e": exam_id})
+    exam.moodle_offlinequiz_id = None
+    exam.status = "Draft" if exam.status in ("Synced", "Analyzed") else exam.status
+    exam.publish_flag = False
+    db.commit()
+    c = TestClient(app)
+    r = c.post(f"/api/exams/{exam_id}/paper/versions", headers=hdr, json={"n_versions": n_versions, "seed": seed})
+    assert r.status_code == 200, r.text
+    versions = c.get(f"/api/exams/{exam_id}/paper", headers=hdr).json()["versions"]
+    opt_order = {}
+    for q in db.query(Question).filter(Question.id.in_([eq.question_id for eq in exam.questions])).all():
+        opt_order[q.id] = [o.id for o in sorted(q.options, key=lambda o: o.position)]
+    label_of = {v["version_code"]: {(q["question_id"], o["option_id"]): o["label"] for q in v["questions"] for o in q["options"]} for v in versions}
+    pos_of = {v["version_code"]: {q["question_id"]: q["position"] for q in v["questions"]} for v in versions}
+
+    def fill(code: str, vcode: str, chosen: dict) -> dict:
+        ans = {}
+        for qid, pos in pos_of[vcode].items():
+            pk = chosen.get(qid)
+            ans[pos] = "" if pk is None else label_of[vcode][(qid, opt_order[qid][pk])]
+        return {"student": code, "version": vcode, "answers": ans}
+
+    plan = []
+    for k, code in enumerate(studs):
+        if code not in picks:
+            continue
+        vcode = versions[0 if k % 2 == 0 else 1]["version_code"] if n_versions > 1 else versions[0]["version_code"]
+        final = {int(q): (None if v is None else ord(v) - 65) for q, v in picks[code].items()}
+        if k == 1:
+            plan.append((code, vcode, {qid: 0 for qid in pos_of[vcode]}, "lan1", 0))
+        plan.append((code, vcode, final, "", k))
+    o = _sheet_opts(db, exam)
+    pdf = fitz.open(stream=P.sheet_pdf(o, prefills=[fill(code, vc, ch) for code, vc, ch, _t, _k in plan]), filetype="pdf")
+    files = []
+    for (code, vc, ch, tag, k), page in zip(plan, pdf):
+        pix = page.get_pixmap(matrix=fitz.Matrix(2, 2), colorspace=fitz.csGRAY)
+        img = np.frombuffer(pix.samples, np.uint8).reshape(pix.height, pix.width).copy()
+        if k % 3 == 1:
+            h, w = img.shape
+            img = cv2.warpAffine(img, cv2.getRotationMatrix2D((w / 2, h / 2), 2.5, 0.96), (w, h), borderValue=120)
+        files.append(("files", (f"phieu_{code}{'_' + tag if tag else ''}.jpg", cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 88])[1].tobytes(), "image/jpeg")))
+    saved = review = errors = 0
+    for i in range(0, len(files), 10):
+        r = c.post(f"/api/exams/{exam_id}/scan/save", headers=hdr, files=files[i:i + 10])
+        assert r.status_code == 200, r.text
+        j = r.json(); saved += j["saved"]; review += j["review"]; errors += j["errors"]
+    fin = c.post(f"/api/exams/{exam_id}/scan/finish", headers=hdr, json={"mark_absent": True, "analyze": True})
+    assert fin.status_code == 200, fin.text
+    db.commit()
+    got = {(r[0], r[1]): r[2] for r in db.execute(text("""SELECT s.student_code, r.question_id, o.position - 1 FROM item_level_results r
+                  JOIN exam_attempts a ON a.id=r.attempt_id JOIN students s ON s.id=a.student_id
+                  LEFT JOIN question_options o ON o.id=r.selected_option_id WHERE a.exam_id=:e AND a.status='finished'"""), {"e": exam_id})}
+    want = {(code, int(q)): (None if v is None else ord(v) - 65) for code, pk in picks.items() for q, v in pk.items()}
+    bad = [k for k in want if got.get(k) != want[k]]
+    n_abs = db.execute(text("SELECT COUNT(*) FROM exam_attempts WHERE exam_id=:e AND status='absent'"), {"e": exam_id}).scalar()
+    out = {"bai_thi": exam_id, "ma_de": [v["version_code"] for v in versions], "phieu_quet": len(files), "phieu_da_cham": saved,
+           "phieu_cho_xu_ly": review, "phieu_loi": errors, "sv_vang": n_abs, "lech_phuong_an_so_voi_phieu_to": len(bad),
+           "phan_tich": fin.json().get("analysis")}
+    db.close()
+    assert not bad and not review and not errors and n_abs == len(studs) - len(picks), out
+    return out
+
+
+def _tao_admin_tu_moi_truong() -> None:
+    import os
+    mat_khau = os.getenv("ADMIN_PASSWORD", "")
+    if len(mat_khau) < 12:
+        return
+    db = SessionLocal()
+    try:
+        if db.query(User).filter_by(role="admin").count():
+            return
+        db.add(User(username=os.getenv("ADMIN_USERNAME", "admin"), password_hash=hash_password(mat_khau),
+                    full_name=os.getenv("ADMIN_FULL_NAME", "Quản trị hệ thống"), role="admin"))
+        db.commit()
+        print("Đã tạo tài khoản quản trị từ biến môi trường.")
+    finally:
+        db.close()
+
+
 def bootstrap() -> None:
     import os, time
     for _ in range(60):
@@ -432,8 +532,9 @@ def bootstrap() -> None:
     fresh = cur.fetchone()[0] == 0; conn.close()
     if fresh:
         init_db()
-        if os.getenv("DEMO_DATA", "1") == "1":
+        if os.getenv("DEMO_DATA", "0") == "1":
             seed_demo()
+    _tao_admin_tu_moi_truong()
     if moodle.moodle_available():
         print("Cài cầu nối Moodle:", moodle.install_bridge(), "câu lệnh")
     else:
@@ -507,30 +608,42 @@ def day_ket_qua() -> None:
             print(f"Bai {e.id}: LOI {ex}")
 
 
-def do_lien_quan_hoc_lieu() -> None:
-    from collections import Counter, defaultdict
-    from .database import SessionLocal
-    from .models import ClassSection, MaterialPassage, SectionMaterial
-    from .services.rag import relevance
-    from .services.rag.search import tokens
-    with SessionLocal() as db:
-        for cs in db.query(ClassSection).all():
-            terms = relevance.fingerprint(db, cs.course_id)
-            for m in db.query(SectionMaterial).filter_by(class_section_id=cs.id, status="ready"):
-                pages = defaultdict(set)
-                for pid, title, body in db.query(MaterialPassage.page_id, MaterialPassage.title, MaterialPassage.body).filter_by(material_id=m.id):
-                    pages[pid].update(tokens(f"{title} {body}"))
-                hits = [p & terms for p in pages.values()]
-                n = max(len(hits), 1)
-                share = " ".join(f">={k}:{sum(len(h) >= k for h in hits) / n:.0%}" for k in (1, 2, 3, 4, 6))
-                top = Counter(t for h in hits for t in h).most_common(8)
-                print(f"Lop {cs.section_code} #{m.id} {m.title} ({len(hits)} trang, {len(terms)} thuat ngu): {share}")
-                print("   hay gap:", ", ".join(f"{t}({c})" for t, c in top))
+def chuan_bi_rag() -> None:
+    from . import migrate
+    from .config import settings
+    from .models import ClassSection, SectionMaterial
+    from .services.rag import explain, semantic
+    try:
+        done = migrate.upgrade_schema()
+        print("CSDL:", "; ".join(done) if done else "da cap nhat")
+    except Exception as ex:
+        print(f"[!] Khong ket noi duoc CSDL ({ex}) - bat MySQL trong XAMPP roi chay lai")
+        return
+    if semantic.enabled():
+        print(f"Embedding: BAT ({semantic.model_name()}), cong cos >= {settings.rag_min_similarity}")
+        db = SessionLocal()
+        try:
+            ids = [i for (i,) in db.query(SectionMaterial.class_section_id).filter_by(status="ready").distinct()]
+            n = 0
+            for cs_id in ids:
+                n += semantic.embed_missing(db, cs_id) or 0
+            print(f"  Tinh vector cho {n} doan hoc lieu moi ({len(ids)} lop co hoc lieu)")
+        finally:
+            db.close()
+    else:
+        print("Embedding: TAT - goi y chi dung BM25 + cong tu khoa (de goi y sai trang)")
+    st = explain.status()
+    if not st["enabled"]:
+        print("Ollama (sinh loi giai thich): TAT trong cau hinh")
+    elif st["available"]:
+        print(f"Ollama (sinh loi giai thich): SAN SANG ({st['model']})")
+    else:
+        print(f"Ollama (sinh loi giai thich): CHUA CHAY ({st['model']}) - SV van nhan danh sach trang")
 
 
 def main(argv: list[str]) -> None:
-    cmds = {"kiem-tra-ket-qua": kiem_tra_ket_qua, "dong-bo-hoc-lieu": dong_bo_hoc_lieu, "kiem-tra-gan-clo-pi": kiem_tra_gan_clo_pi, "day-ket-qua": day_ket_qua, "do-lien-quan-hoc-lieu": do_lien_quan_hoc_lieu, "bootstrap": bootstrap, "init-db": init_db, "seed-demo": seed_demo,
-            "simulate-moodle": simulate_moodle, "install-bridge": _install_bridge}
+    cmds = {"kiem-tra-ket-qua": kiem_tra_ket_qua, "dong-bo-hoc-lieu": dong_bo_hoc_lieu, "kiem-tra-gan-clo-pi": kiem_tra_gan_clo_pi, "day-ket-qua": day_ket_qua, "bootstrap": bootstrap, "init-db": init_db, "seed-demo": seed_demo, "seed-kho-du-lieu": seed_kho_du_lieu,
+            "simulate-moodle": simulate_moodle, "cham-bai-giay": lambda: print(cham_bai_giay_tren_he_thong()), "install-bridge": _install_bridge, "chuan-bi-rag": chuan_bi_rag}
     if len(argv) < 2 or argv[1] not in cmds:
         print(__doc__); sys.exit(1)
     cmds[argv[1]]()

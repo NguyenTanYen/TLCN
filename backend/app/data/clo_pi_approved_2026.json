@@ -1,0 +1,297 @@
+{
+  "ATTT-2026": [
+    [
+      "CNDE430780",
+      "PI5.2",
+      "G3.2",
+      "R",
+      "CNDE430780 - Thiết kế mạng.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 1. G3.2 yêu cầu trình bày trước người nghe bằng phương tiện trình chiếu. Đề cương tr. 2, 4 và 6 cho căn cứ thực hành, cần rubric chấm riêng phần nói để xét mức M."
+    ],
+    [
+      "INSE330380",
+      "PI3.1",
+      "G2.4",
+      "R",
+      "INSE330380 - An toàn thông tin.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 13. G2.4 và G4.2 yêu cầu vận dụng kỹ thuật mã và kiến thức an toàn thông tin, tr. 2. Lab#7–8 tr. 7 ghi các CLO khác. Cần đúng đề bài và tiêu chí chấm việc vận dụng kiến thức mới cho hai CLO này."
+    ],
+    [
+      "INSE330380",
+      "PI3.1",
+      "G4.2",
+      "R",
+      "INSE330380 - An toàn thông tin.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 13. G2.4 và G4.2 yêu cầu vận dụng kỹ thuật mã và kiến thức an toàn thông tin, tr. 2. Lab#7–8 tr. 7 ghi các CLO khác. Cần đúng đề bài và tiêu chí chấm việc vận dụng kiến thức mới cho hai CLO này."
+    ],
+    [
+      "LLCT120205",
+      "PI3.2",
+      "CLO4",
+      "I",
+      "LLCT120205 - Kinh tế chính trị Mác-Lênin.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 15. CLO4 hình thành chiến lược học tập. Rubric tr. 2–3 gộp nhiều CLO và mã PI4.1 thuộc cách đánh số của đề cương. Cần tiêu chí chấm riêng và xác nhận quy chiếu PI3.2."
+    ],
+    [
+      "MATH132901",
+      "PI1.2",
+      "G2",
+      "R",
+      "MATH132901 - Xác suất thống kê ứng dụng.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 17. G2 áp dụng xác suất và thống kê vào bài toán thực tế, tr. 2. Cần chọn câu ở kế hoạch tr. 8–9 có bối cảnh CNTT hoặc ATTT."
+    ],
+    [
+      "MATH143001",
+      "PI1.2",
+      "G2",
+      "R",
+      "MATH143001 - Đại số và cấu trúc đại số.pdf, tr. 3, 4. HANDOFF.md, bảng mức CLO–PI dòng 21. G2 có tiểu mục áp dụng đại số vào mã hóa, phát hiện hoặc sửa lỗi, tr. 3–4. Cần xác định câu chấm đúng tiểu mục trong kế hoạch tr. 12."
+    ],
+    [
+      "NSEC430880",
+      "PI3.1",
+      "G4.1",
+      "M",
+      "NSEC430880 - An ninh Mạng.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 27. G4.1 tr. 2 yêu cầu cập nhật kỹ thuật và chọn giải pháp cho hệ thống thực. Cuối kỳ tr. 5 có đồ án, thực hành và trình bày. Cần tiêu chí chấm riêng việc chọn và áp dụng giải pháp."
+    ],
+    [
+      "PHYS111202",
+      "PI5.2",
+      "G2.1",
+      "I",
+      "PHYS111202 - Thí nghiệm vật lý 1.pdf, tr. 3. HANDOFF.md, bảng mức CLO–PI dòng 30. G2.1 và G2.2 tr. 3 tạo cơ hội trình bày và giải thích. Tr. 8–9 chủ yếu chấm báo cáo viết và thao tác. Chỉ dùng hai đề xuất I khi có minh chứng quan sát và chấm giải thích bằng lời."
+    ],
+    [
+      "PHYS111202",
+      "PI5.2",
+      "G2.2",
+      "I",
+      "PHYS111202 - Thí nghiệm vật lý 1.pdf, tr. 3. HANDOFF.md, bảng mức CLO–PI dòng 30. G2.1 và G2.2 tr. 3 tạo cơ hội trình bày và giải thích. Tr. 8–9 chủ yếu chấm báo cáo viết và thao tác. Chỉ dùng hai đề xuất I khi có minh chứng quan sát và chấm giải thích bằng lời."
+    ]
+  ],
+  "KTDL-2026": [
+    [
+      "DAMI330484",
+      "PI5.2",
+      "G4.2",
+      "M",
+      "DAMI330484 - Khai phá dữ liệu.pdf, tr. 3. HANDOFF.md, bảng mức CLO–PI dòng 2. Đồ án cuối kỳ chiếm 50%, có rubric trình bày nhóm và vấn đáp từng thành viên, ghi G4.2 ở tr. 7. Khi duyệt cần xác nhận tiêu chí giải thích bằng lời."
+    ],
+    [
+      "DAWH430784",
+      "PI5.2",
+      "G5.2",
+      "M",
+      "DAWH430784 - Kho dữ liệu.pdf, tr. 3. HANDOFF.md, bảng mức CLO–PI dòng 3. Đồ án cuối kỳ tr. 7 ghi G5.2, có trình bày ứng dụng kho dữ liệu và vấn đáp từng thành viên. Cần kiểm tra rubric có điểm riêng cho giao tiếp bằng lời."
+    ],
+    [
+      "DAWH430784",
+      "PI6.2",
+      "G2.2",
+      "R",
+      "DAWH430784 - Kho dữ liệu.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 4. G2.2 phân tích và thiết kế mô hình, G2.3 hiện thực mô hình bằng công cụ cụ thể, tr. 2. Hai CLO củng cố hai phần của PI6.2. Mô tả G2.2 trong bản gốc kết thúc giữa câu."
+    ],
+    [
+      "DAWH430784",
+      "PI6.2",
+      "G2.3",
+      "R",
+      "DAWH430784 - Kho dữ liệu.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 4. G2.2 phân tích và thiết kế mô hình, G2.3 hiện thực mô hình bằng công cụ cụ thể, tr. 2. Hai CLO củng cố hai phần của PI6.2. Mô tả G2.2 trong bản gốc kết thúc giữa câu."
+    ],
+    [
+      "DAWH430784",
+      "PI1.2",
+      "G4.1",
+      "R",
+      "DAWH430784 - Kho dữ liệu.pdf, tr. 2, 3. HANDOFF.md, bảng mức CLO–PI dòng 5. BT#4 và BT#5 tr. 6–7 chấm truy vấn tổng hợp và hàm phân tích SQL tương ứng G4.1 và G4.2."
+    ],
+    [
+      "DAWH430784",
+      "PI1.2",
+      "G4.2",
+      "R",
+      "DAWH430784 - Kho dữ liệu.pdf, tr. 3. HANDOFF.md, bảng mức CLO–PI dòng 5. BT#4 và BT#5 tr. 6–7 chấm truy vấn tổng hợp và hàm phân tích SQL tương ứng G4.1 và G4.2."
+    ],
+    [
+      "DBMS330284",
+      "PI1.2",
+      "G2.1",
+      "R",
+      "DBMS330284 - Hệ quản trị cơ sở dữ liệu.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 10. G2.1 tr. 2 yêu cầu phân tích và hiện thực giải thuật lập trình cơ sở dữ liệu, phù hợp củng cố PI1.2."
+    ],
+    [
+      "INSE330380",
+      "PI3.1",
+      "G2.4",
+      "R",
+      "INSE330380 - An toàn thông tin.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 14. Cùng nhiệm vụ vận dụng ở tr. 2. Cần minh chứng đúng G2.4/G4.2 trong một vấn đề CNTT cụ thể, do Lab#7–8 chưa đối chiếu được trực tiếp."
+    ],
+    [
+      "INSE330380",
+      "PI3.1",
+      "G4.2",
+      "R",
+      "INSE330380 - An toàn thông tin.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 14. Cùng nhiệm vụ vận dụng ở tr. 2. Cần minh chứng đúng G2.4/G4.2 trong một vấn đề CNTT cụ thể, do Lab#7–8 chưa đối chiếu được trực tiếp."
+    ],
+    [
+      "LLCT120205",
+      "PI3.2",
+      "CLO4",
+      "I",
+      "LLCT120205 - Kinh tế chính trị Mác-Lênin.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 16. Cùng CLO4 và hình thức đánh giá như dòng 15. Đề xuất ở mức giới thiệu cho PI3.2 của KTDL dựa vào vai trò hình thành chiến lược, với tiêu chí riêng còn chờ."
+    ],
+    [
+      "MATH132901",
+      "PI1.2",
+      "G2",
+      "R",
+      "MATH132901 - Xác suất thống kê ứng dụng.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 20. G2 có ước lượng, kiểm định và hồi quy, tr. 2. Cần bài đánh giá áp dụng phương pháp trên dữ liệu cụ thể."
+    ],
+    [
+      "MATH143001",
+      "PI1.2",
+      "G2",
+      "R",
+      "MATH143001 - Đại số và cấu trúc đại số.pdf, tr. 3, 4. HANDOFF.md, bảng mức CLO–PI dòng 24. G2 nêu giải hệ và áp dụng vào mô hình tuyến tính, tr. 3–4. Cần bài đánh giá có bối cảnh dữ liệu ở kế hoạch tr. 12."
+    ],
+    [
+      "PRTE230385",
+      "PI3.1",
+      "G2.1",
+      "R",
+      "PRTE230385 - Kỹ thuật lập trình.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 31. KT#3 tr. 5 chấm tinh chỉnh chương trình trên máy và ghi cả G2.1/G2.2. Cần đề và tiêu chí cho việc chọn hoặc cải tiến giải thuật bằng kỹ thuật vừa học."
+    ],
+    [
+      "PRTE230385",
+      "PI3.1",
+      "G2.2",
+      "R",
+      "PRTE230385 - Kỹ thuật lập trình.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 31. KT#3 tr. 5 chấm tinh chỉnh chương trình trên máy và ghi cả G2.1/G2.2. Cần đề và tiêu chí cho việc chọn hoặc cải tiến giải thuật bằng kỹ thuật vừa học."
+    ]
+  ],
+  "CNTT-2026": [
+    [
+      "DBMS330284",
+      "PI6.2",
+      "G4.1",
+      "R",
+      "DBMS330284 - Hệ quản trị cơ sở dữ liệu.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 6. Tr. 2 và 5–6 có phân tích, thiết kế CSDL và hiện thực chức năng PL/SQL theo yêu cầu, hai CLO được luyện và chấm theo bài toán."
+    ],
+    [
+      "DBMS330284",
+      "PI6.2",
+      "G4.2",
+      "R",
+      "DBMS330284 - Hệ quản trị cơ sở dữ liệu.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 6. Tr. 2 và 5–6 có phân tích, thiết kế CSDL và hiện thực chức năng PL/SQL theo yêu cầu, hai CLO được luyện và chấm theo bài toán."
+    ],
+    [
+      "DBMS330284",
+      "PI7.1",
+      "G4.2",
+      "R",
+      "DBMS330284 - Hệ quản trị cơ sở dữ liệu.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 8. G4.2 dùng PL/SQL để xây chức năng theo yêu cầu cụ thể, tr. 2 và 5–6. Căn cứ thể hiện vận dụng công nghệ trong phạm vi học phần."
+    ],
+    [
+      "DBSY230184",
+      "PI7.1",
+      "G2.1",
+      "R",
+      "DBSY230184 - Cơ sở dữ liệu.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 11. G2.1 dùng SQL trong BT#2, tr. 5. G4.2 ở BT#3 chỉ mới đóng góp khâu chuyển mô hình quan hệ cho PI7.1. Mức I của G4.2 là dự kiến, cần rubric hoặc bài tích hợp có phần hiện thực."
+    ],
+    [
+      "DBSY230184",
+      "PI7.1",
+      "G4.2",
+      "I",
+      "DBSY230184 - Cơ sở dữ liệu.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 11. G2.1 dùng SQL trong BT#2, tr. 5. G4.2 ở BT#3 chỉ mới đóng góp khâu chuyển mô hình quan hệ cho PI7.1. Mức I của G4.2 là dự kiến, cần rubric hoặc bài tích hợp có phần hiện thực."
+    ],
+    [
+      "MATH132901",
+      "PI1.2",
+      "G2",
+      "R",
+      "MATH132901 - Xác suất thống kê ứng dụng.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 18. G2 yêu cầu áp dụng xác suất hoặc thống kê để xử lý vấn đề, tr. 2. Cần minh chứng một bài toán CNTT và lý do chọn phương pháp."
+    ],
+    [
+      "MATH143001",
+      "PI1.2",
+      "G2",
+      "R",
+      "MATH143001 - Đại số và cấu trúc đại số.pdf, tr. 3, 4. HANDOFF.md, bảng mức CLO–PI dòng 22. G2 có tiểu mục phép toán ma trận, hệ tuyến tính và ứng dụng, tr. 3–4. Cần câu chấm việc chọn và dùng phương pháp cho bài toán tính toán."
+    ],
+    [
+      "MTSE431179",
+      "PI3.1",
+      "G4.2",
+      "M",
+      "MTSE431179 - Các công nghệ phần mềm mới.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 25. G4.2 được ghi trong đồ án cuối kỳ tr. 8. Nhóm hoàn chỉnh ứng dụng web và vấn đáp, 50%. Khi duyệt cần tiêu chí xác nhận từng sinh viên áp dụng kỹ thuật mới."
+    ],
+    [
+      "OOSD330879",
+      "PI7.1",
+      "G3.3",
+      "R",
+      "OOSD330879 - Thiết kế phần mềm hướng đối tượng.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 28. G3.3 dùng mẫu thiết kế để giải bài toán thực tế, tr. 2. Đồ án tr. 9–10 hỗ trợ minh chứng ứng dụng mẫu thiết kế trong phạm vi môn."
+    ]
+  ],
+  "CNTT-VN-2026": [
+    [
+      "DBMS330284",
+      "PI6.2",
+      "G4.1",
+      "R",
+      "DBMS330284 - Hệ quản trị cơ sở dữ liệu.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 7. Cùng đề cương và nhiệm vụ như dòng 6. G4.1 củng cố thiết kế CSDL, G4.2 củng cố hiện thực chức năng theo yêu cầu."
+    ],
+    [
+      "DBMS330284",
+      "PI6.2",
+      "G4.2",
+      "R",
+      "DBMS330284 - Hệ quản trị cơ sở dữ liệu.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 7. Cùng đề cương và nhiệm vụ như dòng 6. G4.1 củng cố thiết kế CSDL, G4.2 củng cố hiện thực chức năng theo yêu cầu."
+    ],
+    [
+      "DBMS330284",
+      "PI7.1",
+      "G4.2",
+      "R",
+      "DBMS330284 - Hệ quản trị cơ sở dữ liệu.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 9. Cùng đề cương như dòng 8. G4.2 thể hiện dùng PL/SQL để hiện thực chức năng theo bài toán."
+    ],
+    [
+      "DBSY230184",
+      "PI7.1",
+      "G2.1",
+      "R",
+      "DBSY230184 - Cơ sở dữ liệu.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 12. Cùng minh chứng như dòng 11, dùng mã chuẩn DBSY230184 đã chốt cho CNTT Việt–Nhật 2026."
+    ],
+    [
+      "DBSY230184",
+      "PI7.1",
+      "G4.2",
+      "I",
+      "DBSY230184 - Cơ sở dữ liệu.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 12. Cùng minh chứng như dòng 11, dùng mã chuẩn DBSY230184 đã chốt cho CNTT Việt–Nhật 2026."
+    ],
+    [
+      "MATH132901",
+      "PI1.2",
+      "G2",
+      "R",
+      "MATH132901 - Xác suất thống kê ứng dụng.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 19. Cùng CLO và kế hoạch tr. 2, 8–9 như dòng 18. Cần bài toán CNTT có dữ liệu và tiêu chí chấm tương ứng."
+    ],
+    [
+      "MATH143001",
+      "PI1.2",
+      "G2",
+      "R",
+      "MATH143001 - Đại số và cấu trúc đại số.pdf, tr. 3, 4. HANDOFF.md, bảng mức CLO–PI dòng 23. Cùng phạm vi kỹ thuật và kế hoạch như dòng 22. Mức đề xuất áp dụng cho tiểu mục được chọn trong G2."
+    ],
+    [
+      "MTSE431179",
+      "PI3.1",
+      "G4.2",
+      "M",
+      "MTSE431179 - Các công nghệ phần mềm mới.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 26. Cùng đồ án hoàn chỉnh và vấn đáp tr. 8 như dòng 25. Điều kiện duyệt là rubric đánh giá được phần áp dụng kỹ thuật mới của từng sinh viên."
+    ],
+    [
+      "OOSD330879",
+      "PI7.1",
+      "G3.3",
+      "R",
+      "OOSD330879 - Thiết kế phần mềm hướng đối tượng.pdf, tr. 2. HANDOFF.md, bảng mức CLO–PI dòng 29. Cùng CLO và đồ án như dòng 28. Đề xuất R cho việc vận dụng mẫu thiết kế trong bài toán cụ thể."
+    ]
+  ]
+}

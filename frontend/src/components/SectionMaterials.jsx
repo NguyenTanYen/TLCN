@@ -3,10 +3,11 @@ import { api } from '../api'
 import { ActionButton, Badge, Card, Loading, Modal, useToast } from './ui'
 import { useApi } from '../hooks'
 import { openMoodle } from '../moodle'
+import CourseSynonyms from './CourseSynonyms'
 
 const STATUS = {
-  pending: ['Chờ nạp', 'gray'], indexing: ['Đang nạp…', 'blue'], ready: ['Đã nạp', 'green'], failed: ['Lỗi', 'red'], rejected: ['Không đúng môn', 'red'],
-  excluded: ['Đã bỏ chọn', 'gray'], missing: ['Không còn trên Moodle', 'amber'],
+  pending: ['Chờ nạp', 'gray'], indexing: ['Đang nạp…', 'blue'], ready: ['Đã nạp', 'green'], failed: ['Lỗi', 'red'],
+  rejected: ['Cần nạp lại', 'amber'], excluded: ['Đã bỏ chọn', 'gray'], missing: ['Không còn trên Moodle', 'amber'],
 }
 const TYPE_VI = { slide: 'Slide bài giảng', textbook: 'Giáo trình', reference: 'Tài liệu tham khảo' }
 const BUSY = ['pending', 'indexing']
@@ -14,6 +15,9 @@ const POLL_MS = 4000
 
 const fmtSize = b => (b == null ? '' : b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`)
 const fmtTime = t => (t ? new Date(t).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '')
+
+const OFFICE = /\.(pptx?|pptm|ppsx|odp|docx?|docm|odt|rtf)$/i
+const ACCEPT = 'application/pdf,.pdf,.pptx,.ppt,.pptm,.ppsx,.odp,.docx,.doc,.docm,.odt,.rtf'
 
 function openFile(url, page) {
   const at = (url || '').indexOf('/pluginfile.php/')
@@ -28,6 +32,7 @@ export default function SectionMaterials({ cs, canEdit }) {
   const [syncing, setSyncing] = useState(false)
   const synced = useRef(null)
   const [dlg, setDlg] = useState(null)
+  const [showSynonyms, setShowSynonyms] = useState(false)
 
   useEffect(() => {
     if (!canEdit || !cs.moodle_course_id || synced.current === id) return
@@ -45,8 +50,14 @@ export default function SectionMaterials({ cs, canEdit }) {
     return () => clearInterval(t)
   }, [busy])
 
-  if (!cs.moodle_course_id) return <Card><div className="empty"><p>Lớp chưa gắn với khóa học Moodle.</p>
-    <p className="muted small">Học liệu được lấy từ các tệp PDF trong khóa học Moodle của lớp – hãy tạo hoặc gắn khóa học Moodle ở đầu trang.</p></div></Card>
+  const dictionaryButton = <button type="button" className="btn sm" aria-expanded={showSynonyms}
+    onClick={() => setShowSynonyms(value => !value)}>{showSynonyms ? 'Ẩn từ điển' : 'Từ điển đồng nghĩa'}</button>
+  const dictionary = showSynonyms && <CourseSynonyms key={cs.course_id} courseId={cs.course_id} />
+  if (!cs.moodle_course_id) return <Card title="Học liệu của lớp" actions={dictionaryButton}>
+    {dictionary}
+    <div className="empty"><p>Lớp chưa gắn với khóa học Moodle.</p>
+      <p className="muted small">Học liệu được lấy từ các tệp PDF trong khóa học Moodle của lớp – hãy tạo hoặc gắn khóa học Moodle ở đầu trang.</p></div>
+  </Card>
 
   const files = list.data?.moodle_files || []
   const fileOf = m => files.find(f => f.content_hash === m.content_hash)
@@ -66,14 +77,18 @@ export default function SectionMaterials({ cs, canEdit }) {
   }
 
   return <>
-    <Card title="Học liệu của lớp" actions={canEdit && <div className="row gap">
+    {shown.some(m => m.status === 'ready') && <MaterialSearch id={id} />}
+    <Card title="Tài liệu đã chọn" actions={<div className="row gap wrap">
+      {dictionaryButton}
+      {canEdit && <>
       <button className="btn sm primary" title="Tải PDF học liệu lên, chọn các lớp cùng môn sẽ nhận; hệ thống tự đăng lên Moodle" onClick={() => setDlg({ kind: 'upload' })}>+ Tải học liệu lên</button>
       <button className="btn sm" title="Lấy học liệu đã có của một lớp cùng môn (ví dụ học kỳ trước)" onClick={() => setDlg({ kind: 'copyfrom' })}>Sao chép từ lớp khác</button>
       <ActionButton className="btn sm" disabled={syncing}
       title="Lấy lại danh sách tệp từ khóa học Moodle (tệp mới, tệp đã thay, tệp đã xóa) và nạp các tệp chờ"
       okMsg={r => `Đã đồng bộ: ${r.added.length} tệp mới, ${r.replaced.length} tệp thay đổi, ${r.missing.length} tệp không còn trên Moodle`}
       onRun={async () => { const r = await api.post(`/api/class-sections/${id}/materials/sync`); list.reload(); return r }}>
-      {syncing ? 'Đang đồng bộ…' : 'Đồng bộ từ Moodle'}</ActionButton></div>}>
+      {syncing ? 'Đang đồng bộ…' : 'Đồng bộ từ Moodle'}</ActionButton></>}</div>}>
+      {dictionary}
       <Loading {...list} />
       {list.data && !shown.length ? <div className="empty"><p>Chưa có học liệu.</p>
         <p className="muted small">{canEdit ? 'Bấm "Tải học liệu lên" để đưa PDF vào lớp (và các lớp cùng môn), hoặc "Sao chép từ lớp khác"; cũng có thể tải lên khóa Moodle rồi bấm "Đồng bộ từ Moodle".' : 'Giảng viên phụ trách sẽ tải slide / giáo trình PDF lên.'}</p></div>
@@ -82,22 +97,18 @@ export default function SectionMaterials({ cs, canEdit }) {
         <tbody>{shown.map(m => { const [label, tone] = STATUS[m.status] || [m.status, 'gray']
           return <tr key={m.id}>
             <td><b>{m.title}</b>{canEdit && <button className="btn sm ghost" title="Đổi tên hiển thị" aria-label={`Đổi tên ${m.title}`} onClick={() => rename(m)}>✎</button>}
-              <div className="muted small">{m.moodle_file_url ? <a href="#" onClick={e => { e.preventDefault(); openFile(m.moodle_file_url) }}>{m.file_name} ↗</a> : m.file_name}
+              <div className="muted small">{m.moodle_file_url ? <a href="#" onClick={e => { e.preventDefault(); openFile(m.moodle_file_url) }}>{m.file_name} ↗</a> : m.file_name}{m.origin_name && <> · đổi sang PDF từ <i>{m.origin_name}</i></>}
                 {m.file_size ? ` · ${fmtSize(m.file_size)}` : ''}{fileOf(m)?.section ? ` · ${fileOf(m).section}` : ''}</div></td>
             <td>{canEdit ? <select aria-label={`Loại học liệu ${m.title}`} value={m.material_type}
               onChange={e => patch(m, { material_type: e.target.value }).catch(er => toast(er.message, 'red'))}>
               {Object.entries(TYPE_VI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select> : TYPE_VI[m.material_type]}</td>
             <td><Badge tone={tone}>{label}</Badge>
               {m.status === 'ready' && m.indexed_at && <div className="muted small">{fmtTime(m.indexed_at)}</div>}
-              {m.status === 'ready' && m.relevance?.level === 'low' && <div className="small neg">Ít liên quan đến môn ({Math.round(m.relevance.share * 100)}% số trang) – kiểm tra lại tệp có đúng môn không.</div>}
-              {m.status === 'ready' && m.relevance?.level === 'off' && <div className="small neg">Có vẻ không thuộc môn này (chỉ {Math.round(m.relevance.share * 100)}% số trang liên quan) – hệ thống không dùng tệp này để gợi ý trang ôn tập. Nên bỏ chọn nếu là tệp của môn khác.</div>}
-              {m.error && <div className="small neg" title={m.error}>{m.error.length > 140 ? `${m.error.slice(0, 140)}…` : m.error}</div>}</td>
+              {m.status === 'ready' && m.duplicate && <div className="small neg">Trùng {Math.round(m.duplicate.share * 100)}% nội dung với “{m.duplicate.title}” – hệ thống không dùng bản này để gợi ý trang (tránh hiện hai lần cùng một trang). Nên bỏ chọn một trong hai.</div>}
+              {m.error && m.status !== 'rejected' && <div className="small neg" title={m.error}>{m.error.length > 140 ? `${m.error.slice(0, 140)}…` : m.error}</div>}</td>
             <td className="num-c">{m.n_pages ?? '—'}</td>
             {canEdit && <td className="row gap">
-              {m.status === 'rejected' && <ActionButton className="btn sm" okMsg="Đã dùng học liệu này"
-                confirm="Tài liệu này bị đánh giá là không đúng môn. Vẫn dùng để gợi ý trang ôn tập?"
-                onRun={async () => { await api.post(`/api/class-sections/${id}/materials/${m.id}/accept`); list.reload() }}>Vẫn dùng</ActionButton>}
-              {['ready', 'failed'].includes(m.status) && m.source === 'moodle' && <ActionButton className="btn sm" title="Nạp lại (sau khi sửa tệp trên Moodle hoặc khi nạp bị lỗi)"
+              {['ready', 'failed', 'rejected'].includes(m.status) && m.source === 'moodle' && <ActionButton className="btn sm" title="Nạp lại (sau khi sửa tệp trên Moodle hoặc khi nạp bị lỗi)"
                 okMsg="Đã xếp vào hàng đợi nạp" onRun={async () => { await api.post(`/api/class-sections/${id}/materials/${m.id}/reindex`); list.reload() }}>Nạp lại</ActionButton>}
               {m.status !== 'missing' && m.source === 'moodle' && <button className="btn sm" title="Dùng học liệu này cho các lớp khác cùng môn" onClick={() => setDlg({ kind: 'share', m })}>Dùng cho lớp khác</button>}
               {m.status !== 'missing' && <ActionButton className="btn sm ghost" okMsg="Đã bỏ chọn học liệu"
@@ -107,9 +118,9 @@ export default function SectionMaterials({ cs, canEdit }) {
       </table>}
     </Card>
 
-    {shown.some(m => m.status === 'ready') && <MaterialSearch id={id} />}
 
-    {(others.length > 0 || excluded.length > 0) && <Card title="Tệp khác trong khóa học Moodle">
+
+    {(others.length > 0 || excluded.length > 0) && <details className="study-fold"><summary>Tệp khác trên Moodle ({others.length + excluded.length})</summary><Card title="Chọn thêm học liệu">
       <table className="tbl">
         <thead><tr><th>Tệp</th><th>Hoạt động</th><th>Ghi chú</th>{canEdit && <th />}</tr></thead>
         <tbody>
@@ -119,11 +130,11 @@ export default function SectionMaterials({ cs, canEdit }) {
               {canEdit && <td>{f && <ActionButton className="btn sm" okMsg="Đã chọn lại, đang nạp" onRun={() => pick(f, m.material_type)}>Chọn lại</ActionButton>}</td>}</tr> })}
           {others.map(f => <tr key={`f${f.cmid}-${f.content_hash}`}><td>{f.file_name}<div className="muted small">{fmtSize(f.file_size)}{f.section ? ` · ${f.section}` : ''}</div></td>
             <td>{f.activity}</td>
-            <td className="muted small">{f.supported ? 'Chưa là học liệu' : 'Chỉ nạp được PDF – xuất PowerPoint/Word sang PDF rồi tải lên Moodle'}</td>
+            <td className="muted small">{f.supported ? 'Chưa là học liệu' : OFFICE.test(f.file_name) ? 'Chưa nạp được từ Moodle – bấm "+ Tải học liệu lên" để hệ thống đổi sang PDF' : 'Chỉ nạp được PDF, PowerPoint hoặc Word'}</td>
             {canEdit && <td>{f.supported && <ActionButton className="btn sm" okMsg="Đã chọn, đang nạp" onRun={() => pick(f)}>Chọn làm học liệu</ActionButton>}</td>}</tr>)}
         </tbody>
       </table>
-    </Card>}
+    </Card></details>}
 
     {dlg?.kind === 'upload' && <UploadDialog cs={cs} onClose={() => setDlg(null)} onDone={() => list.reload()} />}
     {dlg?.kind === 'share' && <ShareDialog cs={cs} m={dlg.m} onClose={() => setDlg(null)} />}
@@ -131,13 +142,13 @@ export default function SectionMaterials({ cs, canEdit }) {
   </>
 }
 
-function MaterialSearch({ id }) {
-  const [q, setQ] = useState('')
+export function MaterialSearch({ id, initial = '' }) {
+  const [q, setQ] = useState(initial.slice(0, 2000))
   const [res, setRes] = useState(null)
   const [busy, setBusy] = useState(false)
   const toast = useToast()
   const run = async e => {
-    e.preventDefault()
+    e?.preventDefault()
     if (!q.trim()) return
     setBusy(true)
     try {
@@ -147,14 +158,17 @@ function MaterialSearch({ id }) {
     }
     catch (er) { toast(er.message, 'red') } finally { setBusy(false) }
   }
-  return <Card title="Thử tìm trong học liệu">
+  useEffect(() => {
+    if (initial) run()
+  }, [initial])
+  return <Card title="Tìm trang để ôn tập">
     <form className="row gap" onSubmit={run}>
       <input style={{ flex: 1 }} value={q} onChange={e => setQ(e.target.value)} maxLength={2000} aria-label="Nội dung cần tìm"
-        placeholder="Gõ câu hỏi hoặc từ khóa, ví dụ: khóa hai pha, chỉ mục B+, phục hồi sau sự cố" />
+        placeholder="Nhập câu hỏi hoặc từ khóa trong học phần" />
       <button className="btn primary" disabled={busy || !q.trim()}>{busy ? 'Đang tìm…' : 'Tìm'}</button>
     </form>
     {res && (!res.hits.length ? <p className="muted">Không tìm thấy đoạn nào khớp "{res.q}". Nếu giáo trình bằng tiếng Anh, hãy thử thêm từ khóa tiếng Anh
-        (ví dụ "database", "transaction") hoặc nhờ Bộ môn bổ sung cách gọi tương đương vào từ điển thuật ngữ của môn.
+        (ví dụ "database", "transaction") hoặc kiểm tra cách gọi tương đương trong Từ điển đồng nghĩa của học phần.
         {res.info && <span className="small"><br />Tìm theo nghĩa: {!res.info.enabled ? 'chưa bật (máy chủ chưa có model)' : !res.info.vectors ? 'chưa có vector nào – giáo trình đang được xử lý, thử lại sau vài phút'
           : `${res.info.vectors} đoạn đã có vector; độ gần nghĩa cao nhất ${res.info.top_cos ?? '—'} (cần ≥ ${res.info.search_threshold})`}.</span>}</p>
       : <ol className="mb0">{res.hits.map(h => <li key={h.passage_id} className="mt0" style={{ marginBottom: 10 }}>
@@ -203,18 +217,26 @@ function UploadDialog({ cs, onClose, onDone }) {
   const [week, setWeek] = useState(0)
   const [sel, setSel] = useState([])
   const [res, setRes] = useState(null)
-  const run = async () => {
+  const [ask, setAsk] = useState(null)
+  const run = async (confirm = false) => {
     const r = await api.upload(`/api/class-sections/${cs.id}/materials/upload`, file,
-      { title, material_type: type, week, class_section_ids: [cs.id, ...sel].join(',') })
-    setRes(r.results); onDone?.()
+      { title, material_type: type, week, class_section_ids: [cs.id, ...sel].join(','), confirm: confirm ? 'true' : '' })
+    if (r.needs_confirm) { setAsk(r.warnings); return }
+    setAsk(null); setRes(r.results); onDone?.()
   }
   return <Modal title="Tải học liệu lên" size="md" onClose={onClose}>
-    {!res ? <>
-      <p className="small">Chọn tệp PDF (slide, giáo trình, đề cương…). Hệ thống đăng tệp lên khóa học Moodle của từng lớp được chọn để sinh viên xem,
-        rồi nạp để gợi ý trang cần đọc lại khi SV làm sai.</p>
-      <label className="field"><span>Tệp PDF</span>
-        <input type="file" accept="application/pdf,.pdf" onChange={e => { const f = e.target.files?.[0] || null; setFile(f); if (f && !title) setTitle(f.name.replace(/\.pdf$/i, '')) }} /></label>
-      {file && <p className="muted small mt0">{file.name} · {fmtSize(file.size)}</p>}
+    {res ? <Results res={res} onClose={onClose} /> : ask ? <>
+      <p className="small"><b>Phát hiện nội dung trùng trong lớp:</b></p>
+      <ul className="small">{ask.map((w, i) => <li key={i}>{w}</li>)}</ul>
+      <p className="small">Tệp chưa được đăng lên Moodle. Bạn quyết định có đăng hay không.</p>
+      <div className="row mt"><span className="grow" /><button className="btn ghost" onClick={() => setAsk(null)}>Không đăng, quay lại</button>
+        <ActionButton className="btn primary" onRun={() => run(true)}>Vẫn đăng</ActionButton></div>
+    </> : <>
+      <p className="small">Chọn tệp PDF, PowerPoint hoặc Word (slide, giáo trình, đề cương…). Hệ thống đăng tệp lên khóa học Moodle của từng lớp được chọn để sinh viên xem,
+        rồi nạp để gợi ý trang cần đọc lại khi SV làm sai. PowerPoint / Word được đổi sang PDF để đọc (mỗi slide là một trang); lớp nhận cả tệp gốc lẫn bản PDF.</p>
+      <label className="field"><span>Tệp học liệu</span>
+        <input type="file" accept={ACCEPT} onChange={e => { const f = e.target.files?.[0] || null; setFile(f); if (f && !title) setTitle(f.name.replace(/\.[^.]+$/, '')) }} /></label>
+      {file && <p className="muted small mt0">{file.name} · {fmtSize(file.size)}{OFFICE.test(file.name) && ' · sẽ được đổi sang PDF (có thể mất vài chục giây)'}</p>}
       <label className="field"><span>Tên hiển thị</span><input value={title} maxLength={255} onChange={e => setTitle(e.target.value)} placeholder="Ví dụ: Giáo trình Database System Concepts" /></label>
       <div className="row gap">
         <label className="field grow"><span>Loại</span><select value={type} onChange={e => setType(e.target.value)}>
@@ -224,8 +246,8 @@ function UploadDialog({ cs, onClose, onDone }) {
       <p className="small mt"><b>Lớp nhận học liệu</b> – lớp {cs.section_code} luôn được đăng; chọn thêm các lớp cùng môn:</p>
       <ClassPick options={options} sel={sel} setSel={setSel} />
       <div className="row mt"><span className="grow" /><button className="btn ghost" onClick={onClose}>Hủy</button>
-        <ActionButton className="btn primary" disabled={!file} onRun={run}>{`Đăng cho ${1 + sel.length} lớp`}</ActionButton></div>
-    </> : <Results res={res} onClose={onClose} />}
+        <ActionButton className="btn primary" disabled={!file} onRun={() => run(false)}>{`Đăng cho ${1 + sel.length} lớp`}</ActionButton></div>
+    </>}
   </Modal>
 }
 

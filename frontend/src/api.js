@@ -29,7 +29,7 @@ export const api = {
   put: (p, b) => request('PUT', p, b),
   patch: (p, b) => request('PATCH', p, b),
   del: p => request('DELETE', p),
-  upload: (p, file, fields = {}) => { const f = new FormData(); f.append('file', file); Object.entries(fields).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') f.append(k, v) }); return request('POST', p, f, true) },
+  upload: (p, file, fields = {}) => { const f = new FormData(); if (file) f.append('file', file); Object.entries(fields).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') f.append(k, v) }); return request('POST', p, f, true) },
   async blob(p, fallbackName) {
     const res = await request('GET', p)
     const blob = await res.blob()
@@ -48,3 +48,4 @@ export const api = {
 export const fmtPct = v => (v === null || v === undefined ? '—' : `${Number(v).toFixed(2)}%`)
 export const fmtNum = (v, d = 2) => (v === null || v === undefined ? '—' : Number(v).toFixed(d))
 export const STATUS_VI = { Draft: 'Nháp', Published: 'Đã phát hành', Synced: 'Đã đồng bộ', Analyzed: 'Đã phân tích' }
+export const coursesLabel = () => (auth.user()?.role === 'admin' ? 'Học phần' : 'Môn học của tôi')

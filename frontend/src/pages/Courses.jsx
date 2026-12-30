@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, auth } from '../api'
-import { ActionButton, Badge, Card, CourseSelect, Field, Loading, Modal, ploLabel } from '../components/ui'
+import { ActionButton, Badge, Card, CourseSelect, Field, LecturerSelect, Loading, Modal, ploLabel } from '../components/ui'
 import { useApi } from '../hooks'
 import { OutlineForm } from '../components/SyllabusForms'
 
@@ -37,7 +37,7 @@ export default function Courses() {
           {isAdmin && <button className="btn primary" onClick={() => setDlg({ kind: 'course' })}>+ Môn học mới</button>}
         </div>
       </div>
-      {!isAdmin && !myCourses.length && <div className="alert amber">Bạn chưa phụ trách lớp học phần nào. Bộ môn (Quản trị) cần tạo lớp học phần và gán bạn làm giảng viên trước.</div>}
+      {!isAdmin && !myCourses.length && <div className="alert amber">Bạn chưa phụ trách lớp học phần nào. Quản trị viên cần tạo lớp học phần và gán bạn làm giảng viên trước.</div>}
       <Loading {...course} />
       {c && <>
         <Card title="Các bước khai báo học phần">
@@ -56,7 +56,7 @@ export default function Courses() {
                   {s.moodle_course_id && <ActionButton className="btn sm ghost" title="Lấy SV mới ghi danh trên Moodle vào danh sách lớp" okMsg={r => `Thêm ${r.added} SV – lớp có ${r.n_students} SV`}
                     onRun={async () => { const r = await api.post(`/api/class-sections/${s.id}/moodle-roster`); sections.reload(); return r }}>↻ SV</ActionButton>}
                   {isAdmin && <button className="btn sm ghost" onClick={() => setDlg({ kind: 'section', data: s })}>Sửa</button>}</td></tr>)}</tbody></table>
-            {!mySecs.length && <p className="muted small">Chưa có lớp học phần. {isAdmin ? 'Bấm "+ Lớp HP" để tạo và gán giảng viên.' : 'Liên hệ Bộ môn.'}</p>}
+            {!mySecs.length && <p className="muted small">Chưa có lớp học phần. {isAdmin ? 'Bấm "+ Lớp HP" để tạo và gán giảng viên.' : 'Liên hệ quản trị viên.'}</p>}
             <p className="muted small">Khóa học đã tạo trên Moodle: dùng "Đưa vào hệ thống" ở trang <Link to="/courses">Lớp học phần</Link> (tự gắn khóa học và lấy danh sách SV). Lớp tạo tay được gắn khóa học Moodle khi tạo Quiz/đề giấy lần đầu.</p>
           </Card>
         </div>
@@ -72,7 +72,7 @@ export default function Courses() {
 
 export function CourseInfo({ c, onSaved }) {
   const pick = x => ({ course_name: x.course_name, credits: x.credits, clo_target_pct: x.clo_target_pct, credits_theory: x.credits_theory ?? '',
-    credits_practice: x.credits_practice ?? '', course_structure: x.course_structure || '', prerequisites: x.prerequisites || '', description: x.description || '' })
+    credits_practice: x.credits_practice ?? '', course_structure: x.course_structure || '', prerequisites: x.prerequisites || '', description: x.description || '', managing_unit: x.managing_unit || '' })
   const [f, setF] = useState(pick(c))
   useEffect(() => setF(pick(c)), [c])
   const num = v => (v === '' || v === null ? null : Number(v))
@@ -85,12 +85,14 @@ export function CourseInfo({ c, onSaved }) {
       <Field label="Cấu trúc" hint="VD 3(2:1:6)"><input className="num" value={f.course_structure} onChange={e => setF({ ...f, course_structure: e.target.value })} /></Field>
       <Field label="Chỉ tiêu đạt CĐR môn học (%)" hint="Tỷ lệ sinh viên đạt cả môn để môn được xem là đạt"><input className="num" type="number" min="0" max="100" value={f.clo_target_pct} onChange={e => setF({ ...f, clo_target_pct: e.target.value })} /></Field>
     </div>
+    <Field label="Đơn vị quản lý học phần" hint="Khác “Khoa Công nghệ Thông tin” thì học phần được tách riêng, không lập CLO và không lấy minh chứng đo PI tại khoa"><input value={f.managing_unit} onChange={e => setF({ ...f, managing_unit: e.target.value })} /></Field>
     <Field label="Học phần trước / tiên quyết (mã, cách nhau dấu phẩy)"><input value={f.prerequisites} onChange={e => setF({ ...f, prerequisites: e.target.value })} placeholder="VD DBSY230184, DASA230179" /></Field>
     <Field label="Mô tả vắn tắt học phần"><textarea rows={5} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} /></Field>
     <ActionButton className="btn primary" okMsg="Đã lưu thông tin học phần" onRun={async () => {
       await api.put(`/api/courses/${c.id}`, { course_name: f.course_name, credits: Number(f.credits), clo_target_pct: Number(f.clo_target_pct),
         credits_theory: num(f.credits_theory), credits_practice: num(f.credits_practice), course_structure: f.course_structure.trim() || null,
-        prerequisites: f.prerequisites.trim() || null, description: f.description.trim() || null }); onSaved() }}>Lưu</ActionButton>
+        prerequisites: f.prerequisites.trim() || null, description: f.description.trim() || null,
+        managing_unit: f.managing_unit.trim() || 'Khoa Công nghệ Thông tin' }); onSaved() }}>Lưu</ActionButton>
   </Card>
 }
 
@@ -196,27 +198,35 @@ export function CourseForm({ onClose, onSaved }) {
   </Modal>
 }
 
-export function SectionForm({ s, onClose, onSaved }) {
+export function SectionForm({ s, onClose, onSaved, fixedCourse = false, lecturerOnly = false, assignment = false, header }) {
   const sems = useApi('/api/semesters').data
   const lecs = useApi('/api/lecturers').data
-  const courses = useApi('/api/courses').data
+  const courses = useApi(fixedCourse || lecturerOnly ? null : '/api/courses').data
   const [f, setF] = useState({ course_id: s.course_id, semester_id: s.semester_id || '', lecturer_id: s.lecturer_id || '', section_code: s.section_code || '' })
-  useEffect(() => { if (!f.semester_id && sems?.length) setF(x => ({ ...x, semester_id: sems[0].id })) }, [sems])
+  useEffect(() => { if (!f.semester_id && sems?.length) setF(x => ({ ...x, semester_id: sems[0].id })) }, [sems, f.semester_id])
   useEffect(() => {
     if (s.id && !f.lecturer_id && lecs) { const l = lecs.find(x => x.full_name === s.lecturer); if (l) setF(x => ({ ...x, lecturer_id: l.id })) }
   }, [lecs])
   const body = () => ({ ...f, course_id: Number(f.course_id), semester_id: Number(f.semester_id), lecturer_id: Number(f.lecturer_id) })
-  return <Modal title={s.id ? `Sửa lớp ${s.section_code}` : 'Thêm lớp học phần'} onClose={onClose}>
-    <Field label="Môn học"><CourseSelect courses={courses} value={f.course_id} onChange={v => setF({ ...f, course_id: v })} /></Field>
-    <div className="row gap">
+  return <Modal title={assignment ? 'Nhập phân công' : lecturerOnly ? `Đổi giảng viên · ${s.section_code}` : s.id ? `Sửa lớp ${s.section_code}` : 'Thêm lớp và phân công giảng viên'} onClose={onClose}>
+    {header}
+    {!fixedCourse && !lecturerOnly && <Field label="Môn học"><CourseSelect courses={courses} value={f.course_id} onChange={v => setF({ ...f, course_id: v })} /></Field>}
+    {!lecturerOnly && <div className="row gap">
       <Field label="Học kỳ"><select value={f.semester_id} onChange={e => setF({ ...f, semester_id: e.target.value })}>{sems?.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
       <Field label="Mã lớp học phần"><input value={f.section_code} onChange={e => setF({ ...f, section_code: e.target.value })} placeholder="VD BDES333877_01" /></Field>
-    </div>
-    <Field label="Giảng viên phụ trách"><select value={f.lecturer_id} onChange={e => setF({ ...f, lecturer_id: e.target.value })}><option value="">— chọn —</option>
-      {lecs?.map(l => <option key={l.id} value={l.id}>{l.full_name} ({l.lecturer_code})</option>)}</select></Field>
+    </div>}
+    <Field label="Giảng viên phụ trách"><LecturerSelect lecturers={lecs} value={f.lecturer_id} onChange={v => setF({ ...f, lecturer_id: v })} /></Field>
     <div className="row gap"><span className="grow" />
-      {s.id && <ActionButton className="btn danger" confirm={`Xóa lớp ${s.section_code}?`} okMsg="Đã xóa" onRun={async () => { await api.del(`/api/class-sections/${s.id}`); onSaved() }}>Xóa lớp</ActionButton>}
-      <ActionButton className="btn primary" disabled={!f.semester_id || !f.lecturer_id || f.section_code.trim().length < 2} okMsg="Đã lưu lớp học phần"
-        onRun={async () => { s.id ? await api.put(`/api/class-sections/${s.id}`, body()) : await api.post('/api/class-sections', body()); onSaved() }}>Lưu</ActionButton></div>
+      {s.id && !lecturerOnly && <ActionButton className="btn danger" confirm={`Xóa vĩnh viễn lớp ${s.section_code}, toàn bộ bài kiểm tra, điểm, học liệu, danh sách lớp và khóa học Moodle liên kết nếu có? Tài khoản sinh viên được giữ lại. Không thể hoàn tác.`} okMsg="Đã xóa" onRun={async () => { await api.del(`/api/class-sections/${s.id}?confirmed=true`); onSaved() }}>Xóa lớp</ActionButton>}
+      <ActionButton className="btn primary" disabled={!f.course_id || !f.semester_id || !f.lecturer_id || f.section_code.trim().length < 2 || (assignment && lecturerOnly && Number(f.lecturer_id) === s.lecturer_id)}
+        okMsg={r => r.moodle?.status === 'error' || r.moodle?.status === 'skipped'
+          ? `Đã lưu trên hệ thống. Chưa đồng bộ Moodle. ${r.moodle.message}`
+          : assignment ? 'Đã lưu phân công' : 'Đã lưu lớp học phần'}
+        onRun={async () => {
+          const result = s.id ? await api.put(`/api/class-sections/${s.id}`, body()) : await api.post('/api/class-sections', body())
+          if (assignment) onSaved(f.course_id)
+          else onSaved()
+          return result
+        }}>{assignment ? 'Lưu phân công' : 'Lưu'}</ActionButton></div>
   </Modal>
 }

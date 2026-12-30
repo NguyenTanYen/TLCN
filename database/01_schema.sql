@@ -5,7 +5,7 @@ USE assessment_db;
 
 SET FOREIGN_KEY_CHECKS = 0;
 DROP VIEW IF EXISTS v_question_integrity, v_clo_plo_matrix, v_course_clo_summary, v_student_clo_radar;
-DROP TABLE IF EXISTS material_explanations, material_passages, material_pages, section_materials,
+DROP TABLE IF EXISTS data_migrations, material_page_reviews, material_explanations, material_passages, material_pages, section_materials,
   rubric_grades, exam_rubric_items, exam_rubrics, rubric_levels, rubric_criteria, rubrics, improvement_actions, scan_sheets,
   sync_runs, learning_reading_items, material_chunks, course_materials, learning_path_items, personalized_learning_paths,
   plo_results, pi_results, clo_results, attempt_clo_results, item_statistics,
@@ -15,20 +15,26 @@ DROP TABLE IF EXISTS material_explanations, material_passages, material_pages, s
   assessment_assignments, pi_plan_clos, pi_assessment_plans, clo_assessment_plans,
   outline_clos, syllabus_assessment_clos, syllabus_assessments, syllabus_references, course_syllabi,
   clo_pi_mapping, clo_plo_mapping, clos, bloom_levels, course_outlines, courses,
-  pi_courses, program_courses, performance_indicators, plo_measurement_plans, plos, programs,
-  semesters, students, lecturers, users;
+  lecturer_programs, pi_courses, program_courses, performance_indicators, plo_measurement_plans, plos, programs,
+  semesters, students, lecturers, department_heads, users, departments;
 SET FOREIGN_KEY_CHECKS = 1;
+
+CREATE TABLE data_migrations (
+  name VARCHAR(100) PRIMARY KEY
+) ENGINE=InnoDB COMMENT='Dữ liệu khởi tạo đã nạp';
 
 CREATE TABLE users (
   id             INT AUTO_INCREMENT PRIMARY KEY,
-  username       VARCHAR(50)  NOT NULL COMMENT 'Tên đăng nhập (trùng tài khoản Moodle để SSO)',
+  username       VARCHAR(50)  NOT NULL,
+  moodle_username VARCHAR(50) NULL,
   password_hash  VARCHAR(255) NOT NULL COMMENT 'Mật khẩu băm PBKDF2-SHA256',
   full_name      VARCHAR(100) NOT NULL,
   email          VARCHAR(150) NULL COMMENT 'Thư điện tử',
-  role           VARCHAR(20)  NOT NULL COMMENT 'admin = Bộ môn/Trưởng BM; lecturer; student',
+  role           VARCHAR(20)  NOT NULL COMMENT 'admin, lecturer, student',
   is_active      BOOLEAN      NOT NULL DEFAULT TRUE COMMENT '1 = tài khoản đang hoạt động',
   created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT uq_users_username UNIQUE (username),
+  CONSTRAINT uq_users_moodle_username UNIQUE (moodle_username),
   CONSTRAINT uq_users_email    UNIQUE (email),
   CONSTRAINT ck_users_role     CHECK (role IN ('admin','lecturer','student'))
 ) ENGINE=InnoDB COMMENT='Tài khoản đăng nhập';
@@ -39,6 +45,10 @@ CREATE TABLE lecturers (
   lecturer_code  VARCHAR(20)  NOT NULL COMMENT 'Mã giảng viên',
   full_name      VARCHAR(100) NOT NULL,
   department     VARCHAR(150) NULL COMMENT 'Bộ môn',
+  contact_email  VARCHAR(150) NULL COMMENT 'Email định danh do quản lý xác nhận trước khi cấp tài khoản',
+  account_issued_by INT NULL,
+  moodle_identity_verified BOOLEAN NULL COMMENT 'NULL = luồng cấp tài khoản cũ; 0/1 = trạng thái xác minh định danh Moodle',
+  CONSTRAINT fk_lecturer_issuer FOREIGN KEY (account_issued_by) REFERENCES users(id) ON DELETE SET NULL,
   CONSTRAINT fk_lecturer_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
   CONSTRAINT uq_lecturer_user UNIQUE (user_id),
   CONSTRAINT uq_lecturer_code UNIQUE (lecturer_code)
@@ -51,6 +61,7 @@ CREATE TABLE students (
   full_name       VARCHAR(100) NOT NULL,
   class_name      VARCHAR(50)  NULL COMMENT 'Lớp sinh hoạt',
   moodle_user_id  BIGINT       NULL COMMENT 'mdl_user.id',
+  program_id      INT          NULL COMMENT 'CTĐT áp dụng cho sinh viên (NULL = chưa gán, được tính cho mọi CTĐT)',
   CONSTRAINT fk_student_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
   CONSTRAINT uq_student_user   UNIQUE (user_id),
   CONSTRAINT uq_student_code   UNIQUE (student_code),
@@ -87,6 +98,8 @@ CREATE TABLE programs (
   CONSTRAINT uq_program_code UNIQUE (code),
   CONSTRAINT ck_program_target CHECK (target_pct BETWEEN 0 AND 100)
 ) ENGINE=InnoDB COMMENT='Chương trình đào tạo';
+
+ALTER TABLE students ADD CONSTRAINT fk_student_program FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE SET NULL;
 
 CREATE TABLE plos (
   id           INT AUTO_INCREMENT PRIMARY KEY,
@@ -132,13 +145,23 @@ CREATE TABLE courses (
   credits_theory   TINYINT    NULL COMMENT 'Số tín chỉ lý thuyết',
   credits_practice TINYINT    NULL COMMENT 'Số tín chỉ thí nghiệm/thực hành/thực tập',
   course_structure VARCHAR(30) NULL COMMENT 'Cấu trúc học phần, VD 3(2:1:6)',
+  rag_synonyms TEXT NULL,
   prerequisites  VARCHAR(255) NULL COMMENT 'Mã học phần trước, tiên quyết',
   description    TEXT         NULL COMMENT 'Mô tả vắn tắt học phần (đề cương)',
+  managing_unit  VARCHAR(150) NOT NULL DEFAULT 'Khoa Công nghệ Thông tin' COMMENT 'Đơn vị quản lý học phần (khác Khoa CNTT = học phần do đơn vị khác phụ trách)',
   created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT uq_course_code UNIQUE (course_code),
   CONSTRAINT ck_course_credits CHECK (credits > 0),
   CONSTRAINT ck_course_target  CHECK (clo_target_pct BETWEEN 0 AND 100)
 ) ENGINE=InnoDB COMMENT='Học phần / môn học';
+
+CREATE TABLE lecturer_programs (
+  lecturer_id  INT NOT NULL,
+  program_id   INT NOT NULL,
+  PRIMARY KEY (lecturer_id, program_id),
+  CONSTRAINT fk_lp_lecturer FOREIGN KEY (lecturer_id) REFERENCES lecturers(id) ON DELETE CASCADE,
+  CONSTRAINT fk_lp_program  FOREIGN KEY (program_id)  REFERENCES programs(id)  ON DELETE CASCADE
+) ENGINE=InnoDB COMMENT='Giảng viên thuộc (gắn với) chương trình đào tạo nào';
 
 CREATE TABLE program_courses (
   program_id       INT          NOT NULL,
@@ -187,6 +210,7 @@ CREATE TABLE clos (
   course_id       INT          NOT NULL,
   clo_code        VARCHAR(10)  NOT NULL COMMENT 'VD G1.1, CLO1',
   description     TEXT         NOT NULL,
+  source_reference VARCHAR(500) NULL,
   bloom_level_id  TINYINT      NULL COMMENT 'Mức nhận thức mục tiêu',
   CONSTRAINT fk_clo_course FOREIGN KEY (course_id)      REFERENCES courses(id)      ON DELETE CASCADE,
   CONSTRAINT fk_clo_bloom  FOREIGN KEY (bloom_level_id) REFERENCES bloom_levels(id) ON DELETE SET NULL,
@@ -207,6 +231,7 @@ CREATE TABLE clo_pi_mapping (
   clo_id  INT     NOT NULL,
   pi_id   INT     NOT NULL,
   level   CHAR(1) NOT NULL DEFAULT 'R' COMMENT 'I = Giới thiệu, R = Củng cố, M = Thành thạo',
+  source_reference VARCHAR(500) NULL,
   PRIMARY KEY (clo_id, pi_id),
   CONSTRAINT fk_cpi_clo FOREIGN KEY (clo_id) REFERENCES clos(id)                   ON DELETE CASCADE,
   CONSTRAINT fk_cpi_pi  FOREIGN KEY (pi_id)  REFERENCES performance_indicators(id) ON DELETE RESTRICT,
@@ -218,6 +243,7 @@ CREATE TABLE course_syllabi (
   id                    INT AUTO_INCREMENT PRIMARY KEY,
   course_id             INT          NOT NULL,
   version_no            SMALLINT     NOT NULL DEFAULT 1 COMMENT 'Phiên bản đề cương của môn',
+  clo_scope             JSON         NULL     COMMENT 'Mã CLO của phiên bản; NULL dùng toàn bộ CLO học phần',
   english_name          VARCHAR(255) NULL     COMMENT 'Tên học phần tiếng Anh',
   self_study_hours      SMALLINT     NULL     COMMENT 'Số giờ tự học',
   objectives            TEXT         NULL     COMMENT 'Mục tiêu học phần',
@@ -344,6 +370,7 @@ CREATE TABLE class_sections (
   lecturer_id       INT          NOT NULL,
   section_code      VARCHAR(30)  NOT NULL COMMENT 'Mã lớp học phần, VD DBMS330284_01',
   moodle_course_id  BIGINT       NULL COMMENT 'mdl_course.id',
+  process_grade_weights JSON NULL,
   CONSTRAINT fk_cs_course   FOREIGN KEY (course_id)   REFERENCES courses(id)   ON DELETE RESTRICT,
   CONSTRAINT fk_cs_semester FOREIGN KEY (semester_id) REFERENCES semesters(id) ON DELETE RESTRICT,
   CONSTRAINT fk_cs_lecturer FOREIGN KEY (lecturer_id) REFERENCES lecturers(id) ON DELETE RESTRICT,
@@ -435,7 +462,11 @@ CREATE TABLE exams (
   moodle_quiz_id    BIGINT       NULL COMMENT 'mdl_quiz.id',
   moodle_offlinequiz_id BIGINT   NULL COMMENT 'mdl_offlinequiz.id (bài thi giấy chấm trên Moodle)',
   status            VARCHAR(20)  NOT NULL DEFAULT 'Draft' COMMENT 'Draft → Published → Synced → Analyzed',
-  publish_flag      BOOLEAN      NOT NULL DEFAULT FALSE COMMENT '1 = SV đã xem được kết quả trên Moodle',
+  publish_flag      BOOLEAN      NOT NULL DEFAULT FALSE COMMENT '1 = yêu cầu công bố kết quả trên Moodle',
+  moodle_results_state VARCHAR(10) NULL COMMENT 'Xác nhận đồng bộ Moodle: synced, partial, failed; NULL = chưa xác nhận',
+  review_mode       VARCHAR(10)  NOT NULL DEFAULT 'full' COMMENT 'Sau khi làm xong SV được xem: full = đủ (đúng/sai, đáp án, lời giải); result = điểm và đúng/sai; score = chỉ điểm',
+  quiz_timeopen     BIGINT       NULL COMMENT 'Giờ mở Quiz trên Moodle (unix, NULL = không giới hạn)',
+  quiz_timeclose    BIGINT       NULL COMMENT 'Giờ đóng Quiz trên Moodle (unix, NULL = không đóng)',
   last_synced_at    DATETIME     NULL COMMENT 'Lần đồng bộ Moodle gần nhất',
   counts_for_clo    BOOLEAN      NOT NULL DEFAULT TRUE COMMENT '1 = dùng làm minh chứng tổng hợp CLO của lớp (gộp các bài được chọn)',
   parent_exam_id    INT          NULL COMMENT 'Bài phụ đạo: bài KT gốc',
@@ -452,7 +483,7 @@ CREATE TABLE exams (
   CONSTRAINT uq_exam_moodle_quiz UNIQUE (moodle_quiz_id),
   CONSTRAINT uq_exam_moodle_oq UNIQUE (moodle_offlinequiz_id),
   CONSTRAINT ck_exam_assess   CHECK (assessment_type IN ('process','final')),
-  CONSTRAINT ck_exam_type     CHECK (exam_type IN ('online','paper','manual')),
+  CONSTRAINT ck_exam_type     CHECK (exam_type IN ('online','paper','manual','unassigned')),
   CONSTRAINT ck_exam_status   CHECK (status IN ('Draft','Published','Synced','Analyzed')),
   CONSTRAINT ck_exam_duration CHECK (duration_minutes IS NULL OR duration_minutes > 0),
   CONSTRAINT ck_exam_online   CHECK (exam_type = 'online' OR moodle_quiz_id IS NULL),
@@ -516,6 +547,8 @@ CREATE TABLE exam_attempts (
   time_limit_sec     INT          NULL COMMENT 'Giới hạn thời gian của Quiz khi làm bài (giây; NULL = không giới hạn)',
   last_answer_at     DATETIME     NULL COMMENT 'Lần cuối SV chọn/đổi một đáp án (từ các bước question engine của Moodle)',
   finished_by_timeout BOOLEAN     NULL COMMENT '1 = bài được nộp khi hết giờ (Moodle tự nộp), không do SV bấm nộp',
+  is_makeup          BOOLEAN      NOT NULL DEFAULT FALSE,
+  grading_note       VARCHAR(500) NULL,
   CONSTRAINT fk_att_exam    FOREIGN KEY (exam_id)    REFERENCES exams(id)         ON DELETE RESTRICT,
   CONSTRAINT fk_att_student FOREIGN KEY (student_id) REFERENCES students(id)      ON DELETE RESTRICT,
   CONSTRAINT fk_att_version FOREIGN KEY (version_id) REFERENCES exam_versions(id) ON DELETE RESTRICT,
@@ -781,6 +814,8 @@ CREATE TABLE section_materials (
   material_type        VARCHAR(10)   NOT NULL DEFAULT 'slide' COMMENT 'slide = bài giảng, textbook = giáo trình, reference = tài liệu tham khảo',
   title                VARCHAR(255)  NOT NULL COMMENT 'Tên hiển thị cho SV',
   title_custom         TINYINT(1)    NOT NULL DEFAULT 0 COMMENT '1 = GV tự đặt tên – đồng bộ không ghi đè bằng tên hoạt động Moodle',
+  origin_name          VARCHAR(255)  NULL COMMENT 'Tên tệp gốc (PowerPoint/Word…) khi học liệu này là bản PDF do hệ thống đổi ra',
+  origin_hash          CHAR(40)      NULL COMMENT 'SHA-1 của tệp gốc – chống đăng lại cùng một tệp Office (bản PDF đổi ra khác nhau mỗi lần)',
   file_name            VARCHAR(255)  NOT NULL,
   content_hash         CHAR(40)      NOT NULL COMMENT 'SHA-1 nội dung tệp (= contenthash của Moodle) – chống nạp trùng',
   file_size            BIGINT        NULL,
@@ -860,6 +895,24 @@ CREATE TABLE material_explanations (
   CONSTRAINT uq_mex UNIQUE (class_section_id, question_id),
   CONSTRAINT ck_mex_json CHECK (JSON_VALID(sources) AND JSON_VALID(cited))
 ) ENGINE=InnoDB COMMENT='Lời giải thích do LLM sinh từ các trang học liệu được gợi ý';
+
+CREATE TABLE material_page_reviews (
+  id                INT AUTO_INCREMENT PRIMARY KEY,
+  class_section_id  INT           NOT NULL,
+  question_id       INT           NOT NULL,
+  material_id       INT           NOT NULL,
+  page_no           INT           NOT NULL,
+  verdict           VARCHAR(8)    NOT NULL COMMENT 'ok = GV xác nhận trang đúng; reject = trang sai, không gợi ý nữa',
+  cosine            FLOAT         NULL COMMENT 'Điểm cos của trang lúc GV đánh giá (NULL = chưa có embedding)',
+  reviewed_by       INT           NULL,
+  reviewed_at       DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_mpr_cs  FOREIGN KEY (class_section_id) REFERENCES class_sections(id)    ON DELETE CASCADE,
+  CONSTRAINT fk_mpr_q   FOREIGN KEY (question_id)      REFERENCES question_bank(id)     ON DELETE CASCADE,
+  CONSTRAINT fk_mpr_m   FOREIGN KEY (material_id)      REFERENCES section_materials(id) ON DELETE CASCADE,
+  CONSTRAINT fk_mpr_u   FOREIGN KEY (reviewed_by)      REFERENCES users(id)             ON DELETE SET NULL,
+  CONSTRAINT uq_mpr UNIQUE (class_section_id, question_id, material_id, page_no),
+  CONSTRAINT ck_mpr_verdict CHECK (verdict IN ('ok','reject'))
+) ENGINE=InnoDB COMMENT='Đánh giá của GV cho từng trang được gợi ý – nhãn đúng/sai để kiểm chứng truy xuất';
 
 CREATE OR REPLACE VIEW v_question_integrity AS
 SELECT q.id AS question_id, q.question_type,

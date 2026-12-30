@@ -145,9 +145,34 @@ def _save(wb) -> bytes:
     return bio.getvalue()
 
 
+def student_grades(title: str, details: list[str], headers: list[str], grades: list[list], widths: list[int]) -> bytes:
+    wb = Workbook()
+    ws = wb.active
+    ws.title = title
+    last = get_column_letter(len(headers))
+    _put(ws, "A1", title.upper(), bold=True, size=TITLE, align=CENTER, merge=f"A1:{last}1")
+    ws.row_dimensions[1].height = 25
+    header_row = _lines(ws, 2, len(headers), details)
+    _head_cells(ws, header_row, headers)
+    ws.row_dimensions[header_row].height = 42
+    for row, values in enumerate(grades, header_row + 1):
+        _row(ws, row, values, wrap_cols=(len(headers),))
+        ws.row_dimensions[row].height = 24
+    for row in ws.iter_rows(min_row=2):
+        for cell in row:
+            if isinstance(cell.value, str):
+                cell.data_type = "s"
+    _widths(ws, widths)
+    ws.freeze_panes = f"B{header_row + 1}"
+    ws.auto_filter.ref = f"A{header_row}:{last}{max(header_row, ws.max_row)}"
+    ws.print_title_rows = f"1:{header_row}"
+    _print_setup(wb, landscape=len(headers) > 4)
+    return _save(wb)
+
+
 def bm6_data(db: Session, cs_id: int) -> dict:
     cs = dict(db.execute(text("""SELECT cs.id, cs.section_code, co.id AS course_id, co.course_code, co.course_name, co.clo_target_pct,
-                                        s.id AS semester_id, s.name AS sem_name, s.academic_year, l.full_name AS lecturer, l.department
+                                        s.id AS semester_id, s.name AS sem_name, s.academic_year, l.full_name AS lecturer
                                  FROM class_sections cs JOIN courses co ON co.id = cs.course_id
                                  JOIN semesters s ON s.id = cs.semester_id JOIN lecturers l ON l.id = cs.lecturer_id
                                  WHERE cs.id = :cs"""), {"cs": cs_id}).mappings().one())
@@ -196,7 +221,6 @@ def _exam_test(db: Session, e, clo_id: int) -> dict | None:
 
 def render_bm6(d: dict) -> bytes:
     cs, clos = d["cs"], d["clos"]
-    unit = cs["department"] or "Bộ môn"
     course_line = f"Tên môn học: {cs['course_name']} ({cs['course_code']}) – Lớp HP: {cs['section_code']} – {cs['sem_name']} – GV: {cs['lecturer']}"
     target_line = f"Chỉ tiêu đạt CĐR môn học: {float(cs['clo_target_pct']):.0f}%"
     wb = Workbook()
@@ -215,7 +239,7 @@ def render_bm6(d: dict) -> bytes:
     _widths(ws, [14.6, 15.6] + [9.1] * 9)
 
     ws = wb.create_sheet("BM6a_KH-KQ CĐR môn học")
-    _header(ws, unit, 8, left_cols=4)
+    _header(ws, "", 8, left_cols=4)
     _put(ws, "A5", "BẢNG KẾ HOẠCH KIỂM TRA, ĐÁNH GIÁ MỨC ĐỘ ĐẠT CHO TỪNG CHUẨN ĐẦU RA MÔN HỌC", bold=True, size=TITLE, align=CENTER, merge="A5:H5")
     _lines(ws, 6, 8, [course_line, target_line])
     _head_cells(ws, 9, ["STT", "Nội dung CĐR môn học", "Các bài KT có CĐR xuất hiện", "Bài KT sẽ lấy minh chứng",
@@ -251,10 +275,10 @@ def render_bm6(d: dict) -> bytes:
     links = {}
     for c in clos:
         name = f"BM6{'d' if len(c['tests']) > 1 else 'c'}_{c['clo_code']}"[:31]
-        links[c["id"]] = (name, _render_evidence(wb.create_sheet(name), c, cs, unit))
+        links[c["id"]] = (name, _render_evidence(wb.create_sheet(name), c, cs))
 
     ws = ws6b
-    _header(ws, unit, 8, left_cols=3)
+    _header(ws, "", 8, left_cols=3)
     _put(ws, "A5", "KẾT QUẢ TỔNG HỢP CỦA TỪNG CHUẨN ĐẦU RA MÔN HỌC", bold=True, size=TITLE, align=CENTER, merge="A5:H5")
     _lines(ws, 6, 8, [course_line, target_line])
     first, last = 12, 11 + len(clos)
@@ -285,7 +309,7 @@ def render_bm6(d: dict) -> bytes:
     return _save(wb)
 
 
-def _render_evidence(ws, c: dict, cs: dict, unit: str, *, with_names=False, extra: list[str] | None = None,
+def _render_evidence(ws, c: dict, cs: dict, *, with_names=False, extra: list[str] | None = None,
                      concl_suffix: str = "") -> dict | None:
     tests = c["tests"]
     blocks = []
@@ -295,7 +319,7 @@ def _render_evidence(ws, c: dict, cs: dict, unit: str, *, with_names=False, extr
         blocks.append((t, varying, cols))
     width = sum(len(cols) + 1 for _, _, cols in blocks) - 1
     last_col = max(11, width)
-    _header(ws, unit, last_col, left_cols=5)
+    _header(ws, "", last_col, left_cols=5)
     lc = get_column_letter(last_col)
     _put(ws, "A5", "BẢNG MINH CHỨNG ĐO LƯỜNG TỪ KẾT QUẢ KIỂM TRA, ĐÁNH GIÁ", bold=True, size=TITLE, align=CENTER, merge=f"A5:{lc}5")
     thr = float(c["thr"])
@@ -341,7 +365,9 @@ def _render_evidence(ws, c: dict, cs: dict, unit: str, *, with_names=False, extr
         if varying:
             f_cnt = f"=SUMPRODUCT(({rng}<>\"\")*({rng}+1E-9>={L(jm)}{top + 3}:{L(jm)}{end}*{thr:g}/100))"
         else:
-            f_cnt = f'=COUNTIF({rng},">={round(t["qmax"] * thr / 100, 4):g}")'
+            # A decimal embedded in COUNTIF's text criterion is parsed using the
+            # spreadsheet application's locale. Compare numbers directly instead.
+            f_cnt = f'=SUMPRODUCT(ISNUMBER({rng})*({rng}>={t["qmax"]:g}*{thr:g}/100-1E-9))'
         _put(ws, f"{L(jq)}{cnt}", f_cnt, bold=True, italic=True, align=CENTER, box=True)
         _put(ws, f"{L(jq)}{rate}", f"=IF({n_ref}>0,{L(jq)}{cnt}/{n_ref},0)", bold=True, italic=True, align=CENTER, box=True).number_format = "0.00%"
         for i, (lab, f) in enumerate([(f"Tổng số SV thực hiện bài KT{k + 1}", f"={n_ref}"),
@@ -387,10 +413,9 @@ def bm6_exam_data(db: Session, exam_id: int) -> dict:
 
 def render_bm6_exam(d: dict) -> bytes:
     cs, e = d["cs"], d["exam"]
-    unit = cs["department"] or "Bộ môn"
     measured = [c for c in d["clos"] if c["tests"]]
     wb = Workbook(); ws = wb.active; ws.title = "TongHop_BaiKT"
-    _header(ws, unit, 9, left_cols=4)
+    _header(ws, "", 9, left_cols=4)
     _put(ws, "A5", "KẾT QUẢ ĐO LƯỜNG CHUẨN ĐẦU RA MÔN HỌC THEO BÀI KIỂM TRA", bold=True, size=TITLE, align=CENTER, merge="A5:I5")
     r = _lines(ws, 6, 9, [
         f"Tên môn học: {cs['course_name']} ({cs['course_code']}) – Lớp HP: {cs['section_code']} – {cs['sem_name']} – GV: {cs['lecturer']}",
@@ -412,7 +437,7 @@ def render_bm6_exam(d: dict) -> bytes:
     _widths(ws, [7, 44, 10, 11, 11, 14, 12, 14, 22])
     for c in measured:
         ev = c["evidence_type"] or "any"
-        _render_evidence(wb.create_sheet(f"BM6c_{c['clo_code']}"[:31]), c, cs, unit, with_names=True, concl_suffix=" (theo bài KT này)",
+        _render_evidence(wb.create_sheet(f"BM6c_{c['clo_code']}"[:31]), c, cs, with_names=True, concl_suffix=" (theo bài KT này)",
                          extra=[f"Bài KT lấy minh chứng theo kế hoạch BM6a: {EV_NAME[ev]}" + ("" if c["used"] else " – bài này không tính vào BM6b")])
     _print_setup(wb)
     return _save(wb)
@@ -502,10 +527,12 @@ def _plo_head(ws, row: int, first_label: str) -> None:
     _box_range(ws, f"A{row}:C{row + 1}")
 
 
-def render_bm3(d: dict) -> bytes:
+def render_bm3(d: dict, form: str | None = None) -> bytes:
     prog, plos, year = d["prog"], d["plos"], d["year"]
+    if form and not any(p["pis"] for p in plos):
+        raise ValueError("Chương trình chưa có chỉ báo PI để lập biểu mẫu")
     s = bm2_summary(d)
-    unit = prog["department"] or "Bộ môn"
+    unit = prog["department"] or prog["faculty"] or "Bộ môn"
     abbr = "".join(w[0] for w in unit.replace("Bộ môn", "").split() if w[:1].isalpha()).upper() or "BM"
     doc_no = f"Số:…../KH-{abbr}"
     vv = f"V/v triển khai đo lường mức độ đạt được chuẩn đầu ra CTĐT {prog['name'].upper()} năm học {year}"
@@ -596,7 +623,7 @@ def render_bm3(d: dict) -> bytes:
     _widths(ws, [6, 7, 52] + [11] * (last_col - 3))
 
     for p in plos:
-        if not p["planned"]:
+        if not p["pis"]:
             continue
         x = p["results"].get(year)
         head = [f"Tên CTĐT: {prog['name']}", f"CĐR {p['plo_code']} - {p['description']}", f"Chỉ tiêu đạt CĐR: {float(p['target_pct']):.0f} %"]
@@ -642,6 +669,10 @@ def render_bm3(d: dict) -> bytes:
         ws.merge_cells(f"B{r}:C{r}")
         _signer(ws, r + 4, 4, 8, "TRƯỞNG ĐƠN VỊ")
         _widths(ws, [13.7, 40, 24, 13.6, 11.9, 12, 12.7, 12.9])
+    if form:
+        for sheet in list(wb):
+            if not sheet.title.lower().startswith(form):
+                wb.remove(sheet)
     _print_setup(wb)
     return _save(wb)
 
@@ -661,18 +692,20 @@ def _plo_rows(ws, row: int, plos: list[dict], cells, *, pct_cols=(), with_row=Fa
     return row
 
 
-def build_bm3(db: Session, program_id: int, academic_year: str) -> bytes:
-    return render_bm3(bm2_data(db, program_id, academic_year))
+def build_bm3(db: Session, program_id: int, academic_year: str, form: str | None = None) -> bytes:
+    return render_bm3(bm2_data(db, program_id, academic_year), form)
 
 
-def assignments_data(db: Session, semester_id: int) -> dict:
+def assignments_data(db: Session, semester_id: int, program_id: int | None = None) -> dict:
     sem = dict(db.execute(text("SELECT * FROM semesters WHERE id = :s"), {"s": semester_id}).mappings().one())
-    prog = db.execute(text("SELECT name FROM programs ORDER BY id LIMIT 1")).scalar()
+    prog = db.execute(text("SELECT name FROM programs WHERE id = :p" if program_id else "SELECT name FROM programs ORDER BY id LIMIT 1"),
+                      {"p": program_id} if program_id else {}).scalar()
     rows = [dict(r) for r in db.execute(text("""
         SELECT c.course_code, c.course_name, IF(a.all_supervisors = 1, :all, l.full_name) AS lecturer, a.all_supervisors, a.note
         FROM assessment_assignments a JOIN courses c ON c.id = a.course_id LEFT JOIN lecturers l ON l.id = a.lecturer_id
-        WHERE a.semester_id = :s ORDER BY c.course_code, a.all_supervisors DESC, l.full_name"""),
-        {"s": semester_id, "all": ALL_SUPERVISORS}).mappings()]
+        WHERE a.semester_id = :s AND (:p IS NULL OR EXISTS (SELECT 1 FROM program_courses pc WHERE pc.course_id = a.course_id AND pc.program_id = :p))
+        ORDER BY c.course_code, a.all_supervisors DESC, l.full_name"""),
+        {"s": semester_id, "all": ALL_SUPERVISORS, "p": program_id}).mappings()]
     return {"sem": sem, "program": prog, "rows": rows}
 
 
@@ -708,5 +741,5 @@ def render_assignments(d: dict) -> bytes:
     return _save(wb)
 
 
-def build_assignments(db: Session, semester_id: int) -> bytes:
-    return render_assignments(assignments_data(db, semester_id))
+def build_assignments(db: Session, semester_id: int, program_id: int | None = None) -> bytes:
+    return render_assignments(assignments_data(db, semester_id, program_id))

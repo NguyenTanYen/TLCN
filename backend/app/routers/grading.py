@@ -1,5 +1,7 @@
+import hashlib
 import json
-from datetime import date
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -12,7 +14,8 @@ from ..database import get_db
 from ..deps import check_course_access, check_section_access, get_exam_for, require, lecturer_only
 from ..http_utils import attachment
 from ..models import Exam, Student, User
-from ..services import combine, manual, results
+from ..services import combine, makeup, manual, process_grades, reports_excel, results
+from ..services.uploads import read_limited
 
 router = APIRouter(prefix="/api", tags=["Nhập điểm thủ công & gộp bài KT"])
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -48,6 +51,9 @@ class GradeRow(BaseModel):
     student_id: int
     absent: bool = False
     scores: dict[str, Optional[float]] = {}
+    grading_note: str | None = Field(default=None, max_length=500)
+    is_makeup: bool = False
+    expected_status: Literal["absent"] | None = None
 
 
 class GradesIn(BaseModel):
@@ -57,6 +63,15 @@ class GradesIn(BaseModel):
 
 class EvidenceIn(BaseModel):
     counts_for_clo: bool
+
+
+class ProcessWeightIn(BaseModel):
+    exam_id: int
+    weight_pct: Decimal = Field(gt=0, le=100, decimal_places=2)
+
+
+class ProcessWeightsIn(BaseModel):
+    weights: list[ProcessWeightIn]
 
 
 class CombineIn(BaseModel):
@@ -144,13 +159,93 @@ def replace_items(exam_id: int, body: ItemsIn, u: User = Depends(lecturer_only),
 
 
 @router.get("/exams/{exam_id}/grades")
-def get_grades(exam_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
+def get_grades(exam_id: int, makeup: bool = False, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
+    if makeup and u.role == "lecturer":
+        e = get_exam_for(db, u, exam_id)
+        if e.exam_type == "online":
+            _not_rubric(db, exam_id)
+            return manual.gradebook(db, e)
     return manual.gradebook(db, _manual_exam(db, u, exam_id))
+
+
+@router.get("/class-sections/{cs_id}/process-grades")
+def get_process_grades(cs_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
+    return process_grades.report(db, check_section_access(db, u, cs_id))
+
+
+@router.get("/class-sections/{cs_id}/process-grades.xlsx")
+def export_process_grades(cs_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
+    section = check_section_access(db, u, cs_id)
+    report = process_grades.report(db, section)
+    if not report["weights"] or report["unavailable_exam_ids"]:
+        raise HTTPException(409, "Cần lưu tỷ trọng hợp lệ trước khi xuất điểm quá trình.")
+    components = {e["id"]: e["exam_title"] for e in report["components"]}
+    ids = [row["exam_id"] for row in report["weights"]]
+    headers = ["MSSV"] + [f'{components[row["exam_id"]]} ({row["weight_pct"]}%)' for row in report["weights"]]
+    headers += ["Điểm quá trình / 10", "Điểm tạm tính / 10", "Tỷ trọng đã tính (%)", "Trạng thái"]
+    rows = []
+    for student in report["students"]:
+        grades = [student["scores"][exam_id] for exam_id in ids]
+        scores = [g["score"] if g["score"] is not None else "Vắng" if g["status"] == "absent" else "Chưa có điểm" for g in grades]
+        notes = []
+        for status, count in [("Vắng", sum(g["status"] == "absent" for g in grades)),
+                              ("Thiếu điểm", sum(g["score"] is None and g["status"] != "absent" for g in grades)),
+                              ("Làm bù", sum(g["is_makeup"] for g in grades))]:
+            if count:
+                notes.append(f"{status} {count} bài")
+        rows.append([student["student_code"], *scores, student["process_score"], student["provisional_score"],
+                     student["graded_weight_pct"], " · ".join(notes) or "Đủ điểm"])
+    details = [f"{section.course.course_name} · Lớp {section.section_code}",
+               "Điểm tạm tính chỉ dựa trên các đầu điểm đã có."]
+    if len(ids) < report["minimum_components"]:
+        details.append(f"Bảng xem trước · Cần ít nhất {report['minimum_components']} đầu điểm theo cấu hình của lớp.")
+    data = reports_excel.student_grades("Điểm quá trình", details, headers, rows, [16] + [22] * len(ids) + [20, 20, 20, 42])
+    return Response(data, media_type=XLSX, headers=attachment(f"Diem_qua_trinh_{section.section_code}.xlsx"))
+
+
+@router.get("/class-sections/{cs_id}/final-grades/{exam_id}.xlsx")
+def export_final_grades(cs_id: int, exam_id: int, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
+    section = check_section_access(db, u, cs_id)
+    exam = process_grades.components(db, cs_id, "final").get(exam_id)
+    if not exam:
+        raise HTTPException(404, "Không tìm thấy bài cuối kỳ của lớp.")
+    if not exam["raw_max"]:
+        raise HTTPException(409, "Bài cuối kỳ chưa có cấu trúc điểm.")
+    entries = process_grades.final_report(db, cs_id, exam_id, exam["raw_max"])
+    data = reports_excel.student_grades("Điểm cuối kỳ", [f"{section.course.course_name} · Lớp {section.section_code}", exam["exam_title"]],
+                                       ["MSSV", "Điểm cuối kỳ / 10", "Trạng thái"],
+                                       [[row["student_code"], row["score"], row["status"]] for row in entries], [18, 25, 34])
+    return Response(data, media_type=XLSX, headers=attachment(f"Diem_cuoi_ky_{section.section_code}_{exam_id}.xlsx"))
+
+
+@router.put("/class-sections/{cs_id}/process-grades")
+def set_process_grades(cs_id: int, body: ProcessWeightsIn, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
+    section = check_section_access(db, u, cs_id)
+    ids = {row.exam_id for row in body.weights}
+    if len(ids) != len(body.weights):
+        raise HTTPException(422, "Mỗi đầu điểm chỉ được chọn một lần")
+    available = process_grades.components(db, cs_id)
+    if any(exam_id not in available or not available[exam_id]["raw_max"] for exam_id in ids):
+        raise HTTPException(422, "Chỉ chọn đầu điểm quá trình đã có cấu trúc điểm của lớp này")
+    if body.weights and sum(row.weight_pct for row in body.weights) != 100:
+        raise HTTPException(422, "Tổng tỷ trọng nội bộ của điểm quá trình phải bằng 100%")
+    section.process_grade_weights = [row.model_dump(mode="json") for row in body.weights] or None
+    db.commit()
+    return process_grades.report(db, section)
 
 
 @router.put("/exams/{exam_id}/grades")
 def put_grades(exam_id: int, body: GradesIn, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
-    e = _manual_exam(db, u, exam_id)
+    e = get_exam_for(db, u, exam_id)
+    if e.exam_type == "online":
+        if len(body.rows) != 1 or not body.rows[0].is_makeup or body.rows[0].absent or not body.analyze:
+            raise HTTPException(422, "Bài trực tuyến chỉ cho nhập điểm làm bù từng sinh viên và phân tích lại")
+        scores = body.rows[0].scores
+        valid = {str(item["question_id"]) for item in manual.items_of(db, exam_id)}
+        if not scores.keys() <= valid or not any(v is not None for v in scores.values()):
+            raise HTTPException(422, "Cần nhập điểm cho ít nhất một câu của bài kiểm tra")
+    elif e.exam_type != "manual":
+        raise HTTPException(422, "Bài này không hỗ trợ nhập điểm trực tiếp")
     _not_rubric(db, exam_id)
     allowed = {r[0] for r in db.execute(text("""SELECT student_id FROM enrollments WHERE class_section_id=:cs
                                                  UNION SELECT student_id FROM exam_attempts WHERE exam_id=:e"""),
@@ -158,7 +253,7 @@ def put_grades(exam_id: int, body: GradesIn, u: User = Depends(lecturer_only), d
     if any(r.student_id not in allowed for r in body.rows):
         raise HTTPException(422, "Có SV không thuộc lớp học phần")
     try:
-        res = manual.save_grades(db, e, [r.model_dump() for r in body.rows])
+        res = manual.save_grades(db, e, [r.model_dump(exclude_unset=True) for r in body.rows])
     except manual.GradeError as ex:
         db.rollback(); raise HTTPException(422, str(ex))
     if body.analyze:
@@ -174,10 +269,7 @@ def grades_template(exam_id: int, u: User = Depends(require("admin", "lecturer")
 
 
 async def _read(file: UploadFile) -> bytes:
-    data = await file.read()
-    if len(data) > 10 * 1024 * 1024:
-        raise HTTPException(413, "File quá lớn (tối đa 10 MB)")
-    return data
+    return await read_limited(file, 10 * 1024 * 1024, "File quá lớn (tối đa 10 MB)")
 
 
 def _resolve_students(db: Session, cs_id: int, parsed: dict, enroll_missing: bool, apply: bool):
@@ -248,6 +340,13 @@ async def import_grades(exam_id: int, dry_run: bool = True, enroll_missing: bool
     return {**preview, **res, "dry_run": False}
 
 
+@router.get("/class-sections/{cs_id}/manual-exams/template.xlsx")
+def manual_class_template(cs_id: int, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
+    cs = check_section_access(db, u, cs_id)
+    return Response(manual.class_template(db, cs), media_type=XLSX,
+                    headers={**attachment(f"Mau_nhap_diem_{cs.section_code}.xlsx"), "Cache-Control": "no-store"})
+
+
 @router.post("/class-sections/{cs_id}/manual-exams/import")
 async def create_from_excel(cs_id: int, dry_run: bool = True, enroll_missing: bool = False, file: UploadFile = File(...),
                             exam_title: str = Form(""), assessment_type: str = Form("process"), max_score: float = Form(10),
@@ -308,6 +407,8 @@ async def create_from_excel(cs_id: int, dry_run: bool = True, enroll_missing: bo
 @router.patch("/exams/{exam_id}/evidence")
 def set_evidence(exam_id: int, body: EvidenceIn, u: User = Depends(require("admin", "lecturer")), db: Session = Depends(get_db)):
     e = get_exam_for(db, u, exam_id)
+    if body.counts_for_clo and e.target_students and e.source_exam_id:
+        raise HTTPException(422, "Nhận điểm về bài gốc để tránh tính hai lần.")
     e.counts_for_clo = body.counts_for_clo
     db.commit()
     results.recompute_class_section(db, e.class_section_id)
@@ -322,7 +423,7 @@ def analyzed_exams(course_id: int, u: User = Depends(require("admin", "lecturer"
                cs.id AS class_section_id, cs.section_code, s.name AS semester, s.academic_year,
                (SELECT COUNT(*) FROM exam_attempts a WHERE a.exam_id=e.id AND a.status='finished') AS n_students
         FROM exams e JOIN class_sections cs ON cs.id=e.class_section_id JOIN semesters s ON s.id=cs.semester_id
-        WHERE cs.course_id=:c AND e.status='Analyzed' AND (:l IS NULL OR cs.lecturer_id=:l)
+        WHERE cs.course_id=:c AND e.status='Analyzed' AND (e.source_exam_id IS NULL OR e.target_students IS NULL) AND (:l IS NULL OR cs.lecturer_id=:l)
         ORDER BY s.academic_year DESC, s.term DESC, cs.section_code, e.id"""), {"c": course_id, "l": lid}).mappings()]
 
 
@@ -350,3 +451,86 @@ def combined_xlsx(ids: str, mode: Literal["merge", "cumulative"] = "merge", u: U
     code = db.execute(text("SELECT course_code FROM courses WHERE id=:c"), {"c": d["course_id"]}).scalar()
     return Response(combine.combined_xlsx(d, f"Đánh giá CĐR gộp {len(exam_ids)} bài kiểm tra – môn {code}"), media_type=XLSX,
                     headers=attachment(f"DanhGiaGop_{code}.xlsx"))
+
+
+class MakeupBatch(BaseModel):
+    kind: Literal["online", "paper"]
+    student_ids: list[int] = Field(min_length=1)
+    when: datetime
+
+
+@router.get("/exams/{exam_id}/makeup")
+def makeup_options(exam_id: int, template: bool = False, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
+    e = get_exam_for(db, u, exam_id)
+    _not_rubric(db, exam_id)
+    items = makeup.check_exam(db, e)
+    roster = makeup.roster(db, e)
+    if template:
+        return Response(makeup.template(e, items, roster), media_type=XLSX, headers=attachment(f"Lam_bu_{exam_id}.xlsx"))
+    return {"students": [dict(s._mapping) for s in roster.values()],
+            "quiz": all(q.question.question_type == "multichoice" and not q.question.is_cancelled for q in e.questions),
+            "batches": [{"id": c.id, "title": c.exam_title, "kind": c.exam_type,
+                         "codes": c.target_students.split(",")} for c in makeup.copies(db, e)]}
+
+
+@router.post("/exams/{exam_id}/makeup")
+def makeup_create(exam_id: int, body: MakeupBatch, u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
+    e = get_exam_for(db, u, exam_id)
+    _not_rubric(db, exam_id)
+    makeup.check_exam(db, e)
+    when = body.when
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=makeup.VN)
+    return makeup.create(db, e, u, body.kind, body.student_ids, when.astimezone(makeup.VN))
+
+
+@router.post("/exams/{exam_id}/makeup/results")
+async def makeup_results(exam_id: int, when: datetime = Form(...), source_id: int | None = Form(None),
+                         file: UploadFile | None = File(None), confirm: str = Form(""),
+                         u: User = Depends(lecturer_only), db: Session = Depends(get_db)):
+    e = get_exam_for(db, u, exam_id)
+    _not_rubric(db, exam_id)
+    if bool(file) == (source_id is not None):
+        raise HTTPException(422, "Chọn tệp Excel hoặc một đợt thi bù.")
+    data = await _read(file) if file else None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=makeup.VN)
+    when = when.astimezone(makeup.VN)
+    if when > datetime.now(makeup.VN):
+        raise HTTPException(422, "Thời gian thi bù không được sau thời điểm hiện tại.")
+    items = makeup.check_exam(db, e)
+    students = makeup.roster(db, e)
+    if file:
+        scores = makeup.parse(data, e, items, students)
+        details = {}
+        method = "Excel"
+    else:
+        details, method = makeup.collect(db, e, items, students, source_id)
+        scores = {code: {str(k): float(v.score_earned) for k, v in group.items()} for code, group in details.items()}
+        method += f" #{source_id}"
+    note = f"Làm bù · {method} · {when:%d/%m/%Y %H:%M}"
+    preview = [{"code": code, "name": students[code].full_name, "total": round(sum(vals.values()), 2)}
+               for code, vals in scores.items()]
+    digest = hashlib.sha256(json.dumps([e.id, note, scores, preview,
+        [list(r) for group in details.values() for r in group.values()]], default=str, sort_keys=True).encode()).hexdigest()
+    if not confirm:
+        return {"token": digest, "rows": preview, "note": note, "maximum": round(sum(i["points"] for i in items), 2)}
+    if confirm != digest:
+        raise HTTPException(409, "Kết quả đã thay đổi. Hãy xem trước lại.")
+    rows = [{"student_id": students[code].id, "expected_status": "absent", "is_makeup": True,
+             "grading_note": note, "scores": scores[code]} for code in sorted(scores)]
+    try:
+        saved = manual.save_grades(db, e, rows, commit=False)
+        for code, group in details.items():
+            for qid, r in group.items():
+                db.execute(text("""UPDATE item_level_results i JOIN exam_attempts a ON a.id=i.attempt_id
+                    SET i.selected_option_id=:opt, i.response_status=:status, i.is_correct=:ok
+                    WHERE a.exam_id=:e AND a.student_id=:s AND i.question_id=:q AND a.is_makeup=1"""),
+                    {"opt": r.selected_option_id, "status": r.response_status, "ok": r.is_correct,
+                     "e": exam_id, "s": students[code].id, "q": qid})
+        db.commit()
+    except manual.GradeError as ex:
+        db.rollback()
+        raise HTTPException(409, str(ex))
+    saved["analysis"] = _analyze(db, e)
+    return saved

@@ -1,0 +1,590 @@
+{
+  "version": 1,
+  "rows": [
+    {
+      "course": "CNDE430780",
+      "program": "ATTT-2026",
+      "pi": "PI5.2",
+      "pi_description": "Khả năng giải thích, truyền đạt những hiểu biết đến mọi người bằng lời nói",
+      "cause": "Thuyết trình sơ đồ mạng bằng lời, có phần giải thích cho người nghe.",
+      "clo": [
+        {
+          "code": "G3.2",
+          "text": "Trình bày trước đám đông sử dụng phương tiện trình chiếu",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "DAMI330484",
+      "program": "KTDL-2026",
+      "pi": "PI5.2",
+      "pi_description": "Khả năng giải thích, truyền đạt những hiểu biết đến mọi người bằng lời nói",
+      "cause": "Thuyết trình kết quả khai phá trước người nghe và sử dụng phương tiện trình chiếu.",
+      "clo": [
+        {
+          "code": "G4.2",
+          "text": "Trình bày trước đám đông sử dụng phương tiện trình chiếu",
+          "pages": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "course": "DAWH430784",
+      "program": "KTDL-2026",
+      "pi": "PI5.2",
+      "pi_description": "Khả năng giải thích, truyền đạt những hiểu biết đến mọi người bằng lời nói",
+      "cause": "Thuyết trình kết quả thiết kế kho dữ liệu và trả lời câu hỏi; cần rubric giao tiếp bằng lời.",
+      "clo": [
+        {
+          "code": "G5.2",
+          "text": "Khả năng trình bày",
+          "pages": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "course": "DAWH430784",
+      "program": "KTDL-2026",
+      "pi": "PI6.2",
+      "pi_description": "Phân tích, thiết kế và cài đặt các bài toán trong lĩnh vực Kỹ thuật dữ liệu",
+      "cause": "Yêu cầu bài tập mô hình nhiều chiều là đầu vào cho thiết kế, rồi sinh viên hiện thực mô hình kho dữ liệu.",
+      "clo": [
+        {
+          "code": "G2.2",
+          "text": "Phân tích và thiết kế kho dữ liệu theo theo hướng mô hình hóa nhiều chiều (dimensional modeling) cho một yêu cầu cụ thể để",
+          "pages": [
+            2
+          ]
+        },
+        {
+          "code": "G2.3",
+          "text": "Hiện thực thiết kế kho dữ liệu theo phương pháp mô hình hóa nhiều chiều (dimensional modeling) dùng một phần mềm cụ thể",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "DAWH430784",
+      "program": "KTDL-2026",
+      "pi": "PI1.2",
+      "pi_description": "Áp dụng các nguyên tắc toán học, thuật toán, và khoa học để xác định giải pháp trong lĩnh vực CNTT",
+      "cause": "Sinh viên phải áp dụng phép tổng hợp và hàm phân tích để hiện thực truy vấn cho yêu cầu dữ liệu.",
+      "clo": [
+        {
+          "code": "G4.1",
+          "text": "Thiết kế và hiện thực truy vấn sử dụng phép toán tổng hợp của SQL (SQL CUBE, SQL ROLLUP, SQL GROUPING SETS)",
+          "pages": [
+            2,
+            3
+          ]
+        },
+        {
+          "code": "G4.2",
+          "text": "Thiết kế và hiện thực truy vấn sử dụng các hàm phân tích của SQL (các hàm xếp hạng, so sánh cửa sổ, so sánh tỷ lệ)",
+          "pages": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "course": "DBMS330284",
+      "program": "CNTT-2026",
+      "pi": "PI6.2",
+      "pi_description": "Phân tích, thiết kế và cài đặt các bài toán trong lĩnh vực Công nghệ thông tin",
+      "cause": "Đề cương ghi trực tiếp phân tích, thiết kế và cài đặt trên DBMS, gồm cả chức năng theo bài toán.",
+      "clo": [
+        {
+          "code": "G4.1",
+          "text": "Phân tích, thiết kế và cài đặt CSDL trên một hệ quản trị CSDL quan hệ.",
+          "pages": [
+            2
+          ]
+        },
+        {
+          "code": "G4.2",
+          "text": "Phân tích, thiết kế và cài đặt các chức năng của hệ thống theo yêu cầu của từng bài toán cụ thể bằng PL/SQL",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "DBMS330284",
+      "program": "CNTT-VN-2026",
+      "pi": "PI6.2",
+      "pi_description": "Phân tích, thiết kế và cài đặt các bài toán trong lĩnh vực Công nghệ thông tin",
+      "cause": "Đề cương ghi trực tiếp phân tích, thiết kế và cài đặt trên DBMS, gồm cả chức năng theo bài toán.",
+      "clo": [
+        {
+          "code": "G4.1",
+          "text": "Phân tích, thiết kế và cài đặt CSDL trên một hệ quản trị CSDL quan hệ.",
+          "pages": [
+            2
+          ]
+        },
+        {
+          "code": "G4.2",
+          "text": "Phân tích, thiết kế và cài đặt các chức năng của hệ thống theo yêu cầu của từng bài toán cụ thể bằng PL/SQL",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "DBMS330284",
+      "program": "CNTT-2026",
+      "pi": "PI7.1",
+      "pi_description": "Áp dụng các công nghệ về phần mềm, hệ thống thông tin, và trí tuệ nhân tạo để tạo ra giải pháp CNTT.",
+      "cause": "Bài toán có chức năng cần hiện thực bằng PL/SQL, một công nghệ hệ thống thông tin.",
+      "clo": [
+        {
+          "code": "G4.2",
+          "text": "Phân tích, thiết kế và cài đặt các chức năng của hệ thống theo yêu cầu của từng bài toán cụ thể bằng PL/SQL",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "DBMS330284",
+      "program": "CNTT-VN-2026",
+      "pi": "PI7.1",
+      "pi_description": "Áp dụng các công nghệ về phần mềm, hệ thống thông tin, và trí tuệ nhân tạo để tạo ra giải pháp CNTT.",
+      "cause": "Bài toán có chức năng cần hiện thực bằng PL/SQL, một công nghệ hệ thống thông tin.",
+      "clo": [
+        {
+          "code": "G4.2",
+          "text": "Phân tích, thiết kế và cài đặt các chức năng của hệ thống theo yêu cầu của từng bài toán cụ thể bằng PL/SQL",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "DBMS330284",
+      "program": "KTDL-2026",
+      "pi": "PI1.2",
+      "pi_description": "Áp dụng các nguyên tắc toán học, thuật toán, và khoa học để xác định giải pháp trong lĩnh vực CNTT",
+      "cause": "CLO yêu cầu phân tích và hiện thực giải thuật lập trình cơ sở dữ liệu.",
+      "clo": [
+        {
+          "code": "G2.1",
+          "text": "Phân tích, hiện thực các giải thuật về lập trình CSDL",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "DBSY230184",
+      "program": "CNTT-2026",
+      "pi": "PI7.1",
+      "pi_description": "Áp dụng các công nghệ về phần mềm, hệ thống thông tin, và trí tuệ nhân tạo để tạo ra giải pháp CNTT.",
+      "cause": "Dùng SQL và chuyển đổi mô hình thực thể sang lược đồ quan hệ để đáp ứng yêu cầu dữ liệu.",
+      "clo": [
+        {
+          "code": "G2.1",
+          "text": "- Viết được biểu thức đại số quan hệ và câu truy vấn SQL để thực hiện một yêu cầu truy vấn dữ liệu. - Xác định được các phụ thuộc hàm giữa các thuộc tính trong cơ sở dữ liệu và khóa của lược đồ quan hệ. - Xác định được dạng chuẩn và chuẩn hóa được lược đồ quan hệ.",
+          "pages": [
+            2
+          ]
+        },
+        {
+          "code": "G4.2",
+          "text": "Biến đổi một mô hình thực thể - kết hợp sang mô hình quan hệ",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "DBSY230184",
+      "program": "CNTT-VN-2026",
+      "pi": "PI7.1",
+      "pi_description": "Áp dụng các công nghệ về phần mềm, hệ thống thông tin, và trí tuệ nhân tạo để tạo ra giải pháp CNTT.",
+      "cause": "Dùng SQL và chuyển đổi mô hình thực thể sang lược đồ quan hệ để đáp ứng yêu cầu dữ liệu.",
+      "clo": [
+        {
+          "code": "G2.1",
+          "text": "- Viết được biểu thức đại số quan hệ và câu truy vấn SQL để thực hiện một yêu cầu truy vấn dữ liệu. - Xác định được các phụ thuộc hàm giữa các thuộc tính trong cơ sở dữ liệu và khóa của lược đồ quan hệ. - Xác định được dạng chuẩn và chuẩn hóa được lược đồ quan hệ.",
+          "pages": [
+            2
+          ]
+        },
+        {
+          "code": "G4.2",
+          "text": "Biến đổi một mô hình thực thể - kết hợp sang mô hình quan hệ",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "INSE330380",
+      "program": "ATTT-2026",
+      "pi": "PI3.1",
+      "pi_description": "Kỹ năng áp dụng kiến thức mới để giải quyết vấn đề về an toàn thông tin",
+      "cause": "Vận dụng kỹ thuật mật mã và kiến thức môn học để xử lý bài toán an toàn thông tin; cần nhiệm vụ có bối cảnh mới.",
+      "clo": [
+        {
+          "code": "G2.4",
+          "text": "Chứng tỏ được kỹ năng vận dụng các kỹ thuật mã trong các giao thức truyền dữ liệu trên mạng",
+          "pages": [
+            2
+          ]
+        },
+        {
+          "code": "G4.2",
+          "text": "Vận dụng được kiến thức an toàn thông tin trong lĩnh vực sử dụng máy tính và sử dụng thông tin trên mạng",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "INSE330380",
+      "program": "KTDL-2026",
+      "pi": "PI3.1",
+      "pi_description": "Kỹ năng áp dụng kiến thức mới để giải quyết vấn đề về Công nghệ thông tin.",
+      "cause": "Áp dụng kỹ thuật mới của học phần vào truyền dữ liệu hoặc sử dụng thông tin an toàn; cần nhiệm vụ chuyển giao.",
+      "clo": [
+        {
+          "code": "G2.4",
+          "text": "Chứng tỏ được kỹ năng vận dụng các kỹ thuật mã trong các giao thức truyền dữ liệu trên mạng",
+          "pages": [
+            2
+          ]
+        },
+        {
+          "code": "G4.2",
+          "text": "Vận dụng được kiến thức an toàn thông tin trong lĩnh vực sử dụng máy tính và sử dụng thông tin trên mạng",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "LLCT120205",
+      "program": "ATTT-2026",
+      "pi": "PI3.2",
+      "pi_description": "Kỹ năng áp dụng những chiến lược học tập hiệu quả",
+      "cause": "Đề cương nêu xây dựng chiến lược học tập và tư duy học suốt đời; mã ghi trên đề cương là PI4.1, phải dựa vào nội dung.",
+      "clo": [
+        {
+          "code": "CLO4",
+          "text": "− Xây dựng được các chiến lược học tập thích hợp, hình thành tư duy học tập suốt đời.",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "LLCT120205",
+      "program": "KTDL-2026",
+      "pi": "PI3.2",
+      "pi_description": "Kỹ năng áp dụng những chiến lược học tập hiệu quả.",
+      "cause": "Đề cương nêu xây dựng chiến lược học tập và tư duy học suốt đời; mã ghi trên đề cương là PI4.1, phải dựa vào nội dung.",
+      "clo": [
+        {
+          "code": "CLO4",
+          "text": "− Xây dựng được các chiến lược học tập thích hợp, hình thành tư duy học tập suốt đời.",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "MATH132901",
+      "program": "ATTT-2026",
+      "pi": "PI1.2",
+      "pi_description": "Áp dụng các nguyên tắc toán học, thuật toán, và khoa học để xác định giải pháp trong lĩnh vực công nghệ thông tin",
+      "cause": "CLO yêu cầu dùng xác suất, thống kê để xử lý bài toán thực tế; thực hành cần ngữ cảnh CNTT hoặc dữ liệu.",
+      "clo": [
+        {
+          "code": "G2",
+          "text": "Áp dụng được các kiến thức đã học để giải quyết các bài toán xác suất trong thực tế. Áp dụng được các tính chất của hàm xác suất, hàm phân phối xác suất, hàm mật độ xác suất, phân phối siêu bội, nhị thức, Poisson, chuẩn và mối liên hệ giữa các phân phối này. Áp dụng được các ước lượng, các tiêu chuẩn kiểm định giả thiết, và hàm hồi qui tuyến tính thực nghiêm để giải quyết các bài toán trong thực tế Có tính trung thực trong quá trình làm bài tập cá nhân, làm bài tập nhóm, làm bài kiểm tra. Có kỹ năng tự đọc và nghiên cứu các phần tự học trong tài liệu mà giáo viên yêu cầu.",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "MATH132901",
+      "program": "CNTT-2026",
+      "pi": "PI1.2",
+      "pi_description": "Áp dụng các nguyên tắc toán học, thuật toán, và khoa học để xác định giải pháp trong lĩnh vực CNTT",
+      "cause": "CLO yêu cầu dùng xác suất, thống kê để xử lý bài toán thực tế; thực hành cần ngữ cảnh CNTT hoặc dữ liệu.",
+      "clo": [
+        {
+          "code": "G2",
+          "text": "Áp dụng được các kiến thức đã học để giải quyết các bài toán xác suất trong thực tế. Áp dụng được các tính chất của hàm xác suất, hàm phân phối xác suất, hàm mật độ xác suất, phân phối siêu bội, nhị thức, Poisson, chuẩn và mối liên hệ giữa các phân phối này. Áp dụng được các ước lượng, các tiêu chuẩn kiểm định giả thiết, và hàm hồi qui tuyến tính thực nghiêm để giải quyết các bài toán trong thực tế Có tính trung thực trong quá trình làm bài tập cá nhân, làm bài tập nhóm, làm bài kiểm tra. Có kỹ năng tự đọc và nghiên cứu các phần tự học trong tài liệu mà giáo viên yêu cầu.",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "MATH132901",
+      "program": "CNTT-VN-2026",
+      "pi": "PI1.2",
+      "pi_description": "Áp dụng các nguyên tắc toán học, thuật toán, và khoa học để xác định giải pháp trong lĩnh vực CNTT",
+      "cause": "CLO yêu cầu dùng xác suất, thống kê để xử lý bài toán thực tế; thực hành cần ngữ cảnh CNTT hoặc dữ liệu.",
+      "clo": [
+        {
+          "code": "G2",
+          "text": "Áp dụng được các kiến thức đã học để giải quyết các bài toán xác suất trong thực tế. Áp dụng được các tính chất của hàm xác suất, hàm phân phối xác suất, hàm mật độ xác suất, phân phối siêu bội, nhị thức, Poisson, chuẩn và mối liên hệ giữa các phân phối này. Áp dụng được các ước lượng, các tiêu chuẩn kiểm định giả thiết, và hàm hồi qui tuyến tính thực nghiêm để giải quyết các bài toán trong thực tế Có tính trung thực trong quá trình làm bài tập cá nhân, làm bài tập nhóm, làm bài kiểm tra. Có kỹ năng tự đọc và nghiên cứu các phần tự học trong tài liệu mà giáo viên yêu cầu.",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "MATH132901",
+      "program": "KTDL-2026",
+      "pi": "PI1.2",
+      "pi_description": "Áp dụng các nguyên tắc toán học, thuật toán, và khoa học để xác định giải pháp trong lĩnh vực CNTT",
+      "cause": "CLO yêu cầu dùng xác suất, thống kê để xử lý bài toán thực tế; thực hành cần ngữ cảnh CNTT hoặc dữ liệu.",
+      "clo": [
+        {
+          "code": "G2",
+          "text": "Áp dụng được các kiến thức đã học để giải quyết các bài toán xác suất trong thực tế. Áp dụng được các tính chất của hàm xác suất, hàm phân phối xác suất, hàm mật độ xác suất, phân phối siêu bội, nhị thức, Poisson, chuẩn và mối liên hệ giữa các phân phối này. Áp dụng được các ước lượng, các tiêu chuẩn kiểm định giả thiết, và hàm hồi qui tuyến tính thực nghiêm để giải quyết các bài toán trong thực tế Có tính trung thực trong quá trình làm bài tập cá nhân, làm bài tập nhóm, làm bài kiểm tra. Có kỹ năng tự đọc và nghiên cứu các phần tự học trong tài liệu mà giáo viên yêu cầu.",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "MATH143001",
+      "program": "ATTT-2026",
+      "pi": "PI1.2",
+      "pi_description": "Áp dụng các nguyên tắc toán học, thuật toán, và khoa học để xác định giải pháp trong lĩnh vực công nghệ thông tin",
+      "cause": "CLO yêu cầu thực hiện phép toán và kỹ thuật đại số; bài đánh giá cần ngữ cảnh giải một vấn đề tính toán.",
+      "clo": [
+        {
+          "code": "G2",
+          "text": "Biểu diễn được tập hợp và thực hiện các phép toán trên tập hợp. Xét được tính đơn ánh, toàn ánh, song ánh của một ánh xạ; ứng dụng vào mã hóa và giải mã. Ứng dụng hàm liên thuộc để thực hiện các phép toán tập hợp (trên một tập nền cho trước). Giải một số bài toán bằng quy nạp. Thực hiện được các phép toán ma trận, tính được định thức, các phép biến đổi sơ cấp, tìm hạng ma trận, tìm được ma trận nghịch đảo, giải được hệ phương trình tuyến tính (giải bằng tay hay bằng cách sử dụng máy tính có cài đặt phần mềm ứng dụng phù hợp như matlab, maple, …) và biết ứng dụng vào các mô hình tuyến tính. Thực hiện được hầu hết các bài toán về không gian véctơ, không gian Euclide như: chứng minh không gian con; xác định một vectơ có là tổ hợp tuyến tính của một hệ vectơ; xét tính độc lập tuyến tính, phụ thuộc tuyến tính của một hệ vectơ; tìm cơ sở, số chiều của một không gian vectơ; tìm tọa độ của một vectơ đối với một cơ sở, tìm ma trận đổi cơ sở; phương pháp Gram-Schmidt để xây dựng hệ vectơ trực giao từ một hệ vectơ độc lập tuyến tính,… Thực hiện được hầu hết các bài toán về ánh xạ tuyến tính, chéo hóa ma trận, dạng toàn phương: tìm nhân, ảnh, ma trận, hạng của ánh xạ tuyến tính; tìm trị riêng, véctơ riêng, chéo hóa ma trận; xét dấu dạng toàn phương; đưa dạng toàn phương về dạng chính tắc và áp dụng nhận dạng đường, mặt bậc hai. Xây dựng phép toán hai ngôi; xét xem tập hợp với phép toán hai ngôi cho trước có là nhóm, vành, trường, dàn, đại số Boole hay không; mã hóa, phát hiện lỗi, sửa sai, thiết kế phần mềm,… 7 Xác định được sự liên quan của mã hóa và mật mã trong toàn bộ lịch sử tiến hóa của loài người; vị trí và vai trò của mã hóa và mật mã trong đời sống hiện tại và trong tương lai. 8 Có tính trung thực trong quá trình làm bài tập cá nhân, làm bài tập nhóm, làm bài kiểm tra. 9 Có kỹ năng tự đọc và nghiên cứu các phần tự học trong tài liệu mà giáo viên yêu cầu.",
+          "pages": [
+            3,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "course": "MATH143001",
+      "program": "CNTT-2026",
+      "pi": "PI1.2",
+      "pi_description": "Áp dụng các nguyên tắc toán học, thuật toán, và khoa học để xác định giải pháp trong lĩnh vực CNTT",
+      "cause": "CLO yêu cầu thực hiện phép toán và kỹ thuật đại số; bài đánh giá cần ngữ cảnh giải một vấn đề tính toán.",
+      "clo": [
+        {
+          "code": "G2",
+          "text": "Biểu diễn được tập hợp và thực hiện các phép toán trên tập hợp. Xét được tính đơn ánh, toàn ánh, song ánh của một ánh xạ; ứng dụng vào mã hóa và giải mã. Ứng dụng hàm liên thuộc để thực hiện các phép toán tập hợp (trên một tập nền cho trước). Giải một số bài toán bằng quy nạp. Thực hiện được các phép toán ma trận, tính được định thức, các phép biến đổi sơ cấp, tìm hạng ma trận, tìm được ma trận nghịch đảo, giải được hệ phương trình tuyến tính (giải bằng tay hay bằng cách sử dụng máy tính có cài đặt phần mềm ứng dụng phù hợp như matlab, maple, …) và biết ứng dụng vào các mô hình tuyến tính. Thực hiện được hầu hết các bài toán về không gian véctơ, không gian Euclide như: chứng minh không gian con; xác định một vectơ có là tổ hợp tuyến tính của một hệ vectơ; xét tính độc lập tuyến tính, phụ thuộc tuyến tính của một hệ vectơ; tìm cơ sở, số chiều của một không gian vectơ; tìm tọa độ của một vectơ đối với một cơ sở, tìm ma trận đổi cơ sở; phương pháp Gram-Schmidt để xây dựng hệ vectơ trực giao từ một hệ vectơ độc lập tuyến tính,… Thực hiện được hầu hết các bài toán về ánh xạ tuyến tính, chéo hóa ma trận, dạng toàn phương: tìm nhân, ảnh, ma trận, hạng của ánh xạ tuyến tính; tìm trị riêng, véctơ riêng, chéo hóa ma trận; xét dấu dạng toàn phương; đưa dạng toàn phương về dạng chính tắc và áp dụng nhận dạng đường, mặt bậc hai. Xây dựng phép toán hai ngôi; xét xem tập hợp với phép toán hai ngôi cho trước có là nhóm, vành, trường, dàn, đại số Boole hay không; mã hóa, phát hiện lỗi, sửa sai, thiết kế phần mềm,… 7 Xác định được sự liên quan của mã hóa và mật mã trong toàn bộ lịch sử tiến hóa của loài người; vị trí và vai trò của mã hóa và mật mã trong đời sống hiện tại và trong tương lai. 8 Có tính trung thực trong quá trình làm bài tập cá nhân, làm bài tập nhóm, làm bài kiểm tra. 9 Có kỹ năng tự đọc và nghiên cứu các phần tự học trong tài liệu mà giáo viên yêu cầu.",
+          "pages": [
+            3,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "course": "MATH143001",
+      "program": "CNTT-VN-2026",
+      "pi": "PI1.2",
+      "pi_description": "Áp dụng các nguyên tắc toán học, thuật toán, và khoa học để xác định giải pháp trong lĩnh vực CNTT",
+      "cause": "CLO yêu cầu thực hiện phép toán và kỹ thuật đại số; bài đánh giá cần ngữ cảnh giải một vấn đề tính toán.",
+      "clo": [
+        {
+          "code": "G2",
+          "text": "Biểu diễn được tập hợp và thực hiện các phép toán trên tập hợp. Xét được tính đơn ánh, toàn ánh, song ánh của một ánh xạ; ứng dụng vào mã hóa và giải mã. Ứng dụng hàm liên thuộc để thực hiện các phép toán tập hợp (trên một tập nền cho trước). Giải một số bài toán bằng quy nạp. Thực hiện được các phép toán ma trận, tính được định thức, các phép biến đổi sơ cấp, tìm hạng ma trận, tìm được ma trận nghịch đảo, giải được hệ phương trình tuyến tính (giải bằng tay hay bằng cách sử dụng máy tính có cài đặt phần mềm ứng dụng phù hợp như matlab, maple, …) và biết ứng dụng vào các mô hình tuyến tính. Thực hiện được hầu hết các bài toán về không gian véctơ, không gian Euclide như: chứng minh không gian con; xác định một vectơ có là tổ hợp tuyến tính của một hệ vectơ; xét tính độc lập tuyến tính, phụ thuộc tuyến tính của một hệ vectơ; tìm cơ sở, số chiều của một không gian vectơ; tìm tọa độ của một vectơ đối với một cơ sở, tìm ma trận đổi cơ sở; phương pháp Gram-Schmidt để xây dựng hệ vectơ trực giao từ một hệ vectơ độc lập tuyến tính,… Thực hiện được hầu hết các bài toán về ánh xạ tuyến tính, chéo hóa ma trận, dạng toàn phương: tìm nhân, ảnh, ma trận, hạng của ánh xạ tuyến tính; tìm trị riêng, véctơ riêng, chéo hóa ma trận; xét dấu dạng toàn phương; đưa dạng toàn phương về dạng chính tắc và áp dụng nhận dạng đường, mặt bậc hai. Xây dựng phép toán hai ngôi; xét xem tập hợp với phép toán hai ngôi cho trước có là nhóm, vành, trường, dàn, đại số Boole hay không; mã hóa, phát hiện lỗi, sửa sai, thiết kế phần mềm,… 7 Xác định được sự liên quan của mã hóa và mật mã trong toàn bộ lịch sử tiến hóa của loài người; vị trí và vai trò của mã hóa và mật mã trong đời sống hiện tại và trong tương lai. 8 Có tính trung thực trong quá trình làm bài tập cá nhân, làm bài tập nhóm, làm bài kiểm tra. 9 Có kỹ năng tự đọc và nghiên cứu các phần tự học trong tài liệu mà giáo viên yêu cầu.",
+          "pages": [
+            3,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "course": "MATH143001",
+      "program": "KTDL-2026",
+      "pi": "PI1.2",
+      "pi_description": "Áp dụng các nguyên tắc toán học, thuật toán, và khoa học để xác định giải pháp trong lĩnh vực CNTT",
+      "cause": "CLO yêu cầu thực hiện phép toán và kỹ thuật đại số; bài đánh giá cần ngữ cảnh giải một vấn đề tính toán.",
+      "clo": [
+        {
+          "code": "G2",
+          "text": "Biểu diễn được tập hợp và thực hiện các phép toán trên tập hợp. Xét được tính đơn ánh, toàn ánh, song ánh của một ánh xạ; ứng dụng vào mã hóa và giải mã. Ứng dụng hàm liên thuộc để thực hiện các phép toán tập hợp (trên một tập nền cho trước). Giải một số bài toán bằng quy nạp. Thực hiện được các phép toán ma trận, tính được định thức, các phép biến đổi sơ cấp, tìm hạng ma trận, tìm được ma trận nghịch đảo, giải được hệ phương trình tuyến tính (giải bằng tay hay bằng cách sử dụng máy tính có cài đặt phần mềm ứng dụng phù hợp như matlab, maple, …) và biết ứng dụng vào các mô hình tuyến tính. Thực hiện được hầu hết các bài toán về không gian véctơ, không gian Euclide như: chứng minh không gian con; xác định một vectơ có là tổ hợp tuyến tính của một hệ vectơ; xét tính độc lập tuyến tính, phụ thuộc tuyến tính của một hệ vectơ; tìm cơ sở, số chiều của một không gian vectơ; tìm tọa độ của một vectơ đối với một cơ sở, tìm ma trận đổi cơ sở; phương pháp Gram-Schmidt để xây dựng hệ vectơ trực giao từ một hệ vectơ độc lập tuyến tính,… Thực hiện được hầu hết các bài toán về ánh xạ tuyến tính, chéo hóa ma trận, dạng toàn phương: tìm nhân, ảnh, ma trận, hạng của ánh xạ tuyến tính; tìm trị riêng, véctơ riêng, chéo hóa ma trận; xét dấu dạng toàn phương; đưa dạng toàn phương về dạng chính tắc và áp dụng nhận dạng đường, mặt bậc hai. Xây dựng phép toán hai ngôi; xét xem tập hợp với phép toán hai ngôi cho trước có là nhóm, vành, trường, dàn, đại số Boole hay không; mã hóa, phát hiện lỗi, sửa sai, thiết kế phần mềm,… 7 Xác định được sự liên quan của mã hóa và mật mã trong toàn bộ lịch sử tiến hóa của loài người; vị trí và vai trò của mã hóa và mật mã trong đời sống hiện tại và trong tương lai. 8 Có tính trung thực trong quá trình làm bài tập cá nhân, làm bài tập nhóm, làm bài kiểm tra. 9 Có kỹ năng tự đọc và nghiên cứu các phần tự học trong tài liệu mà giáo viên yêu cầu.",
+          "pages": [
+            3,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "course": "MTSE431179",
+      "program": "CNTT-2026",
+      "pi": "PI3.1",
+      "pi_description": "Kỹ năng áp dụng kiến thức mới để giải quyết vấn đề về Công nghệ thông tin.",
+      "cause": "Áp dụng kỹ thuật web học được vào một vấn đề thực tế thay vì chỉ nhận biết công nghệ.",
+      "clo": [
+        {
+          "code": "G4.2",
+          "text": "Triển khai, Vận dụng kỹ thuật lập trình ứng dụng trên web để giải quyết một vấn đề trong thực tế.",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "MTSE431179",
+      "program": "CNTT-VN-2026",
+      "pi": "PI3.1",
+      "pi_description": "Kỹ năng áp dụng kiến thức mới để giải quyết vấn đề về Công nghệ thông tin.",
+      "cause": "Áp dụng kỹ thuật web học được vào một vấn đề thực tế thay vì chỉ nhận biết công nghệ.",
+      "clo": [
+        {
+          "code": "G4.2",
+          "text": "Triển khai, Vận dụng kỹ thuật lập trình ứng dụng trên web để giải quyết một vấn đề trong thực tế.",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "NSEC430880",
+      "program": "ATTT-2026",
+      "pi": "PI3.1",
+      "pi_description": "Kỹ năng áp dụng kiến thức mới để giải quyết vấn đề về an toàn thông tin",
+      "cause": "Đề cương nêu trực tiếp cập nhật kỹ thuật mới và lựa chọn giải pháp cho hệ thống an ninh mạng thực.",
+      "clo": [
+        {
+          "code": "G4.1",
+          "text": "Cập nhật các kỹ thuật mới về an ninh mạng và lựa chọn các giải pháp an ninh mạng thích hợp cho các hệ thống thực",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "OOSD330879",
+      "program": "CNTT-2026",
+      "pi": "PI7.1",
+      "pi_description": "Áp dụng các công nghệ về phần mềm, hệ thống thông tin, và trí tuệ nhân tạo để tạo ra giải pháp CNTT.",
+      "cause": "Dùng mẫu thiết kế phần mềm để giải một bài toán thực tế.",
+      "clo": [
+        {
+          "code": "G3.3",
+          "text": "Vận dụng mẫu thiết kế để giải quyết cho một bài toán thực tế",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "OOSD330879",
+      "program": "CNTT-VN-2026",
+      "pi": "PI7.1",
+      "pi_description": "Áp dụng các công nghệ về phần mềm, hệ thống thông tin, và trí tuệ nhân tạo để tạo ra giải pháp CNTT.",
+      "cause": "Dùng mẫu thiết kế phần mềm để giải một bài toán thực tế.",
+      "clo": [
+        {
+          "code": "G3.3",
+          "text": "Vận dụng mẫu thiết kế để giải quyết cho một bài toán thực tế",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "course": "PHYS111202",
+      "program": "ATTT-2026",
+      "pi": "PI5.2",
+      "pi_description": "Khả năng giải thích, truyền đạt những hiểu biết đến mọi người bằng lời nói",
+      "cause": "Giải thích và trả lời câu hỏi để người khác hiểu có thể đo bằng vấn đáp hoặc trình bày miệng; cần xác nhận hình thức.",
+      "clo": [
+        {
+          "code": "G2.1",
+          "text": "Trình bày hiểu biết của mình thông qua năng lực giải quyết vấn đề và trả lời các câu hỏi liên quan đến các khái niệm đã học",
+          "pages": [
+            3
+          ]
+        },
+        {
+          "code": "G2.2",
+          "text": "Giải thích một cách rõ ràng về các khái niệm đã học để một người khác có thể hiểu được.",
+          "pages": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "course": "PRTE230385",
+      "program": "KTDL-2026",
+      "pi": "PI3.1",
+      "pi_description": "Kỹ năng áp dụng kiến thức mới để giải quyết vấn đề về Công nghệ thông tin.",
+      "cause": "Phân tích giải pháp đã có để đề xuất thuật toán mới hoặc cải tiến chương trình; có thể dùng bài toán chưa gặp.",
+      "clo": [
+        {
+          "code": "G2.1",
+          "text": "Tìm ra giải thuật thích hợp hoặc hình thành giải thuật mới cho bài toán từ những phân tích, đánh giá các giải pháp/giải thuật đã có.",
+          "pages": [
+            2
+          ]
+        },
+        {
+          "code": "G2.2",
+          "text": "Đề xuất phương án cải tiến giải thuật, chương trình sẵn có thông qua phân tích ưu, khuyết điểm.",
+          "pages": [
+            2
+          ]
+        }
+      ]
+    }
+  ],
+  "reference_outlines": {
+    "ARIN330585": {
+      "note": "Bản CDIO 2014, cấu trúc 3/0/6. CTĐT 2026 ghi 2/1/6. Trang 1–2.",
+      "url": "https://fit.hcmute.edu.vn/Resources/Docs/SubDomain/fit/DecuongCT_THCS/6-DeCuong_TTNT_2014.pdf#page=2"
+    },
+    "DIPR430685": {
+      "note": "Bản dùng chuẩn CDIO, có nội dung xử lý ảnh. Chưa xác nhận áp dụng CTĐT 2026. Trang 1–2.",
+      "url": "https://fit.hcmute.edu.vn/Resources/Docs/SubDomain/fit/DecuongCT_THCS/5-%20DCCT_XuLyAnh.pdf#page=1"
+    },
+    "NPRO430980": {
+      "note": "Bản đề cương công khai cũ, mục 8 đánh số các chuẩn. Chưa xác nhận áp dụng CTĐT 2026. Trang 1–2.",
+      "url": "https://fit.hcmute.edu.vn/Resources/Docs/SubDomain/fit/11-Lap%20trinh%20mang.pdf#page=1"
+    }
+  }
+}

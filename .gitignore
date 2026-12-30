@@ -33,6 +33,8 @@ backend/cau_hinh.env
 scripts/cau_hinh_may.bat
 backend/.env
 .env
+deploy/docker-compose.override.yml
+deploy/nginx/active.conf
 backend/.jwt_secret
 *.pem
 
@@ -54,3 +56,28 @@ docs/screenshots/_tmp/
 
 # Tệp học liệu GV tải lên (được lập chỉ mục vào CSDL; tệp gốc nằm ngoài Git)
 backend/du_lieu_hoc_lieu/
+# Tệp .bat chỉ để chạy trên máy cá nhân, không đưa lên Git
+*.bat
+backend/tessdata/
+
+# Sao luu hoc lieu demo (tools/xoa_hoc_lieu_demo.py)
+_sao_luu_hoc_lieu/
+
+# Bao cao, anh minh hoa va ket qua kiem thu sinh ra tren tung may
+/*.docx
+/*.pdf
+/*.pptx
+/undefined/bao-cao-theo-chuong/
+/docs/screenshots/
+/docs/diagrams/usecase/*.png
+/playwright-report/
+/docs/kiem_thu/KET_QUA_KIEM_THU.xlsx
+/docs/kiem_thu/hang_so/
+/docs/kiem_thu/hang_so_kiem_lai/
+/docs/kiem_thu/hang_so_kho_du_lieu/
+/docs/kiem_thu/hang_so_may_nhom/
+/docs/kiem_thu/nhat_ky/
+/docs/kiem_thu/rag/
+/docs/GIAI_THICH_NGUONG.md
+/docs/HANG_SO_VA_BANG_CHUNG.md
+/test-results/

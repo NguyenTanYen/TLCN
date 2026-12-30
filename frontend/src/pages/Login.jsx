@@ -15,13 +15,17 @@ export default function Login() {
   }
   return (
     <div className="login-bg">
+      <header className="login-head">
+        <h1>Hệ thống hỗ trợ kiểm tra, đánh giá và{"\u00a0"}phân tích mức độ đạt chuẩn đầu ra</h1>
+      </header>
       <form className="login" onSubmit={submit}>
-        <div className="brand dark"><div className="logo">UTE</div><div><b>Hệ thống hỗ trợ kiểm tra, đánh giá</b><small>và phân tích mức độ đạt chuẩn đầu ra</small></div></div>
+        <h2>Đăng nhập</h2>
+        <p className="login-sub">Dùng tài khoản được cấp riêng cho hệ thống này</p>
         <label className="field"><span>Tên đăng nhập</span><input autoFocus value={f.username} onChange={e => setF({ ...f, username: e.target.value })} /></label>
         <label className="field"><span>Mật khẩu</span><input type="password" value={f.password} onChange={e => setF({ ...f, password: e.target.value })} /></label>
         {err && <div className="alert red">{err}</div>}
         <button className="btn primary block">Đăng nhập</button>
-        <p className="muted hint">Dành cho <b>giảng viên / bộ môn</b>. Từ Moodle, bấm nút <b>Phân tích CĐR</b> để vào thẳng không cần đăng nhập lại.
+        <p className="muted hint">Dành cho <b>giảng viên / quản trị viên</b>. Từ Moodle, bấm nút <b>Phân tích CĐR</b> để vào thẳng không cần đăng nhập lại.
           Sinh viên làm bài và xem kết quả phân tích trên Moodle.</p>
         {demo && <div className="demo">
           <small className="muted">Tài khoản minh họa:</small>

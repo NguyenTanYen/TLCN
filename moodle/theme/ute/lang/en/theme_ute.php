@@ -36,4 +36,4 @@ $string['feat3_text'] = 'Forums, messages and notifications keep students and te
 $string['login_b1'] = 'Access lectures and materials of your courses';
 $string['login_b2'] = 'Take online quizzes and see your results';
 $string['login_b3'] = 'Get announcements and talk to your teachers';
-$string['login_footer'] = 'HCMUTE · Online learning system';
+$string['login_footer'] = 'HCM-UTE · Online learning system';

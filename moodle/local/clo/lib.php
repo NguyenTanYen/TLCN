@@ -79,6 +79,56 @@ function local_clo_file_url(?string $url): ?moodle_url {
     return $at === false ? null : new moodle_url($CFG->wwwroot . substr($url, $at));
 }
 
+function local_clo_review_masks(string $mode): array {
+    $during = 0x10000;
+    $after = 0x01000 | 0x00100 | 0x00010;
+    $closed = 0x00010;
+    $masks = ['reviewattempt' => $during | $after, 'reviewcorrectness' => $closed, 'reviewmaxmarks' => $during | $after,
+        'reviewmarks' => $after, 'reviewspecificfeedback' => $closed, 'reviewgeneralfeedback' => $closed,
+        'reviewrightanswer' => $closed, 'reviewoverallfeedback' => $after];
+    if ($mode === 'result') {
+        $masks['reviewspecificfeedback'] = 0;
+        $masks['reviewgeneralfeedback'] = 0;
+        $masks['reviewrightanswer'] = 0;
+    } else if ($mode === 'score') {
+        $masks['reviewattempt'] = $during;
+        $masks['reviewcorrectness'] = 0;
+        $masks['reviewspecificfeedback'] = 0;
+        $masks['reviewgeneralfeedback'] = 0;
+        $masks['reviewrightanswer'] = 0;
+    }
+    return $masks;
+}
+
+function local_clo_apply_review_mode(int $quizid, string $mode): void {
+    global $DB;
+    if (!$quizid || !in_array($mode, ['full', 'result', 'score'], true) || !$DB->record_exists('quiz', ['id' => $quizid])) {
+        return;
+    }
+    $rec = (object)(['id' => $quizid, 'timemodified' => time()] + local_clo_review_masks($mode));
+    $DB->update_record('quiz', $rec);
+}
+
+function local_clo_apply_quiz_times(int $quizid, int $timeopen, int $timeclose): void {
+    global $CFG, $DB;
+    $quiz = $DB->get_record('quiz', ['id' => $quizid]);
+    if (!$quiz) {
+        return;
+    }
+    $open = $timeopen >= 0 ? $timeopen : (int)$quiz->timeopen;
+    $close = $timeclose >= 0 ? $timeclose : (int)$quiz->timeclose;
+    if ($open && $close && $close <= $open) {
+        throw new \invalid_parameter_exception('Giờ đóng phải sau giờ mở');
+    }
+    $quiz->timeopen = $open;
+    $quiz->timeclose = $close;
+    $quiz->timemodified = time();
+    $DB->update_record('quiz', $quiz);
+    require_once($CFG->dirroot . '/mod/quiz/lib.php');
+    quiz_update_events($quiz);
+    rebuild_course_cache((int)$quiz->course, true);
+}
+
 function local_clo_answers_visible(stdClass $exam, int $userid, int $attemptid = 0): bool {
     global $DB;
     if (empty($exam->quizid)) {
@@ -163,7 +213,8 @@ function local_clo_review_readings(int $attemptid): string {
     }
     $exam = $DB->get_record('local_clo_exam', ['quizid' => $attempt->quiz, 'published' => 1], 'id, quizid', IGNORE_MULTIPLE);
     $res = $exam ? $DB->get_record('local_clo_result', ['cloexamid' => $exam->id, 'userid' => $attempt->userid]) : null;
-    $materials = $res ? (json_decode($res->data ?? '{}')->materials ?? []) : [];
+    $rdata = $res ? json_decode($res->data ?? '{}') : null;
+    $materials = $rdata->materials ?? [];
     if (!$materials) {
         return '';
     }
@@ -173,7 +224,7 @@ function local_clo_review_readings(int $attemptid): string {
     foreach ($quba->get_slots() as $slot) {
         $byidnumber[(string)$quba->get_question($slot, false)->idnumber] = $slot;
     }
-    $showwhy = local_clo_answers_visible($exam, (int)$attempt->userid, (int)$attempt->id);
+    $showwhy = ($rdata->review_mode ?? 'full') === 'full' && local_clo_answers_visible($exam, (int)$attempt->userid, (int)$attempt->id);
     $o = '';
     foreach ($materials as $m) {
         $slot = isset($m->question_id) ? ($byidnumber['QB-' . (int)$m->question_id] ?? 0) : (int)$m->question;

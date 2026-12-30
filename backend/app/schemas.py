@@ -56,7 +56,7 @@ class ExamIn(BaseModel):
     course_id: Optional[int] = None
     exam_title: str = Field(min_length=3, max_length=255)
     assessment_type: Literal["process", "final"] = "final"
-    exam_type: Literal["online", "paper"] = "online"
+    exam_type: Literal["unassigned", "online", "paper"] = "online"
     exam_date: Optional[date] = None
     duration_minutes: Optional[int] = Field(default=None, gt=0, le=600)
     max_score: float = Field(default=10, gt=0, le=999)
@@ -82,6 +82,26 @@ class LinkQuizIn(BaseModel):
     moodle_quiz_id: int = Field(gt=0)
 
 
+class ReviewModeIn(BaseModel):
+    review_mode: Literal["full", "result", "score"]
+
+
+class QuizTimesIn(BaseModel):
+    timeopen: Optional[int] = Field(default=None, ge=0, le=4102444800)
+    timeclose: Optional[int] = Field(default=None, ge=0, le=4102444800)
+
+    @model_validator(mode="after")
+    def _order(self):
+        if self.timeopen and self.timeclose and self.timeclose <= self.timeopen:
+            raise ValueError("Giờ đóng phải sau giờ mở")
+        return self
+
+
+class QuizShuffleIn(BaseModel):
+    shuffle_questions: bool = False
+    shuffle_answers: bool = True
+
+
 class PublishIn(BaseModel):
     publish: bool
 
@@ -104,6 +124,11 @@ class CLOIn(BaseModel):
     bloom_level_id: Optional[int] = Field(default=None, ge=1, le=6)
     plos: list[dict] = []
     pis: list[dict] = []
+
+
+class StudentProgramIn(BaseModel):
+    program_id: Optional[int] = None
+    student_ids: Optional[list[int]] = None
 
 
 class AssignmentIn(BaseModel):
@@ -137,6 +162,12 @@ class NarrativeIn(BaseModel):
 
 class ExplanationReviewIn(BaseModel):
     rejected: bool
+
+
+class PageReviewIn(BaseModel):
+    material_id: int
+    page_no: int
+    verdict: Optional[Literal["ok", "reject"]] = None
 
 
 class PLONarrativeIn(BaseModel):

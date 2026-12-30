@@ -6,8 +6,9 @@ import uuid
 from urllib.parse import quote
 
 import jwt
-from fastapi import APIRouter, Body, Depends, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
+from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -32,19 +33,60 @@ def _token(u: User) -> dict:
     return {"access_token": create_token(u.id, u.role), "token_type": "bearer", "user": user_info(u)}
 
 
+_login_fails: dict[str, list[float]] = {}
+LOGIN_MAX_FAILS = 10
+LOGIN_WINDOW_S = 900
+
+
+def _login_recent(key: str) -> list[float]:
+    now = time.time()
+    hits = [t for t in _login_fails.get(key, []) if now - t < LOGIN_WINDOW_S]
+    if hits:
+        _login_fails[key] = hits
+    else:
+        _login_fails.pop(key, None)
+    return hits
+
+
 @router.post("/login")
-def login(body: LoginIn, db: Session = Depends(get_db)):
-    u = db.query(User).filter_by(username=body.username.strip()).first()
+def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
+    username = body.username.strip()
+    key = f"{request.client.host if request.client else '-'}|{username.lower()}"
+    if len(_login_recent(key)) >= LOGIN_MAX_FAILS:
+        raise HTTPException(429, "Đăng nhập sai quá nhiều lần, hãy thử lại sau 15 phút")
+    u = db.query(User).filter_by(username=username).first()
     if not u or not u.is_active or not verify_password(body.password, u.password_hash):
+        if len(_login_fails) > 10000:
+            _login_fails.clear()
+        _login_fails.setdefault(key, []).append(time.time())
         raise HTTPException(401, "Sai tên đăng nhập hoặc mật khẩu")
+    _login_fails.pop(key, None)
     if u.role == "student":
         raise HTTPException(403, STUDENT_MSG)
+    if u.role not in ("admin", "lecturer"):
+        raise HTTPException(403, "Vai trò đăng nhập đã ngừng hỗ trợ")
     return _token(u)
 
 
 @router.get("/me")
 def me(u: User = Depends(current_user)):
     return user_info(u)
+
+
+class ChangePasswordIn(BaseModel):
+    old_password: str = Field(min_length=1, max_length=200)
+    new_password: str = Field(min_length=8, max_length=200)
+
+
+@router.post("/change-password")
+def change_password(body: ChangePasswordIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    if not verify_password(body.old_password, u.password_hash):
+        raise HTTPException(403, "Mật khẩu hiện tại không đúng")
+    if body.new_password == body.old_password:
+        raise HTTPException(422, "Mật khẩu mới phải khác mật khẩu hiện tại")
+    u.password_hash = hash_password(body.new_password)
+    db.commit()
+    return {"ok": True}
 
 
 _used_jti: dict[str, int] = {}
@@ -78,27 +120,46 @@ def verify_moodle_ticket(token: str) -> dict:
 
 
 def sso_user(db: Session, claims: dict) -> User:
-    u = db.query(User).filter_by(username=claims["sub"]).first()
+    username = claims["sub"]
+    u = db.query(User).filter_by(moodle_username=username).first()
+    if not u:
+        u = db.query(User).filter_by(username=username, moodle_username=None).first()
     if u:
         if not u.is_active:
             raise SSOError("Tài khoản đã bị khóa")
         if u.role == "student":
             raise SSOError(STUDENT_MSG)
+        if u.role not in ("admin", "lecturer"):
+            raise SSOError("Vai trò đăng nhập đã ngừng hỗ trợ")
         if u.role == "admin" and claims["role"] != "admin":
             raise SSOError("Tài khoản quản trị chỉ đăng nhập được từ tài khoản quản trị Moodle")
+        if u.lecturer and u.lecturer.moodle_identity_verified is not None:
+            if (not u.lecturer.moodle_identity_verified or claims["role"] != "teacher"
+                    or (claims.get("idnumber") or "").strip().casefold() != u.lecturer.lecturer_code.casefold()
+                    or (claims.get("email") or "").strip().casefold() != (u.email or "").casefold()):
+                raise SSOError("Định danh tài khoản giảng viên chưa được Moodle xác minh.")
         return u
-    codes = [c for c in (claims.get("idnumber"), claims["sub"]) if c]
+    if db.query(User.id).filter_by(username=username).first():
+        raise SSOError("Tên đăng nhập Moodle không khớp với tài khoản đã liên kết.")
+    codes = [c for c in (claims.get("idnumber"), username) if c]
     lec = db.query(Lecturer).filter(Lecturer.lecturer_code.in_(codes), Lecturer.user_id.is_(None)).first()
     if not lec:
         raise SSOError(f"Tài khoản Moodle “{claims['sub']}” chưa được bộ môn khai báo là giảng viên trong hệ thống "
                        "(mã giảng viên phải trùng tên đăng nhập hoặc mã số trên Moodle)")
     email = (claims.get("email") or "").strip() or None
+    if lec.contact_email and (claims["role"] != "teacher" or not email
+            or email.casefold() != lec.contact_email.casefold()
+            or (claims.get("idnumber") or "").strip().casefold() != lec.lecturer_code.casefold()
+            or claims["sub"].casefold() != lec.lecturer_code.casefold()):
+        raise SSOError("Tài khoản Moodle không khớp với hồ sơ giảng viên đã xác nhận.")
     if email and db.query(User).filter_by(email=email).first():
         email = None
     u = User(username=claims["sub"], password_hash=hash_password(os.urandom(24).hex()), full_name=lec.full_name,
              email=email, role="lecturer")
     db.add(u); db.flush()
     lec.user_id = u.id
+    if lec.contact_email and email:
+        lec.moodle_identity_verified = True
     db.commit(); db.refresh(u)
     return u
 
@@ -153,6 +214,8 @@ def moodle_sso(token: str, db: Session = Depends(get_db)):
 
 @router.post("/moodle-ticket")
 def moodle_ticket(next: str = Body("/", embed=True), u: User = Depends(current_user)):
+    if u.lecturer and u.lecturer.moodle_identity_verified is False:
+        raise HTTPException(409, "Tài khoản giảng viên đang chờ xác minh định danh Moodle.")
     base = (settings.moodle_url or "").rstrip("/")
     if not base:
         raise HTTPException(409, "Hệ thống chưa cấu hình địa chỉ Moodle")
@@ -161,7 +224,9 @@ def moodle_ticket(next: str = Body("/", embed=True), u: User = Depends(current_u
     if not next.startswith("/") or next.startswith("//") or "\\" in next or len(next) > 300:
         next = "/"
     now = int(time.time())
-    claims = {"iss": "clo-analytics", "aud": "moodle-clo", "sub": u.username, "role": "admin" if u.role == "admin" else "teacher",
+    claims = {"iss": "clo-analytics", "aud": "moodle-clo", "sub": u.lms_username, "role": "admin" if u.role == "admin" else "teacher",
               "iat": now, "exp": now + 120, "jti": uuid.uuid4().hex}
+    if u.lecturer and u.lecturer.moodle_identity_verified is True:
+        claims.update(idnumber=u.lecturer.lecturer_code, email=u.email or "")
     tok = jwt.encode(claims, settings.moodle_sso_secret, algorithm="HS256")
     return {"url": f"{base}/local/clo/sso_in.php?token={quote(tok)}&next={quote(next, safe='')}", "sso": True}

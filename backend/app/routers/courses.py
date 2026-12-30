@@ -6,9 +6,12 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..deps import check_course_access, check_section_access, require
-from ..models import CLO, CLOPLOMapping, ClassSection, Course, CourseOutline, PLO, User
+from ..deps import check_course_access, check_moodle_identity, check_section_access, require
+from ..models import CLO, CLOPLOMapping, ClassSection, Course, CourseOutline, Lecturer, PLO, Semester, User
 from ..services import outcomes
+from ..services.rag import synonyms
+from ..services.semesters import TERM_VI, ensure_semester
+from ..services.units import FACULTY_UNIT
 
 router = APIRouter(prefix="/api", tags=["UC-12 Học phần, chương, CLO, lớp học phần"])
 
@@ -23,6 +26,7 @@ class CourseIn(BaseModel):
     course_structure: Optional[str] = Field(default=None, max_length=30)
     prerequisites: Optional[str] = Field(default=None, max_length=255)
     description: Optional[str] = None
+    managing_unit: str = Field(default=FACULTY_UNIT, min_length=2, max_length=150)
     program_ids: Optional[list[int]] = None
 
 
@@ -35,6 +39,12 @@ class CourseUpd(BaseModel):
     course_structure: Optional[str] = Field(default=None, max_length=30)
     prerequisites: Optional[str] = Field(default=None, max_length=255)
     description: Optional[str] = None
+    managing_unit: Optional[str] = Field(default=None, min_length=2, max_length=150)
+
+
+class CourseSynonymsIn(BaseModel):
+    content: str = Field(max_length=synonyms.MAX_BYTES)
+    previous: str | None = Field(max_length=synonyms.MAX_BYTES)
 
 
 class OutlineIn(BaseModel):
@@ -126,6 +136,46 @@ def update_course(cid: int, body: CourseUpd, db: Session = Depends(get_db), _=De
     return {"ok": True}
 
 
+@router.get("/courses/{cid}/synonyms")
+def course_synonyms(cid: int, db: Session = Depends(get_db), u: User = Depends(require("admin", "lecturer"))):
+    check_course_access(db, u, cid)
+    c = _course(db, cid)
+    can_edit = _can_edit_course_synonyms(db, u, cid)
+    if c.rag_synonyms is not None:
+        return {"content": c.rag_synonyms, "source": "custom", "can_edit": can_edit}
+    content = synonyms.default_text(c.course_code)
+    return {"content": content, "source": "default" if content is not None else "none", "can_edit": can_edit}
+
+
+def _can_edit_course_synonyms(db: Session, u: User, cid: int) -> bool:
+    if u.role == "admin":
+        return True
+    if not u.lecturer:
+        return False
+    return db.query(ClassSection.id).filter_by(course_id=cid, lecturer_id=u.lecturer.id).first() is not None
+
+
+@router.put("/courses/{cid}/synonyms")
+def save_course_synonyms(cid: int, body: CourseSynonymsIn, db: Session = Depends(get_db),
+                         u: User = Depends(require("admin", "lecturer"))):
+    check_course_access(db, u, cid)
+    if not _can_edit_course_synonyms(db, u, cid):
+        raise HTTPException(403, "Chỉ quản trị viên hoặc giảng viên đứng lớp thuộc học phần mới được sửa từ điển.")
+    c = db.query(Course).filter_by(id=cid).with_for_update().one_or_none()
+    if c is None:
+        raise HTTPException(404, "Không tìm thấy môn học")
+    current = c.rag_synonyms if c.rag_synonyms is not None else synonyms.default_text(c.course_code)
+    try:
+        content = synonyms.validate(body.content, previous=current)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if current != body.previous and current != content:
+        raise HTTPException(409, "Từ điển đã thay đổi. Hãy đóng trình sửa, tải lại từ điển và thử lại.")
+    c.rag_synonyms = content
+    db.commit()
+    return {"content": content, "source": "custom", "can_edit": True}
+
+
 @router.get("/courses/{cid}/setup")
 def course_setup(cid: int, db: Session = Depends(get_db), u: User = Depends(require("admin", "lecturer"))):
     _course(db, cid)
@@ -152,7 +202,7 @@ def course_setup(cid: int, db: Session = Depends(get_db), u: User = Depends(requ
          "detail": f"{n_plan}/{n_clo} CLO có kế hoạch (thiếu thì dùng ngưỡng 60%, chỉ tiêu của môn)"},
         {"key": "questions", "label": "Ngân hàng câu hỏi đã gán CLO/Bloom", "ok": n_tag > 0 and n_clo_noq == 0,
          "detail": f"{n_tag}/{n_q} câu đã gán" + (f"; {n_clo_noq} CLO chưa có câu hỏi" if n_clo_noq else "")},
-        {"key": "syllabus", "label": "Đề cương chi tiết đã được Bộ môn duyệt", "ok": syl[0] is not None,
+        {"key": "syllabus", "label": "Đề cương chi tiết đã được quản trị viên duyệt", "ok": syl[0] is not None,
          "detail": f"đang áp dụng phiên bản {syl[0]}" + (f", có bản nháp {syl[1]}" if syl[1] != syl[0] else "") if syl[0]
                    else (f"bản nháp {syl[1]} chưa duyệt" if syl[1] else "chưa soạn")},
     ]
@@ -285,6 +335,11 @@ def update_section(cs_id: int, body: SectionIn, db: Session = Depends(get_db), u
     if db.query(ClassSection).filter(ClassSection.semester_id == body.semester_id, ClassSection.section_code == body.section_code.strip(),
                                      ClassSection.id != cs_id).first():
         raise HTTPException(409, f"Học kỳ này đã có lớp {body.section_code}")
+    _course(db, body.course_id)
+    if not db.get(Semester, body.semester_id):
+        raise HTTPException(422, "Học kỳ không tồn tại")
+    if not db.get(Lecturer, body.lecturer_id):
+        raise HTTPException(422, "Giảng viên không tồn tại")
     old_lec = cs.lecturer_id
     cs.course_id, cs.semester_id, cs.lecturer_id, cs.section_code = body.course_id, body.semester_id, body.lecturer_id, body.section_code.strip()
     db.commit()
@@ -292,14 +347,45 @@ def update_section(cs_id: int, body: SectionIn, db: Session = Depends(get_db), u
 
 
 @router.delete("/class-sections/{cs_id}")
-def delete_section(cs_id: int, db: Session = Depends(get_db), u: User = Depends(require("admin"))):
-    check_section_access(db, u, cs_id)
-    if db.execute(text("SELECT COUNT(*) FROM exams WHERE class_section_id=:c"), {"c": cs_id}).scalar():
+def delete_section(cs_id: int, confirmed: bool = False, db: Session = Depends(get_db), u: User = Depends(require("admin"))):
+    from ..services import lms
+    cs = check_section_access(db, u, cs_id)
+    db.refresh(cs, with_for_update=True)
+    if not confirmed and db.execute(text("SELECT COUNT(*) FROM exams WHERE class_section_id=:c"), {"c": cs_id}).scalar():
         raise HTTPException(409, "Lớp HP đã có bài kiểm tra – không xóa được")
-    db.execute(text("DELETE FROM enrollments WHERE class_section_id=:c"), {"c": cs_id})
-    db.execute(text("DELETE FROM class_sections WHERE id=:c"), {"c": cs_id})
+    moodle = None
+    mid = cs.moodle_course_id
+    if confirmed:
+        from ..services.results import recompute_pi_plans
+        db.execute(text("SELECT id FROM exams WHERE class_section_id=:c FOR UPDATE"), {"c": cs_id}).all()
+        db.execute(text("""DELETE a FROM exam_attempts a JOIN exams e ON e.id=a.exam_id
+                           WHERE e.class_section_id=:c"""), {"c": cs_id})
+        db.execute(text("DELETE FROM exams WHERE class_section_id=:c"), {"c": cs_id})
+        db.execute(text("DELETE FROM class_sections WHERE id=:c"), {"c": cs_id})
+        recompute_pi_plans(db, course_id=cs.course_id, semester_id=cs.semester_id, commit=False)
+    if mid:
+        if db.execute(text("SELECT COUNT(*) FROM class_sections WHERE moodle_course_id=:m AND id<>:c"), {"m": mid, "c": cs_id}).scalar():
+            moodle = {"status": "kept", "message": "Khóa học Moodle còn gắn với lớp khác nên được giữ nguyên"}
+        elif not lms.configured():
+            moodle = {"status": "skipped", "message": "Chưa cấu hình kết nối Moodle – khóa học trên Moodle chưa bị xóa"}
+        else:
+            try:
+                r = lms.delete_course(mid, cs.section_code)
+            except lms.MoodleWSError as ex:
+                raise HTTPException(502, f"Không xóa được khóa học trên Moodle nên chưa xóa lớp: {ex}")
+            if r.get("deleted"):
+                moodle = {"status": "ok", "message": "Đã xóa khóa học trên Moodle"}
+            elif r.get("reason") == "missing":
+                moodle = {"status": "ok", "message": "Khóa học không còn trên Moodle"}
+            else:
+                moodle = {"status": "kept", "message": "Khóa học Moodle không do hệ thống tạo (mã khác mã lớp) nên được giữ nguyên"}
+    if confirmed and moodle and moodle["status"] != "ok":
+        raise HTTPException(409, moodle["message"] + ". Chưa xóa lớp trên hệ thống.")
+    if not confirmed:
+        db.execute(text("DELETE FROM enrollments WHERE class_section_id=:c"), {"c": cs_id})
+        db.execute(text("DELETE FROM class_sections WHERE id=:c"), {"c": cs_id})
     db.commit()
-    return {"deleted": cs_id}
+    return {"deleted": cs_id, "moodle": moodle}
 
 
 class NewSemesterIn(BaseModel):
@@ -313,9 +399,6 @@ class MoodleImportIn(BaseModel):
     new_semester: Optional[NewSemesterIn] = None
     section_code: str = Field(min_length=2, max_length=30)
     lecturer_id: Optional[int] = None
-
-
-TERM_VI = {1: "HKI", 2: "HKII", 3: "HK hè"}
 
 
 def _norm(s) -> str:
@@ -332,17 +415,10 @@ def _semester_of(ts: int) -> dict:
 
 
 def _get_or_create_semester(db: Session, s: "NewSemesterIn") -> int:
-    import datetime as dt
-    sid = db.execute(text("SELECT id FROM semesters WHERE academic_year=:y AND term=:t"), {"y": s.academic_year, "t": s.term}).scalar()
-    if sid:
-        return sid
-    y0, y1 = (int(x) for x in s.academic_year.split("-"))
-    if y1 != y0 + 1:
-        raise HTTPException(422, "Năm học phải có dạng YYYY-(YYYY+1)")
-    start, end = {1: (dt.date(y0, 9, 5), dt.date(y1, 1, 20)), 2: (dt.date(y1, 2, 10), dt.date(y1, 6, 30)),
-                  3: (dt.date(y1, 7, 1), dt.date(y1, 8, 31))}[s.term]
-    return db.execute(text("INSERT INTO semesters (academic_year, term, name, start_date, end_date) VALUES (:y, :t, :n, :s, :e)"),
-                      {"y": s.academic_year, "t": s.term, "n": f"{TERM_VI[s.term]} {str(y0)[2:]}-{str(y1)[2:]}", "s": start, "e": end}).lastrowid
+    try:
+        return ensure_semester(db, s.academic_year, s.term)[0]
+    except ValueError as ex:
+        raise HTTPException(422, str(ex))
 
 
 def _sync_roster(db: Session, cs_id: int, moodle_course_id: int) -> int:
@@ -372,13 +448,14 @@ def _need_moodle():
 
 @router.get("/moodle/my-courses")
 def my_moodle_courses(db: Session = Depends(get_db), u: User = Depends(require("admin", "lecturer"))):
+    check_moodle_identity(db, u)
     moodle = _need_moodle()
-    rows = moodle.teacher_courses(db, None if u.role == "admin" else u.username)
+    rows = moodle.teacher_courses(db, None if u.role == "admin" else u.lms_username)
     linked = {r[0]: r for r in db.execute(text("""SELECT cs.moodle_course_id, cs.id, cs.section_code, l.full_name FROM class_sections cs
                                                   JOIN lecturers l ON l.id=cs.lecturer_id WHERE cs.moodle_course_id IS NOT NULL"""))}
     courses = db.execute(text("SELECT id, course_code, course_name FROM courses")).all()
     sems = db.execute(text("SELECT id, UNIX_TIMESTAMP(start_date), UNIX_TIMESTAMP(end_date) FROM semesters ORDER BY start_date DESC")).all()
-    lecs = db.execute(text("SELECT l.id, l.lecturer_code, u.username FROM lecturers l LEFT JOIN users u ON u.id=l.user_id")).all()
+    lecs = db.execute(text("SELECT l.id, l.lecturer_code, COALESCE(u.moodle_username, u.username) FROM lecturers l LEFT JOIN users u ON u.id=l.user_id")).all()
     out = []
     for r in rows:
         hay = " ".join(str(r[k] or "") for k in ("shortname", "idnumber", "fullname")).upper()
@@ -409,6 +486,7 @@ def my_moodle_courses(db: Session = Depends(get_db), u: User = Depends(require("
 
 @router.post("/moodle/courses/{mid}/import", status_code=201)
 def import_moodle_course(mid: int, body: MoodleImportIn, db: Session = Depends(get_db), u: User = Depends(require("admin", "lecturer"))):
+    check_moodle_identity(db, u)
     moodle = _need_moodle()
     if not moodle.course_exists(db, mid):
         raise HTTPException(404, f"Không có khóa học Moodle id = {mid}")
@@ -422,7 +500,7 @@ def import_moodle_course(mid: int, body: MoodleImportIn, db: Session = Depends(g
     else:
         if not u.lecturer:
             raise HTTPException(403, "Tài khoản chưa được khai báo là giảng viên")
-        if not moodle.is_course_teacher(db, u.username, mid):
+        if not moodle.is_course_teacher(db, u.lms_username, mid):
             raise HTTPException(403, "Bạn không phải giảng viên của khóa học này trên Moodle")
         lecturer_id = u.lecturer.id
     _course(db, body.course_id)
