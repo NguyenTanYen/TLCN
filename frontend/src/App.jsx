@@ -23,6 +23,8 @@ import { ProgramDetail, ProgramList } from './pages/Programs'
 import Remedial from './pages/Remedial'
 import Guide from './components/Help'
 import Home from './pages/Home'
+import MenuIcon from './components/MenuIcon'
+import logo from './assets/logo-truong.png'
 
 function useMoodleUrl() {
   const [url, setUrl] = useState('')
@@ -66,15 +68,15 @@ function Shell({ user, children }) {
   return (
     <div className="portal">
       <aside className="psb" aria-label="Chức năng">
-        <NavLink to="/" className="plogo" aria-label="Trang chủ"><span className="plogo-mark">HCM-UTE</span><small>Đánh giá chuẩn đầu ra</small></NavLink>
-        <div className="puser"><span className="avatar">{initials}</span><div><b>{name}</b><small>{user.username}</small>{roleLabel && <small>({roleLabel})</small>}</div></div>
+        <NavLink to="/" className="plogo" aria-label="Trang chủ"><span className="plogo-mark"><img src={logo} alt="HCM-UTE" /></span><small>Đánh giá chuẩn đầu ra</small></NavLink>
+        <div className="puser"><span className="avatar">{initials}</span><div><b>{name}</b><small>{roleLabel || 'Quản trị'} - {user.username}</small></div></div>
         <button type="button" className="pnav-toggle" aria-expanded={open} aria-controls="portal-navigation"
           onClick={() => setOpenMenuAt(open ? null : loc.key)}>☰ Chức năng{current && <small>{current}</small>}</button>
         <nav id="portal-navigation" className={`pnav${open ? ' expanded' : ''}`} aria-label="Điều hướng chính">
           {groups.map(([g, items]) => <div className="pgroup" key={g} role="group" aria-label={g}>
             <span className="pcap">{g}</span>
             {items.map(m => <NavLink key={m[0]} to={m[0]} title={m[3]} className={() => (active(m) ? 'active' : '')} end={m[0] === '/'}
-              onClick={() => setOpenMenuAt(null)}>{m[1]}</NavLink>)}
+              onClick={() => setOpenMenuAt(null)}><MenuIcon to={m[0]} /><span>{m[1]}</span></NavLink>)}
           </div>)}
         </nav>
       </aside>

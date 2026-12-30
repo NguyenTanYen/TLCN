@@ -34,7 +34,7 @@ const overlay = {
         ctx.beginPath(); ctx.moveTo(bar.x - w * 0.75, ty); ctx.lineTo(bar.x + w * 0.75, ty); ctx.stroke(); ctx.setLineDash([])
       }
       if (opts.labels?.[i]) {
-        ctx.fillStyle = OK.ink; ctx.font = '600 12px Segoe UI, Roboto, Arial, sans-serif'; ctx.textAlign = 'center'
+        ctx.fillStyle = OK.ink; ctx.font = '600 12px "Segoe UI", Roboto, Arial, sans-serif'; ctx.textAlign = 'center'
         const top = Math.min(bar.y, opts.ci?.[i] ? y.getPixelForValue(opts.ci[i][1]) : bar.y)
         ctx.fillText(opts.labels[i], bar.x, Math.max(top - 6, 12))
       }

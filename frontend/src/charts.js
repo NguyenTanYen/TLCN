@@ -5,7 +5,7 @@ Chart.register(ArcElement, BarController, BarElement, CategoryScale, Filler, Leg
   PointElement, RadarController, RadialLinearScale, ScatterController, Tooltip)
 Chart.defaults.font.family = "'Segoe UI', Roboto, Arial, sans-serif"
 Chart.defaults.color = '#475467'
-export const C = { blue: '#1d4ed8', blueA: 'rgba(29,78,216,.25)', green: '#16a34a', red: '#dc2626', amber: '#d97706', gray: '#98a2b3', grayA: 'rgba(152,162,179,.25)' }
+export const C = { blue: '#00558d', blueA: 'rgba(0,85,141,.25)', green: '#16a34a', red: '#dc2626', amber: '#d97706', gray: '#98a2b3', grayA: 'rgba(152,162,179,.25)' }
 
 const LO = [239, 244, 255], HI = [29, 78, 216]
 export function heat(pct) {

@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { PageHelp } from '../components/Help'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, auth } from '../api'
-import { ActionButton, Card, CourseSelect, Field, LecturerSelect, Loading, Modal } from '../components/ui'
+import { ActionButton, Card, CourseSelect, Field, LecturerSelect, Loading, Modal, TableScroll } from '../components/ui'
 import { useApi } from '../hooks'
 import { SectionForm } from './Courses'
 import ExcelImport from '../components/ExcelImport'
@@ -57,7 +57,7 @@ export default function Sections() {
       <PageHelp id="sections">{isAdmin && <p>Nhập phân công để tạo lớp hoặc đổi giảng viên cho một lớp. Nếu đã tạo khóa học bên Moodle, bấm Làm mới từ Moodle rồi chọn Đưa vào hệ thống để tránh tạo trùng.</p>}<p>Mỗi môn học có một bảng các lớp học phần của môn đó. Lọc theo năm học, học kỳ hoặc gõ mã/tên môn, mã lớp, giảng viên để tìm nhanh. Bấm vào lớp để tạo bài kiểm tra, xem điểm và kết quả chuẩn đầu ra của lớp.</p></PageHelp>
       <Loading error={error} loading={loading} />
       <MoodleCourses onImported={reload} refresh={refresh} />
-      {data && data.length > 0 && <div className="row gap wrap mb">
+      {data && data.length > 0 && <div className="toolbar section-filter">
         <input type="search" placeholder="Tìm môn, mã lớp, giảng viên…" value={q} onChange={e => setQ(e.target.value)} aria-label="Tìm lớp học phần" />
         <select value={year} onChange={e => { setYear(e.target.value); setSem('') }} aria-label="Lọc theo năm học"><option value="">Tất cả năm học</option>{years.map(y => <option key={y} value={y}>{y}</option>)}</select>
         <select value={sem} onChange={e => setSem(e.target.value)} aria-label="Lọc theo học kỳ"><option value="">Tất cả học kỳ</option>{sems.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
@@ -66,24 +66,24 @@ export default function Sections() {
         <button className="btn sm ghost" onClick={() => setAll(true)}>Mở hết</button>
         <button className="btn sm ghost" onClick={() => setAll(false)}>Thu gọn</button>
       </div>}
-      {groups.map(g => (
-        <Card key={g.id} title={<span style={{ cursor: 'pointer' }} onClick={() => setOpen({ ...open, [g.id]: !isOpen(g.id) })}>{isOpen(g.id) ? '▾' : '▸'} {g.name} <span className="muted small">· {g.code} · {g.rows.length} lớp</span></span>} className="mb">
-          {isOpen(g.id) && <div className="table-wrap"><table className="tbl compact">
-            <thead><tr><th className="w-m">Mã lớp</th><th className="w-s">Học kỳ</th><th className="name-cell">Giảng viên</th><th className="num-c w-stt">SV</th><th className="num-c w-stt">Bài KT</th><th className="c">Moodle</th><th className="w-l align-end">Thao tác</th></tr></thead>
-            <tbody>{g.rows.map(cs => <tr key={cs.id}>
-              <td className="nowrap"><b>{cs.section_code}</b></td>
-              <td className="small">{cs.semester}</td>
-              <td className="small">{cs.lecturer || <span className="muted">—</span>}</td>
-              <td className="num-c">{cs.n_students}</td>
-              <td className="num-c">{cs.n_exams}</td>
-              <td className="small c">{cs.moodle_course_id ? <span className="pill blue">#{cs.moodle_course_id}</span> : <span className="muted">—</span>}</td>
-              <td><div className="row gap wrap table-actions">
-                <Link className="btn sm primary" to={`/sections/${cs.id}`}>Bài kiểm tra</Link>
-                <Link className="btn sm" to={`/sections/${cs.id}/clo`}>Kết quả CĐR</Link>
-                {isAdmin && <button type="button" className="btn sm danger" onClick={() => setDeleting(cs)}>Xóa lớp</button>}
-              </div></td></tr>)}</tbody></table></div>}
-        </Card>
-      ))}
+      {groups.length > 0 && <Card><TableScroll label="Cuộn bảng lớp học phần"><table className="tbl banded">
+        <thead><tr><th className="w-stt">STT</th><th>Mã lớp</th><th>Học kỳ</th><th className="name-cell">Giảng viên</th><th className="num-c">SV</th><th className="num-c">Bài KT</th><th className="c">Moodle</th><th className="c">Thao tác</th></tr></thead>
+        <tbody>{groups.map(g => <Fragment key={g.id}>
+          <tr className="band-sem"><td colSpan={8}><button type="button" className="band-btn" aria-expanded={isOpen(g.id)} onClick={() => setOpen({ ...open, [g.id]: !isOpen(g.id) })}>
+            <span aria-hidden="true">{isOpen(g.id) ? '▾' : '▸'}</span> {g.name} <small>{g.code} · {g.rows.length} lớp</small></button></td></tr>
+          {isOpen(g.id) && g.rows.map((cs, i) => <tr key={cs.id}>
+            <td className="w-stt">{i + 1}</td><td className="nowrap"><Link to={`/sections/${cs.id}`}><b>{cs.section_code}</b></Link></td>
+            <td className="c nowrap">{cs.semester}</td>
+            <td>{cs.lecturer || <span className="muted">—</span>}</td>
+            <td className="num-c">{cs.n_students}</td>
+            <td className="num-c">{cs.n_exams}</td>
+            <td className="c">{cs.moodle_course_id ? `#${cs.moodle_course_id}` : <span className="muted">—</span>}</td>
+            <td><div className="row gap table-actions">
+              <Link className="btn sm primary" to={`/sections/${cs.id}`}>Bài kiểm tra</Link>
+              <Link className="btn sm" to={`/sections/${cs.id}/clo`}>Kết quả CĐR</Link>
+              {isAdmin && <button type="button" className="btn sm danger" onClick={() => setDeleting(cs)}>Xóa lớp</button>}
+            </div></td></tr>)}
+        </Fragment>)}</tbody></table></TableScroll></Card>}
       {isAdmin && deleting && <Modal title="Xóa lớp học phần" size="sm" busy={deleting.busy} onClose={() => setDeleting(null)}>
         <p>Xóa lớp <b>{deleting.section_code}</b>{deleting.moodle_course_id ? ` và khóa học Moodle #${deleting.moodle_course_id} nếu còn` : ''}?</p>
         <p className="alert amber">Xóa vĩnh viễn {deleting.n_exams} bài kiểm tra, điểm, học liệu của lớp và danh sách {deleting.n_students} sinh viên. Không xóa tài khoản sinh viên. Không thể hoàn tác.</p>

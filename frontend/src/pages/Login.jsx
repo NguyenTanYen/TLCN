@@ -15,8 +15,13 @@ export default function Login() {
   }
   return (
     <div className="login-bg">
+      <header className="login-head">
+        <h1>Hệ thống hỗ trợ kiểm tra, đánh giá</h1>
+        <p>và phân tích mức độ đạt chuẩn đầu ra</p>
+      </header>
       <form className="login" onSubmit={submit}>
-        <div className="brand dark"><div className="logo">UTE</div><div><b>Hệ thống hỗ trợ kiểm tra, đánh giá</b><small>và phân tích mức độ đạt chuẩn đầu ra</small></div></div>
+        <h2>Đăng nhập</h2>
+        <p className="login-sub">Dùng tài khoản được cấp riêng cho hệ thống này</p>
         <label className="field"><span>Tên đăng nhập</span><input autoFocus value={f.username} onChange={e => setF({ ...f, username: e.target.value })} /></label>
         <label className="field"><span>Mật khẩu</span><input type="password" value={f.password} onChange={e => setF({ ...f, password: e.target.value })} /></label>
         {err && <div className="alert red">{err}</div>}
@@ -28,6 +33,7 @@ export default function Login() {
           {DEMO.map(([u, p, r]) => <button type="button" key={u} className="chip" onClick={() => setF({ username: u, password: p })}>{r}: {u}</button>)}
         </div>}
       </form>
+      <footer className="login-foot">Đồ án sinh viên Khoa Công nghệ Thông tin. Đây không phải cổng thông tin đào tạo của Trường.</footer>
     </div>
   )
 }

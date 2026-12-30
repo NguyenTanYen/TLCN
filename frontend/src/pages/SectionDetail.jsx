@@ -120,7 +120,7 @@ export default function SectionDetail() {
       const bar = tabs.current
       if (!bar) return
       const header = bar.closest('.section-header')
-      if (header.getBoundingClientRect().top < 58 || bar.getBoundingClientRect().bottom > window.innerHeight * 0.65) {
+      if (header.getBoundingClientRect().top < 64 || bar.getBoundingClientRect().bottom > window.innerHeight * 0.65) {
         header.scrollIntoView({ block: 'start', behavior: 'instant' })
       }
     })

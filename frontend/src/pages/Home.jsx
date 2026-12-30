@@ -68,8 +68,8 @@ export default function Home() {
   const u = auth.user()
   const admin = u?.role === 'admin'
   return <>
-    <div className="page-h"><div><h1>{admin ? 'Tổng quan quản lý đào tạo' : `Xin chào, ${u?.full_name || u?.username || ''}`}</h1>
-      <p className="muted">{admin ? 'Theo dõi mức hoàn thiện của chương trình và những việc còn thiếu.' : 'Những việc cần làm tiếp theo cho các lớp bạn phụ trách.'}</p></div></div>
+    <div className="page-h"><div><h1>{admin ? 'Tổng quan quản lý đào tạo' : 'Tổng quan'}</h1>
+      <p className="muted">{admin ? 'Theo dõi mức hoàn thiện của chương trình và những việc còn thiếu.' : `Xin chào, ${u?.full_name || u?.username || ''}. Những việc cần làm tiếp theo cho các lớp bạn phụ trách.`}</p></div></div>
     {!data ? <Loading {...st} /> : data.role === 'lecturer' ? <Lecturer d={data} /> : <Admin d={data} />}
   </>
 }

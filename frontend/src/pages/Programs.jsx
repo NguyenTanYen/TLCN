@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { PageHelp } from '../components/Help'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api, auth } from '../api'
-import { ActionButton, Badge, Card, Crumbs, Field, Loading, Modal, Tabs, fold } from '../components/ui'
+import { ActionButton, Badge, Card, Crumbs, Field, Loading, Modal, TableScroll, Tabs, fold } from '../components/ui'
 import { useApi } from '../hooks'
 import ExcelImport from '../components/ExcelImport'
 import ProgramOutcomes from '../components/ProgramOutcomes'
@@ -20,13 +20,14 @@ export function ProgramList() {
         <button className="btn primary" onClick={() => setForm({})}>+ CTĐT mới</button></div>}</div>
     <PageHelp id="programs"><p>Chương trình đào tạo (CTĐT) là chương trình học của một ngành. Bấm vào một chương trình để xem chuẩn đầu ra chương trình (PLO), chỉ báo (PI) và các học phần.</p></PageHelp>
     <Loading {...list} />
-    <div className="grid3">{list.data?.map(p => <Card key={p.id} title={<Link to={`/programs/${p.id}`}>{p.code}</Link>}>
-      <div className="big">{p.name}</div>
-      <div className="muted small">{p.name_en || ''}{p.major_code ? ` · mã ngành ${p.major_code}` : ''}{p.cohort_year ? ` · áp dụng khóa ${p.cohort_year}` : ''}</div>
-      <div className="row gap wrap mt"><span className="pill">{p.n_plos} PLO</span><span className="pill">{p.n_pis} PI</span><span className="pill">{p.n_courses} học phần của khoa</span>{p.n_external_courses > 0 && <span className="pill amber">{p.n_external_courses} học phần khoa khác</span>}
-        {p.total_credits && <span className="pill blue">{p.total_credits} TC</span>}</div>
-      <div className="row gap mt"><Link className="btn primary sm" to={`/programs/${p.id}`}>Xem CTĐT</Link><Link className="btn sm" to={`/programs/${p.id}?tab=courses`}>Học phần</Link></div>
-    </Card>)}</div>
+    {list.data?.length > 0 && <Card>
+      <TableScroll label="Cuộn bảng chương trình đào tạo"><table className="tbl"><thead><tr><th className="w-stt">STT</th><th>Mã CTĐT</th><th>Tên chương trình</th><th className="c">Mã ngành</th><th className="num-c">Khóa</th>
+        <th className="num-c">PLO</th><th className="num-c">PI</th><th className="num-c">HP của khoa</th><th className="num-c">HP khoa khác</th><th className="num-c">Tổng TC</th><th className="c">Thao tác</th></tr></thead>
+        <tbody>{list.data.map((p, i) => <tr key={p.id}><td className="w-stt">{i + 1}</td><td className="nowrap"><Link to={`/programs/${p.id}`}><b>{p.code}</b></Link></td>
+          <td className="text-cell"><Link to={`/programs/${p.id}`}>{p.name}</Link>{p.name_en && <div className="muted small">{p.name_en}</div>}</td><td className="c">{p.major_code || '—'}</td><td className="num-c">{p.cohort_year || '—'}</td>
+          <td className="num-c">{p.n_plos}</td><td className="num-c">{p.n_pis}</td><td className="num-c">{p.n_courses}</td><td className="num-c">{p.n_external_courses}</td><td className="num-c">{p.total_credits || '—'}</td>
+          <td className="c nowrap"><Link className="btn sm primary" to={`/programs/${p.id}`}>Xem CTĐT</Link> <Link className="btn sm" to={`/programs/${p.id}?tab=courses`}>Học phần</Link></td></tr>)}</tbody></table></TableScroll>
+    </Card>}
     {form && <ProgramForm p={form} onClose={() => setForm(null)} onSaved={() => { setForm(null); list.reload() }} />}
   </>
 }
@@ -62,37 +63,50 @@ export function ProgramDetail() {
 
 function PloTab({ p, isAdmin, onEdit }) {
   const groups = [...new Set(p.plos.map(x => x.group_no))].sort()
-  return groups.map(g => <Card key={g} title={`${GROUP_VI[g] || `Nhóm ${g}`}`}>
-    <table className="tbl"><thead><tr><th>CĐR</th><th>Nội dung</th><th>Trình độ NL</th><th>Phân loại</th><th>Chỉ tiêu</th><th>Chỉ số PI (trình độ năng lực)</th>{isAdmin && <th />}</tr></thead>
-      <tbody>{p.plos.filter(x => x.group_no === g).map(x => <tr key={x.id}>
-        <td><b>{x.plo_code}</b></td><td className="wrap-cell">{x.description}</td><td>{x.competency_level ?? '—'}</td><td>{x.plo_type || '—'}</td><td>{x.target_pct}%</td>
-        <td className="wrap-cell">{x.pis.length ? x.pis.map(pi => <div key={pi.id} className="mb"><b>{pi.pi_code}</b>{pi.competency_level ? ` (${pi.competency_level})` : ''}: {pi.description}
-          {pi.courses && <div className="small muted">Học phần: {pi.courses.split(',').length}</div>}</div>) : <span className="muted">Chưa khai báo PI</span>}</td>
-        {isAdmin && <td><button className="btn sm" onClick={() => onEdit(x)}>Sửa</button></td>}
-      </tr>)}</tbody></table>
-  </Card>)
+  return <Card>
+    <TableScroll label="Cuộn bảng chuẩn đầu ra"><table className="tbl banded"><thead><tr><th>CĐR</th><th>Nội dung</th><th>Trình độ NL</th><th>Phân loại</th><th>Chỉ tiêu</th><th>Chỉ số PI (trình độ năng lực)</th>{isAdmin && <th>Thao tác</th>}</tr></thead>
+      <tbody>{groups.map(g => <Fragment key={g}>
+        <tr className="band-sem"><td colSpan={isAdmin ? 7 : 6}>{GROUP_VI[g] || `Nhóm ${g}`}</td></tr>
+        {p.plos.filter(x => x.group_no === g).map(x => <tr key={x.id}>
+          <td className="c nowrap"><b>{x.plo_code}</b></td><td className="wrap-cell">{x.description}</td><td className="c">{x.competency_level ?? '—'}</td><td className="c">{x.plo_type || '—'}</td><td className="c">{x.target_pct}%</td>
+          <td>{x.pis.length ? x.pis.map(pi => <div key={pi.id} className="pi-line"><b>{pi.pi_code}</b>{pi.competency_level ? ` (${pi.competency_level})` : ''}: {pi.description}
+            {pi.courses && <span className="small muted"> · {pi.courses.split(',').length} học phần</span>}</div>) : <span className="muted">Chưa khai báo PI</span>}</td>
+          {isAdmin && <td className="c"><button className="btn sm" onClick={() => onEdit(x)}>Sửa</button></td>}
+        </tr>)}</Fragment>)}</tbody></table></TableScroll>
+  </Card>
 }
 
-function CourseRows({ list, withUnit }) {
-  return <table className="tbl compact"><thead><tr><th>Mã HP</th><th>Tên học phần</th><th className="num-c">TC</th><th>LT/TH</th><th>Khối kiến thức</th>{withUnit && <th>Đơn vị quản lý</th>}<th>Tiên quyết</th><th>CLO</th><th>Lớp HP</th></tr></thead>
-    <tbody>{list.map(c => <tr key={c.id}><td><Link to={`/courses/${c.id}`}><b>{c.course_code}</b></Link></td>
-      <td><Link to={`/courses/${c.id}`}>{c.course_name}</Link>{c.is_elective ? <Badge tone="amber">Tự chọn</Badge> : null}</td><td className="num-c">{c.credits}</td>
-      <td>{c.credits_theory != null ? `${c.credits_theory}/${c.credits_practice ?? 0}` : '—'}</td><td className="small">{c.knowledge_block || '—'}</td>
-      {withUnit && <td className="small">{c.managing_unit}</td>}
-      <td className="small">{c.prerequisites || '—'}</td><td>{c.n_clos || <span className="muted">0</span>}</td><td>{c.n_sections || <span className="muted">0</span>}</td></tr>)}</tbody></table>
+const credits = list => list.reduce((n, c) => n + Number(c.credits || 0), 0)
+
+function CourseTable({ bands, withUnit }) {
+  const cols = withUnit ? 11 : 10
+  let n = 0
+  return <div className="scroll tall fix"><table className="tbl banded"><thead><tr><th className="w-stt">STT</th><th>Mã học phần</th><th>Tên học phần</th><th className="num-c">Số TC</th><th className="num-c">LT</th><th className="num-c">TH</th><th>Khối kiến thức</th>
+    {withUnit && <th>Đơn vị quản lý</th>}<th>Học phần tiên quyết</th><th className="num-c">CLO</th><th className="num-c">Lớp HP</th></tr></thead>
+    <tbody>{bands.map(b => <Fragment key={b.title}>
+      <tr className="band-sem"><td colSpan={cols}>{b.title}</td></tr>
+      {[['Bắt buộc', b.list.filter(c => !c.is_elective)], ['Tự chọn', b.list.filter(c => c.is_elective)]].filter(([, l]) => l.length).map(([name, l]) => <Fragment key={name}>
+        <tr className="band-grp"><td colSpan={cols}>{name}</td></tr>
+        {l.map(c => <tr key={c.id}><td className="w-stt">{++n}</td><td className="c nowrap"><Link to={`/courses/${c.id}`}>{c.course_code}</Link></td>
+          <td className="text-cell"><Link to={`/courses/${c.id}`}>{c.course_name}</Link></td><td className="num-c">{c.credits}</td>
+          <td className="num-c">{c.credits_theory ?? '—'}</td><td className="num-c">{c.credits_theory != null ? c.credits_practice ?? 0 : '—'}</td><td>{c.knowledge_block || '—'}</td>
+          {withUnit && <td>{c.managing_unit}</td>}<td className="c">{c.prerequisites || '—'}</td><td className="num-c">{c.n_clos || 0}</td><td className="num-c">{c.n_sections || 0}</td></tr>)}
+        {name === 'Bắt buộc' && <tr className="band-sum"><td colSpan={3}>Cộng tín chỉ bắt buộc trong bảng</td><td className="num-c">{credits(l)}</td><td colSpan={cols - 4} /></tr>}
+      </Fragment>)}
+    </Fragment>)}</tbody></table></div>
 }
 
 function CoursesTab({ p }) {
   const own = p.courses.filter(c => !c.is_external)
   const ext = p.courses.filter(c => c.is_external)
-  const sems = [...new Set(own.map(c => c.semester_no))].sort((a, b) => (a ?? 99) - (b ?? 99))
+  const sems = [...new Set(own.map(c => c.semester_no ?? null))].sort((a, b) => (a ?? 99) - (b ?? 99))
   return <>
-    {sems.map(s => <Card key={s ?? 'x'} title={s ? `Học kỳ ${s}` : 'Học phần tự chọn / chưa xếp học kỳ'}>
-      <CourseRows list={own.filter(c => c.semester_no === s)} />
-    </Card>)}
+    <Card title={`Học phần do khoa quản lý (${own.length})`}>
+      <CourseTable bands={sems.map(s => ({ title: s ? `Học kỳ ${s}` : 'Chưa phân học kỳ', list: own.filter(c => (c.semester_no ?? null) === s) }))} />
+    </Card>
     {ext.length > 0 && <Card title={`Học phần do đơn vị khác quản lý (${ext.length})`}>
       <p className="muted small">Các học phần này do Phòng Đào tạo bố trí và khoa/bộ môn khác phụ trách giảng dạy. Khoa CNTT không lập CLO, không lấy minh chứng đo PI tại khoa; chỉ giữ để thể hiện đủ CTĐT và ma trận học phần – PI.</p>
-      <CourseRows list={ext} withUnit />
+      <CourseTable withUnit bands={[{ title: 'Học phần của đơn vị khác', list: ext }]} />
     </Card>}
   </>
 }
